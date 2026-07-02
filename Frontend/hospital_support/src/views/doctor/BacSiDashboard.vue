@@ -42,15 +42,45 @@ function loadProfile() {
   }
 }
 function saveProfile() {
-  localStorage.setItem('doctorProfile', JSON.stringify(profileData.value))
+  localStorage.setItem(
+    'doctorProfile',
+    JSON.stringify(profileData.value)
+  )
+
+  // cập nhật luôn currentUser
+  const currentUser = JSON.parse(
+    localStorage.getItem('currentUser') || '{}'
+  )
+
+  currentUser.fullName = profileData.value.name
+  currentUser.name = profileData.value.name
+  currentUser.email = profileData.value.email
+  currentUser.phone = profileData.value.phone
+
+  localStorage.setItem(
+    'currentUser',
+    JSON.stringify(currentUser)
+  )
+
+  currentDoctorName.value = profileData.value.name
+
   isEditingProfile.value = false
+
   alert('✅ Đã lưu thông tin cá nhân thành công!')
 }
 const bookings = ref([])
 let pollTimer = null
 
 /* ========== PATIENT QUEUE (READ-ONLY for Doctor) ========== */
-const lane1Queue = computed(() => bookings.value.filter(b => b.status === 'Làn 1').sort((a, b) => a.stt - b.stt))
+const lane1Queue = computed(() =>
+  bookings.value
+    .filter(b =>
+      b.status === 'Làn 1' ||
+      b.status === 'Chờ khám'
+    )
+    .sort((a, b) => a.stt - b.stt)
+)
+// const lane1Queue = computed(() => bookings.value.filter(b => b.status === 'Làn 1').sort((a, b) => a.stt - b.stt))
 const lane2Queue = computed(() => bookings.value.filter(b => b.status === 'Làn 2').sort((a, b) => a.stt - b.stt))
 const currentPatient = computed(() => bookings.value.find(b => b.status === 'Đang khám' || b.status === 'Đang đọc KQ'))
 const doneToday = computed(() => bookings.value.filter(b => b.status === 'Đã khám').length)
@@ -71,6 +101,43 @@ const medicineQty = ref(10)
 const medicineUse = ref('')
 const prescriptionList = ref([])
 const clinicalNotes = ref('')
+const selectedPatient = ref(null)
+
+
+function loadCurrentPatient() {
+  const data = localStorage.getItem("patientBookings")
+
+  if (!data) {
+    selectedPatient.value = null
+    return
+  }
+
+  const bookings = JSON.parse(data)
+
+  selectedPatient.value =
+    bookings.find(
+      p =>
+        p.status === "Đang khám" ||
+        p.status === "Đang đọc KQ"
+    ) || null
+}
+
+onMounted(() => {
+  activeMenu.value = 'checkup'
+  loadCurrentPatient()
+  loadPatients()
+  const current = bookings.value.find(
+    p => p.status === 'Đang khám' ||
+         p.status === 'Đang đọc KQ'
+  )
+   if (current) {
+    selectedPatient.value = current
+  }
+
+  setInterval(() => {
+    loadCurrentPatient()
+  }, 1000)
+})
 
 const medicineDirectory = [
   { name: 'Panadol Extra 500mg', unit: 'Viên', use: 'Uống sáng 1 viên, chiều 1 viên sau ăn' },
@@ -106,8 +173,8 @@ const filteredHistory = computed(() => {
 })
 
 const currentPatientHistory = computed(() => {
-  if (!currentPatient.value) return []
-  const name = currentPatient.value.fullName.toLowerCase().trim()
+  if (!selectedPatient.value) return []
+  const name = selectedPatient.value.fullName.toLowerCase().trim()
   return mockMedicalHistory.value.filter(h => h.patient.toLowerCase().trim() === name)
 })
 
@@ -120,6 +187,43 @@ function loadMedicalHistory() {
   }
 }
 
+function openPatient(patient) {
+  const list = JSON.parse(
+    localStorage.getItem('patientBookings') || '[]'
+  )
+
+  list.forEach(p => {
+    if (p.status === 'Đang khám') {
+      p.status = 'Làn 1'
+    }
+
+    if (p.status === 'Đang đọc KQ') {
+      p.status = 'Làn 2'
+    }
+  })
+
+  const idx = list.findIndex(p => p.id === patient.id)
+
+  if (idx !== -1) {
+    if (
+      patient.status === 'Làn 2' ||
+      patient.status === 'Đang đọc KQ'
+    ) {
+      list[idx].status = 'Đang đọc KQ'
+    } else {
+      list[idx].status = 'Đang khám'
+    }
+
+    selectedPatient.value = { ...list[idx] }
+
+    localStorage.setItem(
+      'patientBookings',
+      JSON.stringify(list)
+    )
+
+    loadPatients()
+  }
+}
 /* ========== LIFECYCLE ========== */
 onMounted(() => {
 
@@ -177,13 +281,13 @@ function loadDoctorSchedule() {
   const userJson = localStorage.getItem('currentUser')
   if (userJson) {
     const user = JSON.parse(userJson)
-    currentDoctorName.value = user.name || currentDoctorName.value
+    currentDoctorName.value = user.fullName
     const staffData = localStorage.getItem('hospitalStaff')
     if (staffData) {
       const staffList = JSON.parse(staffData)
       const found = staffList.find(
-  s => s.name?.includes(user.name) ||
-       user.name?.includes(s.name)
+  s => s.name?.includes(user.fullName) ||
+       user.fullName?.includes(s.name)
 )
       if (found) {
         doctorSchedule.value = found.schedule || doctorSchedule.value
@@ -193,19 +297,48 @@ function loadDoctorSchedule() {
   }
 }
 
+
 function loadPatients() {
+   
   const data = localStorage.getItem('patientBookings')
 
-  console.log('DATA:', data)
-
   if (data) {
-    bookings.value = JSON.parse(data)
-    console.log('BOOKINGS:', bookings.value)
+    const allPatients = JSON.parse(data)
+
+    console.log('Tất cả bệnh nhân:', allPatients)
+
+    bookings.value = allPatients.filter(
+      p =>
+        p.status === 'Chờ khám' ||
+        p.status === 'Làn 1' ||
+        p.status === 'Làn 2' ||
+        p.status === 'Đang khám' ||
+        p.status === 'Đang đọc KQ' ||
+        p.status === 'Yêu cầu sửa đơn'
+    )
+
+    console.log('Sau khi lọc:', bookings.value)
   }
 }
+
+
+
+// function loadPatients() {
+//   const data = localStorage.getItem('patientBookings')
+//   // const data = localStorage.getItem('patientData') // Use patientData for testing
+
+//   console.log('DATA:', data)
+
+//   if (data) {
+//     bookings.value = JSON.parse(data)
+//     console.log('BOOKINGS:', bookings.value)
+//   }
+// }
+
+
 /* ========== SEND FOR TESTS ========== */
 function sendForTests() {
-  if (!currentPatient.value) return
+  if (!selectedPatient.value) return
   const anySelected = subclinicals.value.bloodTest || subclinicals.value.xray || subclinicals.value.ultrasound || subclinicals.value.ctscan
   if (!anySelected) {
     alert('Vui lòng chọn ít nhất một chỉ định cận lâm sàng!')
@@ -213,7 +346,7 @@ function sendForTests() {
   }
 
   const list = [...bookings.value]
-  const idx = list.findIndex(b => b.id === currentPatient.value.id)
+  const idx = list.findIndex(b => b.id === selectedPatient.value.id)
   if (idx !== -1) {
     const ordered = []
     if (subclinicals.value.bloodTest) ordered.push('bloodTest')
@@ -261,8 +394,8 @@ const pendingEditPatients = computed(() => {
 })
 
 function loadPrescriptionForEdit(p) {
-  if (currentPatient.value) {
-    if (!confirm(`Bác sĩ đang khám cho bệnh nhân ${currentPatient.value.fullName}. Bạn có muốn tạm dừng để sửa đơn cho bệnh nhân ${p.fullName} không?`)) {
+  if (selectedPatient.value) {
+    if (!confirm(`Bác sĩ đang khám cho bệnh nhân ${selectedPatient.value.fullName}. Bạn có muốn tạm dừng để sửa đơn cho bệnh nhân ${p.fullName} không?`)) {
       return
     }
   }
@@ -281,22 +414,36 @@ function loadPrescriptionForEdit(p) {
   }
 
   // Set patient's booking status to 'Đang khám'
-  const list = [...bookings.value]
-  const idx = list.findIndex(b => b.id === p.id)
-  if (idx !== -1) {
-    list.forEach(b => {
-      if (b.status === 'Đang khám') b.status = 'Làn 1'
-      if (b.status === 'Đang đọc KQ') b.status = 'Làn 2'
-    })
-    list[idx].status = 'Đang khám'
-    bookings.value = list
-    localStorage.setItem('patientBookings', JSON.stringify(list))
-    alert(`📂 Đã tải bệnh án của bệnh nhân ${p.fullName} (Đơn thuốc: ${editingPrescriptionCode.value}) vào bảng làm việc. Vui lòng điều chỉnh đơn thuốc và lưu lại.`)
-  }
+ const list = JSON.parse(
+  localStorage.getItem('patientBookings') || '[]'
+)
+
+const idx = list.findIndex(b => b.id === p.id)
+
+if (idx !== -1) {
+  list.forEach(b => {
+    if (b.status === 'Đang khám') b.status = 'Làn 1'
+    if (b.status === 'Đang đọc KQ') b.status = 'Làn 2'
+  })
+
+  list[idx].status = 'Đang khám'
+
+  localStorage.setItem(
+    'patientBookings',
+    JSON.stringify(list)
+  )
+
+  loadPatients()
+
+  selectedPatient.value = { ...list[idx] }
+
+  alert(
+    `📂 Đã tải bệnh án của bệnh nhân ${p.fullName} (${editingPrescriptionCode.value}) vào bảng làm việc.`
+  )
 }
 
 function completeExamination() {
-  const patient = currentPatient.value
+  const patient = selectedPatient.value
   if (!patient) return
 
   // 1. Read central warehouseStock and validate availability
@@ -339,8 +486,13 @@ function completeExamination() {
 
   if (idx !== -1) {
     list[idx].status = 'Đã khám'
-    list[idx].prescriptionCode = prescriptionCode
-    localStorage.setItem('patientBookings', JSON.stringify(list))
+
+localStorage.setItem(
+    'patientBookings',
+    JSON.stringify(list)
+)
+
+selectedPatient.value = null
     bookings.value = list
   }
 
@@ -421,9 +573,40 @@ function onMedicineChange() {
   const med = medicineDirectory.find(m => m.name === selectedMedicine.value)
   if (med) medicineUse.value = med.use
 }
+
+function finishExamination() {
+  if (!selectedPatient.value) return
+
+  const list = JSON.parse(
+    localStorage.getItem('patientBookings') || '[]'
+  )
+
+  const idx = list.findIndex(
+    p => p.id === selectedPatient.value.id
+  )
+
+  if (idx !== -1) {
+    list[idx].status = 'Đã khám'
+  }
+
+  localStorage.setItem(
+    'patientBookings',
+    JSON.stringify(list)
+  )
+
+  loadPatients()
+
+  selectedPatient.value = null
+
+  alert('Đã hoàn thành khám bệnh')
+}
+}
+
+
 </script>
 
 <template>
+  
   <div class="min-h-[calc(100vh-112px)] bg-gray-50 flex">
     <!-- ===== SIDEBAR ===== -->
     <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 flex-shrink-0">
@@ -478,12 +661,28 @@ function onMedicineChange() {
                 <span class="text-[11px] font-bold text-blue-700">Khám mới ({{ lane1Queue.length }})</span>
               </div>
               <div class="space-y-1.5">
-                <div v-for="p in lane1Queue" :key="p.id" class="p-2.5 bg-blue-50 rounded-xl border border-blue-100 text-[11px]">
-                  <div class="font-bold text-gray-800">{{ p.fullName }}</div>
-                  <div class="text-blue-500 text-[10px]">STT {{ p.stt }} • {{ p.department }}</div>
-                </div>
-                <div v-if="lane1Queue.length === 0" class="text-center py-3 text-[10px] text-gray-300">Trống</div>
-              </div>
+  <div
+    v-for="p in lane1Queue"
+    :key="p.id"
+    @click="openPatient(p)"
+    class="p-2.5 bg-blue-50 rounded-xl border border-blue-100 text-[11px] cursor-pointer hover:bg-blue-100"
+  >
+    <div class="font-bold text-gray-800">
+      {{ p.fullName }}
+    </div>
+
+    <div class="text-blue-500 text-[10px]">
+      STT {{ p.stt }} • Khám mới
+    </div>
+  </div>
+
+  <div
+    v-if="lane1Queue.length === 0"
+    class="text-center py-3 text-[10px] text-gray-300"
+  >
+    Trống
+  </div>
+</div>
             </div>
 
             <!-- Lane 2 Mini -->
@@ -493,7 +692,10 @@ function onMedicineChange() {
                 <span class="text-[11px] font-bold text-emerald-700">Có kết quả ({{ lane2Queue.length }})</span>
               </div>
               <div class="space-y-1.5">
-                <div v-for="p in lane2Queue" :key="p.id" class="p-2.5 bg-emerald-50 rounded-xl border border-emerald-100 text-[11px]">
+                <div v-for="p in lane2Queue" 
+                :key="p.id" 
+                @click="openPatient(p)"
+                class="p-2.5 bg-emerald-50 rounded-xl border border-emerald-100 text-[11px] cursor-pointer hover:bg-emerald-100">
                   <div class="font-bold text-gray-800">{{ p.fullName }}</div>
                   <div class="text-emerald-500 text-[10px]">STT {{ p.stt }} • Có KQ XN</div>
                 </div>
@@ -535,7 +737,7 @@ function onMedicineChange() {
           </div>
 
           <!-- NO PATIENT -->
-          <div v-if="!currentPatient" class="flex flex-col items-center justify-center h-full text-center">
+          <div v-if="!selectedPatient" class="flex flex-col items-center justify-center h-full text-center">
             <div class="w-28 h-28 bg-gray-100 rounded-full flex items-center justify-center mb-6">
               <i class="bi bi-person-workspace text-5xl text-gray-300"></i>
             </div>
@@ -547,29 +749,29 @@ function onMedicineChange() {
           <div v-else class="space-y-6">
 
             <!-- Patient Info Banner -->
-            <div class="rounded-3xl p-6 shadow-lg" :class="currentPatient.status === 'Đang đọc KQ' ? 'bg-gradient-to-r from-emerald-600 to-teal-700 text-white' : 'bg-gradient-to-r from-blue-600 to-indigo-700 text-white'">
+            <div class="rounded-3xl p-6 shadow-lg" :class="selectedPatient.status === 'Đang đọc KQ' ? 'bg-gradient-to-r from-emerald-600 to-teal-700 text-white' : 'bg-gradient-to-r from-blue-600 to-indigo-700 text-white'">
               <div class="flex items-start justify-between">
                 <div>
                   <span class="text-xs font-bold uppercase opacity-80 tracking-wider flex items-center gap-1.5">
-                    <span class="w-5 h-5 rounded-md bg-white/20 flex items-center justify-center text-[10px] font-black">{{ currentPatient.status === 'Đang đọc KQ' ? '2' : '1' }}</span>
-                    {{ currentPatient.status === 'Đang đọc KQ' ? 'Làn 2 — Đọc kết quả & Kê đơn' : 'Làn 1 — Khám lâm sàng mới' }}
+                    <span class="w-5 h-5 rounded-md bg-white/20 flex items-center justify-center text-[10px] font-black">{{ selectedPatient.status === 'Đang đọc KQ' ? '2' : '1' }}</span>
+                    {{ selectedPatient.status === 'Đang đọc KQ' ? 'Làn 2 — Đọc kết quả & Kê đơn' : 'Làn 1 — Khám lâm sàng mới' }}
                   </span>
-                  <h2 class="text-2xl font-black mt-2">{{ currentPatient.fullName }}</h2>
+                  <h2 class="text-2xl font-black mt-2">{{ selectedPatient.fullName }}</h2>
                   <div class="flex flex-wrap gap-2 mt-2 text-xs">
-                    <span class="bg-white/20 px-2.5 py-1 rounded-lg font-bold">STT: {{ currentPatient.stt }}</span>
-                    <span class="bg-white/20 px-2.5 py-1 rounded-lg font-bold">{{ currentPatient.gender }}</span>
-                    <span class="bg-white/20 px-2.5 py-1 rounded-lg font-bold">{{ currentPatient.department }}</span>
-                    <span class="bg-white/20 px-2.5 py-1 rounded-lg font-bold">{{ currentPatient.code }}</span>
+                    <span class="bg-white/20 px-2.5 py-1 rounded-lg font-bold">STT: {{ selectedPatient.stt }}</span>
+                    <span class="bg-white/20 px-2.5 py-1 rounded-lg font-bold">{{ selectedPatient.gender }}</span>
+                    <span class="bg-white/20 px-2.5 py-1 rounded-lg font-bold">{{ selectedPatient.department }}</span>
+                    <span class="bg-white/20 px-2.5 py-1 rounded-lg font-bold">{{ selectedPatient.code }}</span>
                   </div>
                 </div>
                 <div class="text-right flex-shrink-0">
                   <div class="text-xs opacity-70">Giờ khám</div>
-                  <div class="text-lg font-black">{{ currentPatient.timeSlot }}</div>
+                  <div class="text-lg font-black">{{ selectedPatient.timeSlot }}</div>
                 </div>
               </div>
               <div class="mt-4 p-3 bg-white/10 rounded-xl">
                 <span class="text-[10px] uppercase font-bold opacity-60 block mb-1">Lý do khám / Triệu chứng</span>
-                <p class="text-sm font-semibold leading-relaxed">{{ currentPatient.symptoms }}</p>
+                <p class="text-sm font-semibold leading-relaxed">{{ selectedPatient.symptoms }}</p>
               </div>
             </div>
 
@@ -579,13 +781,18 @@ function onMedicineChange() {
               <!-- Left Column: Current Exam Workspace (Takes 2/3 width) -->
               <div class="xl:col-span-2 space-y-6">
                 <!-- ===== LANE 1 WORKSPACE: KHÁM MỚI ===== -->
-                <div v-if="currentPatient.status === 'Đang khám'" class="space-y-6">
+                <div v-if="selectedPatient.status === 'Đang khám'" class="space-y-6">
 
                   <!-- Clinical Notes -->
                   <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
                     <h3 class="text-base font-bold text-gray-800 mb-3 flex items-center gap-2"><i class="bi bi-clipboard2-pulse text-blue-600"></i>Ghi chú lâm sàng</h3>
                     <textarea v-model="clinicalNotes" rows="3" placeholder="Ghi chú khám lâm sàng: huyết áp, nhịp tim, nghe phổi, khám bụng..." class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-200 text-sm resize-none"></textarea>
                   </div>
+                <div v-if="selectedPatient">
+                    <h3>{{ selectedPatient.fullName }}</h3>
+                    <p>STT: {{ selectedPatient.stt }}</p>
+                    <p>Triệu chứng: {{ selectedPatient.symptoms }}</p>
+                </div>
 
                   <!-- Subclinical Orders -->
                   <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
@@ -649,32 +856,33 @@ function onMedicineChange() {
                       <button @click="finishDirect" class="py-3 px-6 bg-sky-700 hover:bg-sky-800 text-white font-bold text-sm rounded-xl shadow transition-all flex items-center gap-2">
                         <i class="bi bi-check-circle"></i> Hoàn thành khám & Kê đơn
                       </button>
+                      
                     </div>
                   </div>
                 </div>
 
                 <!-- ===== LANE 2 WORKSPACE: ĐỌC KẾT QUẢ & KÊ ĐƠN ===== -->
-                <div v-else-if="currentPatient.status === 'Đang đọc KQ'" class="space-y-6">
+                <div v-else-if="selectedPatient.status === 'Đang đọc KQ'" class="space-y-6">
 
                   <!-- Test Results -->
                   <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
                     <h3 class="text-base font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="bi bi-file-earmark-medical text-emerald-600"></i>Kết quả cận lâm sàng</h3>
-                    <div class="space-y-3" v-if="currentPatient.testResults">
-                      <div v-if="currentPatient.testResults.bloodTest" class="p-4 bg-red-50 rounded-2xl border border-red-100">
+                    <div class="space-y-3" v-if="selectedPatient.testResults">
+                      <div v-if="selectedPatient.testResults.bloodTest" class="p-4 bg-red-50 rounded-2xl border border-red-100">
                         <h4 class="text-sm font-bold text-red-800 mb-1">🩸 Xét nghiệm máu</h4>
-                        <p class="text-sm text-gray-700 leading-relaxed">{{ currentPatient.testResults.bloodTest }}</p>
+                        <p class="text-sm text-gray-700 leading-relaxed">{{ selectedPatient.testResults.bloodTest }}</p>
                       </div>
-                      <div v-if="currentPatient.testResults.xray" class="p-4 bg-blue-50 rounded-2xl border border-blue-100">
+                      <div v-if="selectedPatient.testResults.xray" class="p-4 bg-blue-50 rounded-2xl border border-blue-100">
                         <h4 class="text-sm font-bold text-blue-800 mb-1">📷 X-Quang / Điện tim</h4>
-                        <p class="text-sm text-gray-700 leading-relaxed">{{ currentPatient.testResults.xray }}</p>
+                        <p class="text-sm text-gray-700 leading-relaxed">{{ selectedPatient.testResults.xray }}</p>
                       </div>
-                      <div v-if="currentPatient.testResults.ultrasound" class="p-4 bg-amber-50 rounded-2xl border border-amber-100">
+                      <div v-if="selectedPatient.testResults.ultrasound" class="p-4 bg-amber-50 rounded-2xl border border-amber-100">
                         <h4 class="text-sm font-bold text-amber-800 mb-1">🔊 Siêu âm</h4>
-                        <p class="text-sm text-gray-700 leading-relaxed">{{ currentPatient.testResults.ultrasound }}</p>
+                        <p class="text-sm text-gray-700 leading-relaxed">{{ selectedPatient.testResults.ultrasound }}</p>
                       </div>
-                      <div v-if="currentPatient.testResults.ctscan" class="p-4 bg-purple-50 rounded-2xl border border-purple-100">
+                      <div v-if="selectedPatient.testResults.ctscan" class="p-4 bg-purple-50 rounded-2xl border border-purple-100">
                         <h4 class="text-sm font-bold text-purple-800 mb-1">🧠 CT-Scanner</h4>
-                        <p class="text-sm text-gray-700 leading-relaxed">{{ currentPatient.testResults.ctscan }}</p>
+                        <p class="text-sm text-gray-700 leading-relaxed">{{ selectedPatient.testResults.ctscan }}</p>
                       </div>
                     </div>
                     <div v-else class="p-4 bg-gray-50 rounded-xl text-center text-sm text-gray-400">Không có kết quả cận lâm sàng đính kèm.</div>
