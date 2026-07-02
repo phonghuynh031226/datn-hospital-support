@@ -42,11 +42,12 @@ public class NhanVienController {
             map.put("diaChi", nv.getDiaChi());
             map.put("ngaySinh", nv.getNgaySinh());
             map.put("ngayLam", nv.getNgayLam());
+            map.put("anhNhanVien", nv.getAnhNhanVien());
             map.put("taiKhoan", nv.getTaiKhoan());
 
             // Load department and position details from bac_si_khoa
             List<BacSiKhoa> bskList = bacSiKhoaRepository.findByNhanVienId(nv.getId());
-            String primaryDept = "Khoa khám";
+            String primaryDept = "";
             String position = "Bác sĩ điều trị";
             List<Map<String, Object>> depts = new ArrayList<>();
             
@@ -98,10 +99,11 @@ public class NhanVienController {
             map.put("diaChi", nv.getDiaChi());
             map.put("ngaySinh", nv.getNgaySinh());
             map.put("ngayLam", nv.getNgayLam());
+            map.put("anhNhanVien", nv.getAnhNhanVien());
             map.put("taiKhoan", nv.getTaiKhoan());
             
             List<BacSiKhoa> bskList = bacSiKhoaRepository.findByNhanVienId(nv.getId());
-            String primaryDept = "Khoa khám";
+            String primaryDept = "";
             String position = "Bác sĩ điều trị";
             List<Map<String, Object>> depts = new ArrayList<>();
             
