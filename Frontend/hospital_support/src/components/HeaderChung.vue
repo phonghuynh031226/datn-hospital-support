@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import axios from 'axios'
 
 const router = useRouter()
 const route = useRoute()
@@ -10,6 +11,9 @@ const isDropdownOpen = ref(false)
 
 const isLoggedIn = ref(false)
 const currentUser = ref(null)
+
+const hospitalName = ref('')
+const logoUrl = ref('')
 
 function toggleDropdown() {
   isDropdownOpen.value = !isDropdownOpen.value
@@ -63,8 +67,25 @@ function handleLogout() {
   closeMobileMenu()
 }
 
+async function loadConfig() {
+  try {
+    const response = await axios.get("http://localhost:8080/api/cai-dat")
+    if (response.data) {
+      if (response.data.tenBenhVien) {
+        hospitalName.value = response.data.tenBenhVien
+      }
+      if (response.data.duongDanLogo) {
+        logoUrl.value = response.data.duongDanLogo
+      }
+    }
+  } catch (error) {
+    console.error("Lỗi tải cài đặt hệ thống ở Header:", error)
+  }
+}
+
 onMounted(() => {
   checkUser()
+  loadConfig()
   window.addEventListener('scroll', handleScroll)
 })
 
@@ -86,13 +107,13 @@ onUnmounted(() => {
         <!-- Logo -->
         <RouterLink to="/" class="flex items-center gap-3 group" @click="closeMobileMenu">
           <img 
-            src="https://i.ibb.co/4gXZ9qs4/z7939748517288-6fea6e7a88629fd0c0ef6ce9326fd25f.png" 
+            v-if="logoUrl"
+            :src="logoUrl" 
             alt="Logo" 
             class="w-11 h-11 object-contain rounded-xl shadow-md group-hover:shadow-lg transition-shadow duration-300 bg-white p-0.5" 
           />
           <div class="hidden sm:block">
-            <h1 class="text-lg font-bold text-primary-800 leading-tight">Bệnh Viện Đa Khoa</h1>
-            <p class="text-xs text-gray-400 -mt-0.5">Hospital Support System</p>
+            <h1 class="text-lg font-bold text-primary-800 leading-tight">{{ hospitalName }}</h1>
           </div>
         </RouterLink>
 

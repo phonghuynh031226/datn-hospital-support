@@ -33,6 +33,7 @@ CREATE TABLE nhan_vien (
     dia_chi TEXT,
     ngay_sinh DATE,
     ngay_lam DATE,
+    anh_nhan_vien VARCHAR(200),
     CONSTRAINT chk_gioi_tinh_nv CHECK (gioi_tinh IN ('Nam', 'Nu', 'Khac')),
     FOREIGN KEY (ma_tai_khoan) REFERENCES tai_khoan(id) ON DELETE CASCADE
 );
@@ -246,6 +247,7 @@ CREATE TABLE tin_tuc (
     slug VARCHAR(320) UNIQUE NOT NULL,
     anh_dai_dien VARCHAR(500),
     noi_dung LONGTEXT,
+    ghim TINYINT DEFAULT 0,
     ngay_tao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (ma_danh_muc) REFERENCES danh_muc_tin_tuc(id) ON DELETE SET NULL
 );
@@ -269,8 +271,9 @@ CREATE TABLE cai_dat_he_thong (
     id INT PRIMARY KEY DEFAULT 1,
     ten_benh_vien VARCHAR(200),         -- Tên hiển thị trên header
     duong_dan_logo VARCHAR(500),        -- Logo ở header (góc trên trái)
-    duong_dan_banner VARCHAR(500),      -- Ảnh banner trang chủ (hero section)
-    mau_chu_dao VARCHAR(20),            -- Mã màu theme (VD: '#0d6efd')
+    banner1 LONGTEXT,
+    banner2 LONGTEXT,
+    banner3 LONGTEXT,
     ngay_cap_nhat TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 

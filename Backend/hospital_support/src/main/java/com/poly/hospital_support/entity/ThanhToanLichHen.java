@@ -44,6 +44,14 @@ public class ThanhToanLichHen {
     @JoinColumn(name = "ma_nhan_vien_thu")
     private NhanVien nhanVienThu;
 
+    /** Mã đơn hàng MoMo - dùng để nhận IPN callback */
+    @Column(name = "momo_order_id", length = 200)
+    private String momoOrderId;
+
+    /** URL thanh toán MoMo - trả về cho client */
+    @Column(name = "momo_pay_url", length = 500)
+    private String momoPayUrl;
+
     @Column(name = "ngay_tao", insertable = false, updatable = false,
             columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime ngayTao;

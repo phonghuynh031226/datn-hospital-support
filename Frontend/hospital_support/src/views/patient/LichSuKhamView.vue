@@ -1,6 +1,9 @@
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import axios from 'axios'
+
+const router = useRouter()
 
 const activeSubTab = ref('bookings') // 'bookings' | 'examinations'
 const isLoggedIn = ref(false)
@@ -25,11 +28,11 @@ async function loadBookings() {
     const res = await axios.get(`http://localhost:8080/api/lich-hen/patient/${currentUser.value.id}`)
     bookingHistory.value = res.data.map(b => ({
       id: b.id,
+      code: 'LH-' + b.id,
+      stt: b.id % 30 + 1,
       doctor: b.doctorName,
       date: b.ngayHen ? new Date(b.ngayHen).toLocaleDateString('vi-VN') : '',
-      time: b.khungGio || 'Cả ngày',
-      department: 'Phòng khám bệnh',
-      symptoms: b.trieuChung || 'Không có triệu chứng',
+      timeSlot: b.khungGio || 'Cả ngày',
       status: b.trangThai
     }))
   } catch (err) {
@@ -165,9 +168,11 @@ async function downloadPrescriptionPdf(exam) {
           >
             <div>
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="font-bold text-xl text-primary-800">{{ b.department }}</span>
-                <span class="text-xs bg-primary-700 text-white font-bold px-2.5 py-0.5 rounded-full">{{ b.code }}</span>
+                <span class="font-bold text-xl text-primary-800">{{ b.code }}</span>
                 <span class="text-xs bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">Số TT: {{ b.stt }}</span>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full" :class="b.status === 'DA_XAC_NHAN' ? 'bg-green-100 text-green-800' : b.status === 'DA_HUY' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'">
+                  {{ b.status === 'DA_XAC_NHAN' ? 'Đã xác nhận' : b.status === 'DA_HUY' ? 'Đã hủy' : 'Chờ xác nhận' }}
+                </span>
               </div>
               <p class="text-base text-gray-600 mt-2">
                 <i class="bi bi-person mr-1 text-primary-600"></i> Bác sĩ: <strong>{{ b.doctor }}</strong>
@@ -175,15 +180,24 @@ async function downloadPrescriptionPdf(exam) {
               <p class="text-base text-gray-500 mt-1">
                 <i class="bi bi-clock mr-1 text-primary-600"></i> Giờ khám: <strong class="text-primary-700">{{ b.timeSlot }}</strong> - Ngày khám: {{ b.date }}
               </p>
-              <p class="text-sm text-gray-400 mt-1 italic">Triệu chứng: {{ b.symptoms }}</p>
             </div>
 
-            <button
-              @click="cancelBooking(b.id)"
-              class="w-full md:w-auto px-5 py-3 bg-red-50 text-red-600 border border-red-200 font-bold text-base rounded-xl hover:bg-red-600 hover:text-white transition-all flex items-center justify-center gap-1.5"
-            >
-              <i class="bi bi-calendar-x"></i> Hủy lịch hẹn
-            </button>
+            <div class="flex gap-2.5 w-full md:w-auto">
+              <button
+                v-if="b.status !== 'DA_HUY'"
+                @click="router.push(`/dat-lich?edit=${b.id}`)"
+                class="flex-1 md:flex-initial px-5 py-3 bg-indigo-50 text-indigo-600 border border-indigo-200 font-bold text-base rounded-xl hover:bg-indigo-600 hover:text-white transition-all flex items-center justify-center gap-1.5"
+              >
+                <i class="bi bi-pencil-square"></i> Sửa lịch hẹn
+              </button>
+              <button
+                v-if="b.status !== 'DA_HUY'"
+                @click="cancelBooking(b.id)"
+                class="flex-1 md:flex-initial px-5 py-3 bg-red-50 text-red-600 border border-red-200 font-bold text-base rounded-xl hover:bg-red-600 hover:text-white transition-all flex items-center justify-center gap-1.5"
+              >
+                <i class="bi bi-calendar-x"></i> Hủy lịch hẹn
+              </button>
+            </div>
           </div>
         </div>
         
