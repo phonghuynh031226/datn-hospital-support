@@ -4,6 +4,7 @@ import TrinhSoanThao from '../../components/TrinhSoanThao.vue'
 
 const API_GIAM_DOC = 'http://localhost:8080/api/v1/giam-doc'
 const API_TIN_TUC = `${API_GIAM_DOC}/tin-tuc`
+const API_NHAN_VIEN = 'http://localhost:8080/api/bac-si/giam-doc/nhan-vien'
 const activeMenu = ref('analytics') // analytics, staff, clinics, accounts, settings, news, doctor-bio
 const staff = ref([])
 const clinics = ref([])
@@ -15,6 +16,7 @@ const showAddClinicModal = ref(false)
 const showAddNewsModal = ref(false)
 const showScheduleModal = ref(false)
 const showEditBioModal = ref(false)
+const editingStaffId = ref(null)
 
 const toast = ref({
   show: false,
@@ -205,24 +207,44 @@ onMounted(() => {
   loadSystemConfig()
 })
 
-function loadStaff() {
-  const mockStaff = [
-    { id: 1, name: 'PGS.TS Nguyễn Văn An', role: 'Bác sĩ chuyên khoa', specialty: 'Tim mạch', phone: '0909998888', schedule: 'Thứ 2, Thứ 4, Thứ 6 Ca sáng (08:00 - 12:00)', room: 'Phòng 101 (Tim mạch)', status: 'Đang trực', bio: 'Nguyên Phó Giám đốc Bệnh viện Tim, Giáo sư thỉnh giảng Đại học Y Hà Nội. Chuyên sâu về can thiệp tim mạch, điều trị suy tim và tăng huyết áp.' },
-    { id: 2, name: 'TS.BS Trần Thị Mai', role: 'Bác sĩ chuyên khoa', specialty: 'Sản phụ khoa', phone: '0908887777', schedule: 'Thứ 3, Thứ 5 Ca sáng (08:00 - 12:00)', room: 'Phòng 102 (Sản phụ khoa)', status: 'Đang trực', bio: 'Tốt nghiệp Tiến sĩ tại Pháp. Hơn 20 năm kinh nghiệm trong chẩn đoán trước sinh và phẫu thuật phụ khoa nội soi phức tạp.' },
-    { id: 3, name: 'GS.TS Lê Hoàng Minh', role: 'Bác sĩ chuyên khoa', specialty: 'Ngoại khoa', phone: '0907773333', schedule: 'Thứ 2, Thứ 5 Ca sáng (08:00 - 12:00)', room: 'Phòng 202 (Ngoại khoa)', status: 'Đang trực', bio: 'Giáo sư đầu ngành ngoại khoa Việt Nam. Đã trực tiếp phẫu thuật thành công hàng ngàn ca ngoại tiêu hóa và chấn thương nặng.' },
-    { id: 4, name: 'ThS.BS Phạm Thùy Linh', role: 'Bác sĩ chuyên khoa', specialty: 'Nhi khoa', phone: '0906662222', schedule: 'Thứ 2, Thứ 3, Thứ 4, Thứ 5, Thứ 6, Thứ 7 Ca sáng (08:00 - 12:00)', room: 'Phòng 203 (Nhi khoa)', status: 'Đang trực', bio: 'Thạc sĩ Nhi khoa Đại học Y Hà Nội. Yêu trẻ em, có kinh nghiệm chuyên sâu về dinh dưỡng, hô hấp và tiêm chủng trẻ em.' },
-    { id: 5, name: 'TS.BS Lê Thị Lan', role: 'Bác sĩ chuyên khoa', specialty: 'Mắt', phone: '0905551111', schedule: 'Thứ 3, Thứ 6 Ca chiều (13:00 - 17:00)', room: 'Phòng 204 (Mắt)', status: 'Đang trực', bio: 'Chuyên gia hàng đầu về phẫu thuật Phaco điều trị đục thủy tinh thể (cườm khô) ở người cao tuổi. Thành viên Hội Nhãn khoa Việt Nam.' },
-    { id: 6, name: 'ThS.BS Trần Văn Bình', role: 'Bác sĩ chuyên khoa', specialty: 'Nội tổng quát', phone: '0904440000', schedule: 'Thứ 2, Thứ 3, Thứ 4, Thứ 5, Thứ 6, Thứ 7 Ca sáng (08:00 - 12:00)', room: 'Phòng 201 (Nội tổng quát)', status: 'Đang trực', bio: 'Chuyên gia khám điều trị các bệnh lão khoa, xương khớp, tiểu đường và các bệnh chuyển hóa mãn tính ở người lớn tuổi.' },
-    { id: 7, name: 'Điều dưỡng Nguyễn Thị Mai', role: 'Điều dưỡng hành chính', specialty: 'Tiếp đón', phone: '0907654321', schedule: 'Thứ 2 - Thứ 7 Ca sáng (08:00 - 12:00)', room: 'Quầy tiếp đón', status: 'Đang trực', bio: 'Hơn 5 năm làm việc tại bộ phận tiếp nhận bệnh nhân. Nhiệt tình, chu đáo.' },
-    { id: 8, name: 'Dược sĩ Trần Thanh Thủy', role: 'Dược sĩ cấp phát', specialty: 'Nhà thuốc', phone: '0908886666', schedule: 'Thứ 2 - Thứ 7 Ca chiều (13:00 - 17:00)', room: 'Quầy dược phẩm', status: 'Đang trực', bio: 'Dược sĩ đại học, có chứng chỉ hành nghề dược lâm sàng.' },
-    { id: 9, name: 'Thủ kho Phạm Minh Tuấn', role: 'Thủ kho dược phẩm', specialty: 'Kho thuốc', phone: '0907775555', schedule: 'Thứ 2 - Thứ 6 Ca sáng (08:00 - 12:00)', room: 'Kho dược phẩm', status: 'Ngoại tuyến', bio: 'Quản lý kho dược phẩm bệnh viện, chịu trách nhiệm nhập xuất và kiểm kê hàng hóa.' }
-  ]
-  const data = localStorage.getItem('hospitalStaff')
-  if (data && JSON.parse(data).length >= 6) {
-    staff.value = JSON.parse(data)
-  } else {
-    staff.value = mockStaff
-    localStorage.setItem('hospitalStaff', JSON.stringify(mockStaff))
+async function loadStaff() {
+  try {
+    const res = await fetch(API_NHAN_VIEN)
+
+    if (!res.ok) {
+      throw new Error('Không tải được danh sách nhân viên')
+    }
+
+    const data = await res.json()
+
+    staff.value = data.map(item => ({
+      id: item.id,
+      maTaiKhoan: item.maTaiKhoan,
+      name: item.hoTen,
+      role: item.vaiTro === 'BAC_SI'
+        ? 'Bác sĩ chuyên khoa'
+        : item.vaiTro === 'DIEU_DUONG'
+          ? 'Điều dưỡng hành chính'
+          : item.vaiTro === 'DUOC_SI'
+            ? 'Dược sĩ cấp phát'
+            : item.vaiTro === 'THU_KHO'
+              ? 'Thủ kho dược phẩm'
+              : item.vaiTro,
+      specialty: 'Chưa phân khoa',
+      phone: item.soDienThoai || '',
+      email: item.email || '',
+      gender: item.gioiTinh || '',
+      address: item.diaChi || '',
+      ngaySinh: item.ngaySinh || '',
+      ngayLam: item.ngayLam || '',
+      schedule: 'Chưa phân công lịch',
+      room: 'Chưa phân phòng',
+      status: item.trangThai === 1 ? 'Đang trực' : 'Ngoại tuyến',
+      bio: ''
+    }))
+  } catch (error) {
+    console.error(error)
+    showToast('Không thể tải danh sách nhân viên từ backend!', 'error')
   }
 }
 
@@ -332,35 +354,102 @@ function toggleAccountStatus(id) {
   }
 }
 
-function addStaff() {
+async function addStaff() {
   const f = staffForm.value
+
   if (!f.name || !f.phone) {
     showToast('Vui lòng nhập đầy đủ thông tin nhân sự!', 'error')
     return
   }
-  const newMember = {
-    id: Date.now(),
-    name: f.name,
-    role: f.role === 'doctor' ? 'Bác sĩ chuyên khoa' : f.role === 'nurse' ? 'Điều dưỡng hành chính' : 'Dược sĩ cấp phát',
-    specialty: f.specialty,
-    phone: f.phone,
-    schedule: f.schedule,
-    room: f.role === 'doctor' ? 'Phòng 101 (Tim mạch)' : f.role === 'nurse' ? 'Quầy tiếp đón' : 'Quầy dược phẩm',
-    status: 'Ngoại tuyến',
-    bio: f.bio || 'Chưa cập nhật tiểu sử.'
+
+  const payload = {
+    hoTen: f.name,
+    gioiTinh: 'Nam',
+    diaChi: '',
+    ngaySinh: null,
+    ngayLam: new Date().toISOString().slice(0, 10),
+    soDienThoai: f.phone,
+    email: '',
+    matKhau: '123456',
+    vaiTro: f.role === 'doctor'
+      ? 'BAC_SI'
+      : f.role === 'nurse'
+        ? 'DIEU_DUONG'
+        : 'DUOC_SI',
+    trangThai: 1
   }
-  staff.value.push(newMember)
-  localStorage.setItem('hospitalStaff', JSON.stringify(staff.value))
-  
-  staffForm.value = { name: '', role: 'doctor', specialty: 'Tim mạch', phone: '', schedule: 'Thứ 2 - Thứ 6 Ca sáng (08:00 - 12:00)', bio: '' }
-  showAddStaffModal.value = false
-  showToast('Đã bổ sung nhân sự mới thành công!', 'success')
+
+  try {
+    const res = await fetch(API_NHAN_VIEN, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    })
+
+    if (!res.ok) {
+      throw new Error(await res.text())
+    }
+
+    await loadStaff()
+
+    staffForm.value = {
+      name: '',
+      role: 'doctor',
+      specialty: 'Tim mạch',
+      phone: '',
+      schedule: 'Thứ 2 - Thứ 6 Ca sáng (08:00 - 12:00)',
+      bio: ''
+    }
+
+    showAddStaffModal.value = false
+    showToast('Đã bổ sung nhân sự mới thành công!', 'success')
+  } catch (error) {
+    console.error(error)
+    showToast('Không thể thêm nhân viên!', 'error')
+  }
 }
 
-function removeStaff(id) {
-  if (confirm('Xóa nhân sự này khỏi hệ thống?')) {
-    staff.value = staff.value.filter(s => s.id !== id)
-    localStorage.setItem('hospitalStaff', JSON.stringify(staff.value))
+function editStaff(item) {
+  editingStaffId.value = item.id
+
+  staffForm.value = {
+    name: item.name,
+    role:
+      item.role === 'Bác sĩ chuyên khoa'
+        ? 'doctor'
+        : item.role === 'Điều dưỡng hành chính'
+          ? 'nurse'
+          : 'pharmacist',
+    specialty: item.specialty,
+    phone: item.phone,
+    schedule: item.schedule,
+    bio: item.bio || ''
+  }
+
+  showAddStaffModal.value = true
+}
+
+async function removeStaff(id) {
+  if (!confirm('Xóa nhân sự này khỏi hệ thống?')) {
+    return
+  }
+
+  try {
+    const res = await fetch(`${API_NHAN_VIEN}/${id}`, {
+      method: 'DELETE'
+    })
+
+    if (!res.ok) {
+      throw new Error(await res.text())
+    }
+
+    await loadStaff()
+    showToast('Đã xóa nhân viên thành công!', 'success')
+  } catch (error) {
+    console.error(error)
+    showToast('Không thể xóa nhân viên!', 'error')
   }
 }
 
@@ -880,6 +969,14 @@ const doctorsList = computed(() => {
                     </span>
                   </td>
                   <td class="py-4 px-6 text-center">
+                    <button
+                      @click="editStaff(s)"
+                      class="text-amber-600 hover:bg-amber-50 p-1.5 rounded-lg mr-1.5 transition-colors"
+                      title="Sửa nhân viên"
+                    >
+                      <i class="bi bi-pencil-square"></i>
+                    </button>
+                    
                     <button @click="openScheduleModal(s)" class="text-indigo-600 hover:bg-indigo-50 p-1.5 rounded-lg mr-1.5 transition-colors" title="Phân công lịch làm việc">
                       <i class="bi bi-calendar-event"></i>
                     </button>
