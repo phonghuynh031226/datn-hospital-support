@@ -4,18 +4,10 @@ import lombok.Data;
 
 @Data
 public class TinTucRequest {
-
-    private String tieuDe;
-
-    private String tomTat;
-
-    private String noiDung;
-
-    private String hinhAnh;
-
-    private String tacGia;
-
-    private String danhMuc;
-
-    private Boolean daGhim;
+    private Integer id;
+    private String title;
+    private String content;
+    private String category;
+    private String image;
+    private Boolean ghim;
 }

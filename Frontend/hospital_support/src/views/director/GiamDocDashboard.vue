@@ -1,6 +1,19 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import TrinhSoanThao from '../../components/TrinhSoanThao.vue'
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import axios from 'axios'
+
+const route = useRoute()
+const router = useRouter()
+
+// Import child components
+import GiamDocAnalytics from './GiamDocAnalytics.vue'
+import GiamDocStaff from './GiamDocStaff.vue'
+import GiamDocClinics from './GiamDocClinics.vue'
+import GiamDocAccounts from './GiamDocAccounts.vue'
+import GiamDocNews from './GiamDocNews.vue'
+import GiamDocConfig from './GiamDocConfig.vue'
+import GiamDocDoctorBio from './GiamDocDoctorBio.vue'
 
 const API_GIAM_DOC = 'http://localhost:8080/api/v1/giam-doc'
 const API_TIN_TUC = `${API_GIAM_DOC}/tin-tuc`
@@ -11,6 +24,7 @@ const clinics = ref([])
 const accounts = ref([])
 const newsList = ref([])
 
+<<<<<<< HEAD
 const showAddStaffModal = ref(false)
 const showAddClinicModal = ref(false)
 const showAddNewsModal = ref(false)
@@ -193,13 +207,30 @@ ngayCapNhat: null,
       color: 'from-rose-500 to-rose-700'
     }
   ]
+=======
+// System settings configuration
+const systemConfig = ref({
+  tenBenhVien: '',
+  duongDanLogo: '',
+  banner1: '',
+  banner2: '',
+  banner3: ''
+>>>>>>> 9a62bb79f2401043081396e8afd15c180c105201
 })
 
-// Form states for staff/clinic
-const staffForm = ref({ name: '', role: 'doctor', specialty: 'Tim mạch', phone: '', schedule: 'Thứ 2 - Thứ 6 Ca sáng (08:00 - 12:00)', bio: '' })
-const clinicForm = ref({ name: '', price: 150000, headDoctor: 'PGS.TS Nguyễn Văn An' })
+const doctorsList = computed(() => {
+  return staff.value.filter(s => s.role === 'Bác sĩ chuyên khoa')
+})
+
+// Sync tab query param with activeMenu
+watch(activeMenu, (newTab) => {
+  router.replace({ query: { ...route.query, tab: newTab } }).catch(() => {})
+})
 
 onMounted(() => {
+  if (route.query.tab) {
+    activeMenu.value = route.query.tab
+  }
   loadStaff()
   loadClinics()
   loadAccounts()
@@ -284,6 +315,7 @@ function loadAccounts() {
 
 async function loadNews() {
   try {
+<<<<<<< HEAD
     const res = await fetch(API_TIN_TUC)
 
     if (!res.ok) {
@@ -309,10 +341,27 @@ async function loadNews() {
   } catch (error) {
     console.error(error)
     showToast("Không thể tải danh sách tin tức!", "error")
+=======
+    const res = await axios.get('http://localhost:8080/api/tin-tuc?size=1000')
+    const list = (res.data && res.data.content) || []
+    newsList.value = list.map(item => ({
+      id: item.id,
+      title: item.tieuDe,
+      content: item.noiDung || '',
+      category: item.danhMuc ? item.danhMuc.tenDanhMuc : 'Tin tức',
+      image: item.anhDaiDien || '',
+      ghim: item.ghim || false,
+      date: item.ngayTao ? new Date(item.ngayTao).toLocaleDateString('vi-VN') : '',
+      author: 'Ban Giám Đốc'
+    }))
+  } catch (err) {
+    console.error('Lỗi khi tải danh sách tin tức từ API:', err)
+>>>>>>> 9a62bb79f2401043081396e8afd15c180c105201
   }
 }
 
 async function loadSystemConfig() {
+<<<<<<< HEAD
       try {
     const res = await fetch(`${API_GIAM_DOC}/cai-dat`, {
       method: 'GET'
@@ -340,9 +389,44 @@ async function loadSystemConfig() {
   } catch (error) {
     console.error('Lỗi loadSystemConfig:', error)
     showToast('Không thể tải cài đặt hệ thống từ backend!', 'error')
+=======
+  let apiData = null
+  try {
+    const response = await axios.get('http://localhost:8080/api/cai-dat')
+    apiData = response.data
+  } catch (err) {
+    console.warn('Không thể tải cấu hình từ API, sử dụng dữ liệu mặc định.', err)
   }
+
+  const data = localStorage.getItem('hospitalConfig')
+  let parsed = {}
+  if (data) {
+    try {
+      parsed = JSON.parse(data)
+    } catch (e) {
+      console.error('Lỗi đọc cấu hình localstorage:', e)
+    }
+>>>>>>> 9a62bb79f2401043081396e8afd15c180c105201
+  }
+
+  const finalConfig = {
+    ...systemConfig.value,
+    ...parsed
+  }
+
+  if (apiData) {
+    if (apiData.tenBenhVien) finalConfig.tenBenhVien = apiData.tenBenhVien
+    if (apiData.duongDanLogo) finalConfig.duongDanLogo = apiData.duongDanLogo
+    if (apiData.banner1) finalConfig.banner1 = apiData.banner1
+    if (apiData.banner2) finalConfig.banner2 = apiData.banner2
+    if (apiData.banner3) finalConfig.banner3 = apiData.banner3
+  }
+
+  systemConfig.value = finalConfig
+  localStorage.setItem('hospitalConfig', JSON.stringify(finalConfig))
 }
 
+<<<<<<< HEAD
 function toggleAccountStatus(id) {
   const list = [...accounts.value]
   const idx = list.findIndex(acc => acc.id === id)
@@ -743,18 +827,56 @@ function openEditBioModal(doctor) {
 
 function saveDoctorBio() {
   const idx = staff.value.findIndex(s => s.id === bioForm.value.id)
-  if (idx !== -1) {
-    staff.value[idx].bio = bioForm.value.bio
-    localStorage.setItem('hospitalStaff', JSON.stringify(staff.value))
-    showToast(`Đã cập nhật tiểu sử cho bác sĩ ${bioForm.value.name}!`, 'success')
-  }
-  showEditBioModal.value = false
-  selectedDoctorForBio.value = null
+=======
+function updateStaff(newStaff) {
+  staff.value = newStaff
+  localStorage.setItem('hospitalStaff', JSON.stringify(newStaff))
 }
 
-const doctorsList = computed(() => {
-  return staff.value.filter(s => s.role === 'Bác sĩ chuyên khoa')
-})
+function updateClinics(newClinics) {
+  clinics.value = newClinics
+  localStorage.setItem('hospitalClinics', JSON.stringify(newClinics))
+}
+
+function updateAccounts(newAccounts) {
+  accounts.value = newAccounts
+  localStorage.setItem('hospitalAccounts', JSON.stringify(newAccounts))
+}
+
+
+
+async function saveSystemConfig(newConfig) {
+  try {
+    await axios.put('http://localhost:8080/api/cai-dat', {
+      tenBenhVien: newConfig.tenBenhVien,
+      duongDanLogo: newConfig.duongDanLogo,
+      banner1: newConfig.banner1,
+      banner2: newConfig.banner2,
+      banner3: newConfig.banner3
+    })
+  } catch (err) {
+    console.error('Lỗi khi lưu cấu hình lên server:', err)
+    alert('Lỗi khi lưu cấu hình lên server! Vui lòng thử lại.')
+    return
+  }
+  systemConfig.value = newConfig
+  localStorage.setItem('hospitalConfig', JSON.stringify(newConfig))
+  alert('Đã lưu cấu hình hệ thống bệnh viện thành công!')
+}
+
+function updateBio(bioUpdate) {
+  const idx = staff.value.findIndex(s => s.id === bioUpdate.id)
+>>>>>>> 9a62bb79f2401043081396e8afd15c180c105201
+  if (idx !== -1) {
+    staff.value[idx].bio = bioUpdate.bio
+    localStorage.setItem('hospitalStaff', JSON.stringify(staff.value))
+<<<<<<< HEAD
+    showToast(`Đã cập nhật tiểu sử cho bác sĩ ${bioForm.value.name}!`, 'success')
+=======
+    alert(`Đã cập nhật tiểu sử cho bác sĩ ${bioUpdate.name}!`)
+>>>>>>> 9a62bb79f2401043081396e8afd15c180c105201
+  }
+}
 </script>
 
 <template>
@@ -780,7 +902,7 @@ const doctorsList = computed(() => {
           />
           <div>
             <h4 class="text-sm font-bold text-gray-800">Ban Điều Hành</h4>
-            <span class="text-xs text-purple-600 font-semibold">Giám đốc Lê Hoàng Minh</span>
+            <span class="text-xs text-purple-650 font-semibold">Giám đốc Lê Hoàng Minh</span>
           </div>
         </div>
 
@@ -858,6 +980,7 @@ const doctorsList = computed(() => {
 
     <!-- Main Content Area -->
     <main class="flex-1 p-6 md:p-8 overflow-y-auto">
+<<<<<<< HEAD
       
       <!-- ==================== MENU 1: ANALYTICS & CHARTS ==================== -->
       <div v-if="activeMenu === 'analytics'" class="space-y-8 animate-fade-in">
@@ -1330,380 +1453,42 @@ const doctorsList = computed(() => {
         </div>
       </div>
 
+=======
+      <GiamDocAnalytics 
+        v-if="activeMenu === 'analytics'" 
+        :staff="staff" 
+      />
+      <GiamDocStaff 
+        v-else-if="activeMenu === 'staff'" 
+        :staff="staff" 
+        @update-staff="updateStaff" 
+      />
+      <GiamDocClinics 
+        v-else-if="activeMenu === 'clinics'" 
+        :clinics="clinics" 
+        @update-clinics="updateClinics" 
+      />
+      <GiamDocAccounts 
+        v-else-if="activeMenu === 'accounts'" 
+        :accounts="accounts" 
+        @update-accounts="updateAccounts" 
+      />
+      <GiamDocNews 
+        v-else-if="activeMenu === 'news'" 
+        :newsList="newsList" 
+        @refresh-news="loadNews" 
+      />
+      <GiamDocConfig 
+        v-else-if="activeMenu === 'settings'" 
+        :systemConfig="systemConfig" 
+        @save-config="saveSystemConfig" 
+      />
+      <GiamDocDoctorBio 
+        v-else-if="activeMenu === 'doctor-bio'" 
+        :doctorsList="doctorsList" 
+        @update-bio="updateBio" 
+      />
+>>>>>>> 9a62bb79f2401043081396e8afd15c180c105201
     </main>
-
-    <!-- ==================== ADD STAFF MODAL ==================== -->
-    <div v-if="showAddStaffModal" class="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-      <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 md:p-8 animate-fade-in-up space-y-6">
-        <div class="text-center">
-          <h3 class="text-2xl font-black text-gray-800">Thêm Nhân Sự Mới</h3>
-          <p class="text-sm text-gray-500 mt-1">Điền chi tiết thông tin nhân viên y tế cần bổ sung</p>
-        </div>
-
-        <form @submit.prevent="addStaff" class="space-y-4 text-sm">
-          <div>
-            <label for="add-staff-name" class="block text-sm font-semibold text-gray-700 mb-1.5">Họ và tên nhân sự</label>
-            <input 
-              id="add-staff-name"
-              v-model="staffForm.name"
-              type="text" 
-              required
-              placeholder="Nhập họ và tên đầy đủ..."
-              class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-300"
-            />
-          </div>
-
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label for="add-staff-role" class="block text-sm font-semibold text-gray-700 mb-1.5">Vai trò</label>
-              <select 
-                id="add-staff-role"
-                v-model="staffForm.role"
-                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none"
-              >
-                <option value="doctor">Bác sĩ</option>
-                <option value="nurse">Điều dưỡng</option>
-                <option value="pharmacist">Dược sĩ</option>
-              </select>
-            </div>
-            <div>
-              <label for="add-staff-specialty" class="block text-sm font-semibold text-gray-700 mb-1.5">Chuyên môn</label>
-              <input 
-                id="add-staff-specialty"
-                v-model="staffForm.specialty"
-                type="text" 
-                required
-                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label for="add-staff-sched" class="block text-sm font-semibold text-gray-700 mb-1.5">Lịch biểu trực</label>
-            <input 
-              id="add-staff-sched"
-              v-model="staffForm.schedule"
-              type="text" 
-              required
-              class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label for="add-staff-phone" class="block text-sm font-semibold text-gray-700 mb-1.5">Số điện thoại trực</label>
-            <input 
-              id="add-staff-phone"
-              v-model="staffForm.phone"
-              type="tel" 
-              required
-              placeholder="Số điện thoại di động..."
-              class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-300"
-            />
-          </div>
-
-          <div>
-            <label for="add-staff-bio" class="block text-sm font-semibold text-gray-700 mb-1.5">Tiểu sử / Bio (Tuỳ chọn)</label>
-            <textarea
-              id="add-staff-bio"
-              v-model="staffForm.bio"
-              rows="3"
-              placeholder="Nhập tiểu sử, học hàm học vị, chuyên môn nổi bật..."
-              class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-300 resize-none"
-            ></textarea>
-          </div>
-
-          <div class="flex gap-3 pt-3">
-            <button 
-              type="button"
-              @click="showAddStaffModal = false"
-              class="flex-1 py-3 border border-gray-200 rounded-xl font-bold text-gray-650 hover:bg-gray-50 text-sm"
-            >
-              Hủy
-            </button>
-            <button 
-              type="submit"
-              class="flex-1 py-3 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl text-sm shadow"
-            >
-              Xác nhận thêm nhân viên
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ==================== ADD CLINIC MODAL ==================== -->
-    <div v-if="showAddClinicModal" class="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-      <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 md:p-8 animate-fade-in-up space-y-6">
-        <div class="text-center">
-          <h3 class="text-2xl font-black text-gray-800">Mở Khoa Lâm Sàng Mới</h3>
-          <p class="text-sm text-gray-500 mt-1">Cài đặt tên khoa và đơn giá dịch vụ khám</p>
-        </div>
-
-        <form @submit.prevent="addClinic" class="space-y-4 text-sm">
-          <div>
-            <label for="add-clinic-name" class="block text-sm font-semibold text-gray-700 mb-1.5">Tên khoa</label>
-            <input 
-              id="add-clinic-name"
-              v-model="clinicForm.name"
-              type="text" 
-              required
-              placeholder="Tên khoa (Ví dụ: Thần kinh, Da liễu...)"
-              class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label for="add-clinic-price" class="block text-sm font-semibold text-gray-700 mb-1.5">Đơn giá khám bệnh (đ)</label>
-            <input 
-              id="add-clinic-price"
-              v-model="clinicForm.price"
-              type="number" 
-              required
-              min="0"
-              class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-300 text-right font-bold text-purple-750"
-            />
-          </div>
-
-          <div>
-            <label for="add-clinic-doc" class="block text-sm font-semibold text-gray-700 mb-1.5">Bác sĩ phụ trách trưởng khoa</label>
-            <input 
-              id="add-clinic-doc"
-              v-model="clinicForm.headDoctor"
-              type="text" 
-              required
-              class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none"
-            />
-          </div>
-
-          <div class="flex gap-3 pt-3">
-            <button 
-              type="button"
-              @click="showAddClinicModal = false"
-              class="flex-1 py-3 border border-gray-200 rounded-xl font-bold text-gray-650 hover:bg-gray-50 text-sm"
-            >
-              Hủy
-            </button>
-            <button 
-              type="submit"
-              class="flex-1 py-3 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl text-sm shadow"
-            >
-              Xác nhận mở khoa
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ==================== WORK SCHEDULE ASSIGNMENT MODAL ==================== -->
-    <div v-if="showScheduleModal" class="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-      <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 md:p-8 animate-fade-in-up space-y-6">
-        <div class="text-center">
-          <h3 class="text-2xl font-black text-gray-800">Phân Công Lịch Trực</h3>
-          <p class="text-sm text-gray-500 mt-1">Phân công ngày và ca làm việc cho: <strong class="text-purple-700">{{ selectedStaffMember?.name }}</strong></p>
-        </div>
-
-        <form @submit.prevent="saveSchedule" class="space-y-5 text-sm">
-          <!-- Days of Week Selection -->
-          <div>
-            <span class="block text-sm font-semibold text-gray-750 mb-2">Chọn ngày làm việc trực:</span>
-            <div class="grid grid-cols-4 gap-2">
-              <label 
-                v-for="d in ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ Nhật']" 
-                :key="d"
-                class="flex flex-col items-center justify-center p-2 border rounded-xl cursor-pointer text-xs font-bold transition-all text-center"
-                :class="scheduleForm.days.includes(d) ? 'bg-purple-50 border-purple-500 text-purple-700 shadow-sm' : 'border-gray-200 text-gray-500 hover:bg-gray-50'"
-              >
-                <input type="checkbox" :value="d" v-model="scheduleForm.days" class="sr-only" />
-                {{ d }}
-              </label>
-            </div>
-          </div>
-
-          <!-- Shift Selection -->
-          <div>
-            <label for="schedule-shift" class="block text-sm font-semibold text-gray-750 mb-2">Chọn ca trực:</label>
-            <select 
-              id="schedule-shift"
-              v-model="scheduleForm.shift"
-              class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none"
-            >
-              <option value="Ca sáng (08:00 - 12:00)">Ca sáng (08:00 - 12:00)</option>
-              <option value="Ca chiều (13:00 - 17:00)">Ca chiều (13:00 - 17:00)</option>
-              <option value="Ca tối (17:00 - 21:00)">Ca tối (17:00 - 21:00)</option>
-            </select>
-          </div>
-
-          <!-- Room Selection -->
-          <div>
-            <label for="schedule-room" class="block text-sm font-semibold text-gray-750 mb-2">Phòng trực / Phòng khám:</label>
-            <select 
-              id="schedule-room"
-              v-model="scheduleForm.room"
-              class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none"
-            >
-              <option value="Phòng 101 (Tim mạch)">Phòng 101 (Tim mạch)</option>
-              <option value="Phòng 102 (Sản phụ khoa)">Phòng 102 (Sản phụ khoa)</option>
-              <option value="Phòng 201 (Nội tổng quát)">Phòng 201 (Nội tổng quát)</option>
-              <option value="Phòng 202 (Ngoại khoa)">Phòng 202 (Ngoại khoa)</option>
-              <option value="Phòng 203 (Nhi khoa)">Phòng 203 (Nhi khoa)</option>
-              <option value="Phòng 204 (Mắt)">Phòng 204 (Mắt)</option>
-              <option value="Quầy tiếp đón">Quầy tiếp đón</option>
-              <option value="Quầy dược phẩm">Quầy dược phẩm</option>
-              <option value="Kho dược phẩm">Kho dược phẩm</option>
-            </select>
-          </div>
-
-          <div class="flex gap-3 pt-3">
-            <button 
-              type="button" 
-              @click="showScheduleModal = false; selectedStaffMember = null" 
-              class="flex-1 py-3 border border-gray-200 rounded-xl font-bold text-gray-650 hover:bg-gray-50 text-sm"
-            >
-              Hủy
-            </button>
-            <button 
-              type="submit" 
-              class="flex-1 py-3 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl text-sm shadow"
-            >
-              Xác nhận phân công
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ==================== WRITE/EDIT NEWS MODAL ==================== -->
-    <div v-if="showAddNewsModal" class="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-      <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8 animate-fade-in-up space-y-6">
-        <div class="flex justify-between items-center border-b pb-4">
-          <h3 class="text-2xl font-black text-gray-800">
-            {{ isEditingNews ? 'Chỉnh Sửa Bài Viết Tin Tức' : 'Viết Bài Tin Tức Mới' }}
-          </h3>
-          <button @click="showAddNewsModal = false" class="text-gray-400 hover:text-gray-600 text-2xl">
-            <i class="bi bi-x-lg"></i>
-          </button>
-        </div>
-
-        <form @submit.prevent="saveNews" class="space-y-4 text-sm">
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
-            <div class="md:col-span-8">
-              <label for="news-title" class="block text-sm font-semibold text-gray-700 mb-1.5">Tiêu đề bài viết</label>
-              <input 
-                id="news-title"
-                v-model="newsForm.title" 
-                type="text" 
-                required 
-                placeholder="Nhập tiêu đề tin tức..." 
-                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none"
-              />
-            </div>
-            <div class="md:col-span-4">
-              <label for="news-category" class="block text-sm font-semibold text-gray-700 mb-1.5">Chuyên mục</label>
-              <select 
-                id="news-category"
-                v-model="newsForm.category" 
-                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none"
-              >
-                <option value="Sự kiện">Sự kiện</option>
-                <option value="Y khoa">Y khoa</option>
-                <option value="Hướng dẫn">Hướng dẫn</option>
-                <option value="Dinh dưỡng">Dinh dưỡng</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label for="news-summary" class="block text-sm font-semibold text-gray-700 mb-1.5">Tóm tắt ngắn (Hiển thị ở danh sách tin)</label>
-            <textarea 
-              id="news-summary"
-              v-model="newsForm.summary" 
-              rows="2" 
-              required 
-              placeholder="Nhập tóm tắt ngắn của bài viết..." 
-              class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none resize-none"
-            ></textarea>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-            <div>
-              <label for="news-image" class="block text-sm font-semibold text-gray-700 mb-1.5">Ảnh bài viết (Nhập URL hoặc upload)</label>
-              <input 
-                id="news-image"
-                v-model="newsForm.image" 
-                type="text" 
-                placeholder="https://..." 
-                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none mb-1 text-xs"
-              />
-              <input type="file" @change="handleNewsImageFile" class="block w-full text-xs text-gray-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100 cursor-pointer" accept="image/*" />
-            </div>
-            <div v-if="newsForm.image" class="h-24 overflow-hidden border rounded-2xl bg-gray-50 flex items-center justify-center">
-              <img :src="newsForm.image" class="h-full object-cover rounded-xl" />
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-2">Nội dung chi tiết bài viết (Biên tập bằng Rich Text Editor CKEditor 5)</label>
-            <TrinhSoanThao v-model="newsForm.content" />
-          </div>
-
-          <div class="flex gap-3 pt-4 border-t">
-            <button 
-              type="button" 
-              @click="showAddNewsModal = false" 
-              class="flex-1 py-3 border border-gray-200 rounded-xl font-bold text-gray-650 hover:bg-gray-50 text-sm"
-            >
-              Hủy
-            </button>
-            <button 
-              type="submit" 
-              class="flex-1 py-3 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl text-sm shadow"
-            >
-              Lưu bài viết công bố
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ==================== EDIT BIO MODAL ==================== -->
-    <div v-if="showEditBioModal" class="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-      <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 md:p-8 animate-fade-in-up space-y-6">
-        <div class="text-center border-b pb-4">
-          <h3 class="text-2xl font-black text-gray-800">Cập nhật Bio Bác sĩ</h3>
-          <p class="text-sm text-gray-500 mt-1">Cập nhật học vị, kinh nghiệm cho bác sĩ <strong class="text-purple-700">{{ bioForm.name }}</strong></p>
-        </div>
-
-        <form @submit.prevent="saveDoctorBio" class="space-y-4 text-sm">
-          <div>
-            <label for="edit-doctor-bio" class="block text-sm font-semibold text-gray-700 mb-1.5">Nội dung tiểu sử / Bio</label>
-            <textarea
-              id="edit-doctor-bio"
-              v-model="bioForm.bio"
-              rows="8"
-              required
-              placeholder="Nhập chi tiết quá trình học tập, công tác, chuyên sâu lâm sàng..."
-              class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-300 resize-none text-gray-700 leading-relaxed text-sm"
-            ></textarea>
-          </div>
-
-          <div class="flex gap-3 pt-3">
-            <button 
-              type="button"
-              @click="showEditBioModal = false; selectedDoctorForBio = null"
-              class="flex-1 py-3 border border-gray-200 rounded-xl font-bold text-gray-650 hover:bg-gray-50 text-sm"
-            >
-              Hủy
-            </button>
-            <button 
-              type="submit"
-              class="flex-1 py-3 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl text-sm shadow"
-            >
-              Lưu thay đổi
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
   </div>
 </template>

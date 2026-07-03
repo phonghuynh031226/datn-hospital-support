@@ -6,13 +6,7 @@ import axios from 'axios'
 const route = useRoute()
 const router = useRouter()
 
-const fontSizeLevel = ref(0) 
-
-const fontSizeClass = computed(() => {
-  if (fontSizeLevel.value === 1) return 'text-xl md:text-2xl leading-relaxed'
-  if (fontSizeLevel.value === 2) return 'text-2xl md:text-3xl leading-loose'
-  return 'text-lg md:text-xl leading-relaxed'
-})
+const fontSizeClass = 'text-lg md:text-xl leading-relaxed'
 
 const article = ref({})
 const relatedArticles = ref([])
@@ -73,32 +67,6 @@ watch(currentId, () => {
           <span class="px-3.5 py-1 bg-primary-100 text-primary-700 font-bold rounded-full text-base">
             {{ article.category }}
           </span>
-          
-          <!-- Font Size Adjuster Panel (Elderly helper) -->
-          <div class="flex items-center gap-2 bg-gray-100 p-1 rounded-xl">
-            <span class="text-sm text-gray-500 font-bold px-2">Cỡ chữ:</span>
-            <button
-              @click="fontSizeLevel = 0"
-              class="w-10 h-10 rounded-lg font-bold text-sm transition-all"
-              :class="fontSizeLevel === 0 ? 'bg-white text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'"
-            >
-              A
-            </button>
-            <button
-              @click="fontSizeLevel = 1"
-              class="w-10 h-10 rounded-lg font-bold text-lg transition-all"
-              :class="fontSizeLevel === 1 ? 'bg-white text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'"
-            >
-              A+
-            </button>
-            <button
-              @click="fontSizeLevel = 2"
-              class="w-10 h-10 rounded-lg font-bold text-xl transition-all"
-              :class="fontSizeLevel === 2 ? 'bg-white text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'"
-            >
-              A++
-            </button>
-          </div>
         </div>
 
         <h1 class="text-3xl md:text-4xl font-extrabold text-gray-800 leading-tight">

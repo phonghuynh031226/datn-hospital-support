@@ -1,31 +1,13 @@
 package com.poly.hospital_support.service;
 
-import com.poly.hospital_support.dto.TinTucRequest;
-import com.poly.hospital_support.dto.TinTucResponse;
-
-import java.util.List;
+import com.poly.hospital_support.entity.TinTuc;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface TinTucService {
-
-    // Lấy tất cả tin tức
-    List<TinTucResponse> getAllTinTuc();
-
-    // Lấy tin theo ID
-    TinTucResponse getTinTucById(Integer id);
-
-    // Thêm tin tức
-    TinTucResponse createTinTuc(TinTucRequest request);
-
-    // Cập nhật tin tức
-    TinTucResponse updateTinTuc(Integer id, TinTucRequest request);
-
-    // Xóa tin tức
-    void deleteTinTuc(Integer id);
-
-    // Danh sách tin đã ghim
-    List<TinTucResponse> getTinDaGhim();
-
-    // Ghim hoặc bỏ ghim
-    TinTucResponse ghimTinTuc(Integer id);
-
+    Page<TinTuc> getNews(Integer categoryId, String search, Pageable pageable);
+    TinTuc getNewsById(Integer id);
+    TinTuc getNewsBySlug(String slug);
+    TinTuc saveNews(TinTuc news);
+    void deleteNews(Integer id);
 }

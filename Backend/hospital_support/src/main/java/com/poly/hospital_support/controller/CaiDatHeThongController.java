@@ -1,56 +1,83 @@
 package com.poly.hospital_support.controller;
 
-import com.poly.hospital_support.dto.CaiDatHeThongRequest;
-import com.poly.hospital_support.dto.CaiDatHeThongResponse;
+import com.poly.hospital_support.entity.CaiDatHeThong;
 import com.poly.hospital_support.service.CaiDatHeThongService;
-import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.format.annotation.DateTimeFormat;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.math.BigDecimal;
-import java.time.LocalDate;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.File;
+import java.util.HashMap;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/v1/giam-doc")
+@RequestMapping("/api/cai-dat")
+@RequiredArgsConstructor
+@CrossOrigin(origins = "*")
 public class CaiDatHeThongController {
 
-    @Autowired
-    private CaiDatHeThongService caiDatHeThongService;
+    private final CaiDatHeThongService service;
 
-    @GetMapping("/cai-dat")
-    public ResponseEntity<CaiDatHeThongResponse> getSystemConfig() {
-        return ResponseEntity.ok(caiDatHeThongService.getThongTinHeThong());
+    @GetMapping
+    public ResponseEntity<CaiDatHeThong> getCaiDat() {
+        return ResponseEntity.ok(service.getCaiDat());
     }
 
-    @PutMapping("/cai-dat")
-    public ResponseEntity<CaiDatHeThongResponse> updateSystemConfig(
-            @Valid @RequestBody CaiDatHeThongRequest request
-    ) {
-        return ResponseEntity.ok(caiDatHeThongService.capNhatHeThong(request));
+    @PutMapping
+    public ResponseEntity<CaiDatHeThong> updateCaiDat(@RequestBody CaiDatHeThong caiDat) {
+        return ResponseEntity.ok(service.saveCaiDat(caiDat));
     }
 
-    @GetMapping("/dashboard")
-    public ResponseEntity<Map<String, Object>> getDashboardData() {
-        return ResponseEntity.ok(caiDatHeThongService.getDashboardData());
-    }
+    @PostMapping("/upload")
+    public ResponseEntity<Map<String, String>> uploadFile(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam("type") String type) {
+        
+        Map<String, String> response = new HashMap<>();
+        try {
+            if (file.isEmpty()) {
+                response.put("error", "File is empty");
+                return ResponseEntity.badRequest().body(response);
+            }
 
-    @GetMapping("/bao-cao/doanh-thu")
-    public ResponseEntity<Map<String, BigDecimal>> getBaoCaoDoanhThu(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate
-    ) {
-        return ResponseEntity.ok(caiDatHeThongService.getBaoCaoDoanhThu(fromDate, toDate));
-    }
+            String subFolder = "logo".equals(type) ? "logo" :
+                               "banner".equals(type) ? "banners" : "doctors";
+            
+            // Resolve the path to Frontend public folder by checking parent directory presence
+            File parentDir = new File(System.getProperty("user.dir"), "../../Frontend/hospital_support/public/images");
+            File targetDir;
+            if (parentDir.exists()) {
+                targetDir = new File(parentDir, subFolder);
+            } else {
+                parentDir = new File(System.getProperty("user.dir"), "Frontend/hospital_support/public/images");
+                if (parentDir.exists()) {
+                    targetDir = new File(parentDir, subFolder);
+                } else {
+                    targetDir = new File(System.getProperty("user.dir"), "images/" + subFolder);
+                }
+            }
+            
+            if (!targetDir.exists()) {
+                targetDir.mkdirs();
+            }
 
-    @PutMapping("/nhan-vien/{id}/trang-thai")
-    public ResponseEntity<String> thayDoiTrangThaiNhanVien(
-            @PathVariable Integer id,
-            @RequestParam Integer trangThai
-    ) {
-        caiDatHeThongService.thayDoiTrangThaiNhanVien(id, trangThai);
-        return ResponseEntity.ok("Cập nhật trạng thái tài khoản nhân viên thành công!");
+            String filename = file.getOriginalFilename();
+            if (filename != null) {
+                filename = filename.replaceAll("[^a-zA-Z0-9\\.\\-_]", "_");
+            } else {
+                filename = "upload_" + System.currentTimeMillis();
+            }
+            
+            File destFile = new File(targetDir, filename);
+            file.transferTo(destFile);
+
+            response.put("url", "/images/" + subFolder + "/" + filename);
+            return ResponseEntity.ok(response);
+            
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.put("error", e.getMessage());
+            return ResponseEntity.status(500).body(response);
+        }
     }
 }
