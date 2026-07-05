@@ -1,317 +1,412 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
-import axios from 'axios'
+import { ref, onMounted, onUnmounted } from "vue";
+import axios from "axios";
 
-/* ========== CAROUSEL ========== */
-const currentSlide = ref(0)
-const slides = ref([
-  {
-    image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80',
-    title: 'Chào Mừng Đến Với Bệnh Viện Đa Khoa',
-    subtitle: 'Hệ thống y tế hiện đại, uy tín hàng đầu — nơi sức khỏe của bạn là ưu tiên số một',
-  },
-  {
-    image: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1200&q=80',
-    title: 'Đội Ngũ Bác Sĩ Giỏi & Tận Tâm',
-    subtitle: 'Hơn 50 chuyên gia đầu ngành, giàu kinh nghiệm, luôn đồng hành cùng bạn',
-  },
-  {
-    image: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=1200&q=80',
-    title: 'Trang Thiết Bị Hiện Đại',
-    subtitle: 'Hệ thống máy móc tiên tiến nhất, đảm bảo chẩn đoán chính xác và điều trị hiệu quả',
-  },
-])
-let slideInterval = null
+// ========== STATE VARIABLES ==========
+const currentSlide = ref(0);
+const slides = ref([]);
+let slideInterval = null;
+let doctorInterval = null;
 
+// ========== WHY CHOOSE US ==========
+const whyChooseUsTitle = ref("");
+const whyChooseUsSubtitle = ref("");
+const reasons = ref([]);
+
+// ========== DOCTORS ==========
+const doctors = ref([]);
+const currentDoctorIndex = ref(0);
+const displayCount = ref(4);
+
+// ========== DEPARTMENTS ==========
+const departments = ref([]);
+
+// ========== NEWS ==========
+const news = ref([]);
+
+// ========== SCROLL ANIMATION & UI ==========
+const visibleSections = ref(new Set());
+
+// ========== BANNER CAROUSEL FUNCTIONS ==========
 function nextSlide() {
-  currentSlide.value = (currentSlide.value + 1) % slides.value.length
+  if (slides.value.length > 0) {
+    currentSlide.value = (currentSlide.value + 1) % slides.value.length;
+  }
 }
+
 function prevSlide() {
-  currentSlide.value = (currentSlide.value - 1 + slides.value.length) % slides.value.length
+  if (slides.value.length > 0) {
+    currentSlide.value =
+      (currentSlide.value - 1 + slides.value.length) % slides.value.length;
+  }
 }
+
 function goToSlide(index) {
-  currentSlide.value = index
+  currentSlide.value = index;
 }
 
-onMounted(() => {
-  slideInterval = setInterval(nextSlide, 5000)
-  loadSystemConfig()
-  loadNews()
-  loadDoctors()
-  updateDisplayCount()
-  window.addEventListener('resize', updateDisplayCount)
-  doctorInterval = setInterval(nextDoctor, 4000)
-})
+// ========== DATA LOADING FUNCTIONS ==========
 
-onUnmounted(() => {
-  if (slideInterval) clearInterval(slideInterval)
-  if (doctorInterval) clearInterval(doctorInterval)
-  window.removeEventListener('resize', updateDisplayCount)
-})
-
-function loadSystemConfig() {
-  const data = localStorage.getItem('hospitalConfig')
-  if (data) {
-    const config = JSON.parse(data)
-    if (config.banner1) slides.value[0].image = config.banner1
-    if (config.banner2) slides.value[1].image = config.banner2
-    if (config.banner3) slides.value[2].image = config.banner3
-    if (config.whyChooseUsTitle) whyChooseUsTitle.value = config.whyChooseUsTitle
-    if (config.whyChooseUsSubtitle) whyChooseUsSubtitle.value = config.whyChooseUsSubtitle
-    if (config.reasons && Array.isArray(config.reasons)) reasons.value = config.reasons
-  }
-}
-
-async function loadNews() {
+// Load banner
+async function loadBanner() {
   try {
-    const res = await axios.get('http://localhost:8080/api/tin-tuc?size=6')
-    const newsList = res.data.content || []
-    news.value = newsList.map(item => {
-      let formattedDate = 'Chưa rõ'
-      if (item.ngayTao) {
-        const d = new Date(item.ngayTao)
-        const day = String(d.getDate()).padStart(2, '0')
-        const month = String(d.getMonth() + 1).padStart(2, '0')
-        const year = d.getFullYear()
-        formattedDate = `${day}/${month}/${year}`
+    const response = await axios.get("http://localhost:8080/api/cai-dat");
+    slides.value = [];
+    if (response.data) {
+      if (response.data.banner1 != null && response.data.banner1 !== "") {
+        slides.value.push({ image: response.data.banner1 });
       }
-      
-      const plainText = item.noiDung ? item.noiDung.replace(/<[^>]*>/g, '') : ''
-      const summaryText = plainText.length > 150 ? plainText.substring(0, 150) + '...' : plainText
-      
-      return {
-        id: item.id,
-        image: item.anhDaiDien || 'https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=600&q=80',
-        title: item.tieuDe,
-        summary: summaryText || 'Không có mô tả chi tiết.',
-        date: formattedDate,
-        category: item.danhMuc ? item.danhMuc.tenDanhMuc : 'Tin tức'
+      if (response.data.banner2 != null && response.data.banner2 !== "") {
+        slides.value.push({ image: response.data.banner2 });
       }
-    })
-  } catch (err) {
-    console.error('Lỗi khi tải tin tức trang chủ:', err)
+      if (response.data.banner3 != null && response.data.banner3 !== "") {
+        slides.value.push({ image: response.data.banner3 });
+      }
+    }
+  } catch (error) {
+    console.error("Lỗi tải banner:", error);
+  }
+
+  // Rely only on API banners, no fallback data
+
+  if (slides.value.length > 0) {
+    if (slideInterval) clearInterval(slideInterval);
+    slideInterval = setInterval(nextSlide, 5000);
   }
 }
 
-/* ========== WHY CHOOSE US ========== */
-const whyChooseUsTitle = ref('Vì Sao Chọn Bệnh Viện Đa Khoa?')
-const whyChooseUsSubtitle = ref('Chúng tôi cam kết mang đến dịch vụ y tế chất lượng cao nhất, vì sức khỏe của bạn và gia đình')
-const reasons = ref([
-  {
-    icon: 'bi-people-fill',
-    title: 'Đội Ngũ Chuyên Gia',
-    desc: 'Hơn 50 bác sĩ đầu ngành, giàu kinh nghiệm, được đào tạo tại các trường y khoa hàng đầu trong và ngoài nước.',
-    color: 'from-blue-500 to-blue-700',
-  },
-  {
-    icon: 'bi-gpu-card',
-    title: 'Thiết Bị Hiện Đại',
-    desc: 'Hệ thống trang thiết bị y tế tiên tiến, nhập khẩu từ Đức, Nhật Bản, đảm bảo chẩn đoán chính xác nhất.',
-    color: 'from-emerald-500 to-emerald-700',
-  },
-  {
-    icon: 'bi-cash-coin',
-    title: 'Chi Phí Hợp Lý',
-    desc: 'Cam kết chi phí minh bạch, hợp lý. Hỗ trợ bảo hiểm y tế và các chương trình ưu đãi cho bệnh nhân.',
-    color: 'from-amber-500 to-amber-700',
-  },
-  {
-    icon: 'bi-heart-pulse-fill',
-    title: 'Phục Vụ Tận Tâm',
-    desc: 'Dịch vụ chăm sóc chu đáo, tận tâm từ khâu tiếp đón đến điều trị. Luôn lấy bệnh nhân làm trung tâm.',
-    color: 'from-rose-500 to-rose-700',
-  },
-])
-
-/* ========== DOCTORS CAROUSEL ========== */
-const doctors = ref([])
-const currentDoctorIndex = ref(0)
-const displayCount = ref(4)
-let doctorInterval = null
-
-function updateDisplayCount() {
-  if (window.innerWidth >= 1024) {
-    displayCount.value = 4
-  } else if (window.innerWidth >= 640) {
-    displayCount.value = 2
+// Load Why Choose Us
+function loadWhyChooseUs() {
+  const data = localStorage.getItem('hospitalConfig');
+  if (data) {
+    try {
+      const parsed = JSON.parse(data);
+      whyChooseUsTitle.value = parsed.whyChooseUsTitle || 'Vì Sao Chọn Bệnh Viện Đa Khoa?';
+      whyChooseUsSubtitle.value = parsed.whyChooseUsSubtitle || 'Chúng tôi cam kết mang đến dịch vụ y tế chất lượng cao nhất, vì sức khỏe của bạn và gia đình';
+      reasons.value = parsed.reasons && parsed.reasons.length > 0 ? parsed.reasons : getDefaultReasons();
+    } catch (e) {
+      console.error("Lỗi đọc cấu hình localstorage:", e);
+      setDefaultWhyChooseUs();
+    }
   } else {
-    displayCount.value = 1
+    setDefaultWhyChooseUs();
   }
 }
 
+function getDefaultReasons() {
+  return [
+    {
+      icon: 'bi-people-fill',
+      title: 'Đội Ngũ Chuyên Gia',
+      desc: 'Hơn 50 bác sĩ đầu ngành, giàu kinh nghiệm, được đào tạo tại các trường y khoa hàng đầu trong và ngoài nước.',
+      color: 'from-blue-500 to-blue-700'
+    },
+    {
+      icon: 'bi-gpu-card',
+      title: 'Thiết Bị Hiện Đại',
+      desc: 'Hệ thống trang thiết bị y tế tiên tiến, nhập khẩu từ Đức, Nhật Bản, đảm bảo chẩn đoán chính xác nhất.',
+      color: 'from-emerald-500 to-emerald-700'
+    },
+    {
+      icon: 'bi-cash-coin',
+      title: 'Chi Phí Hợp Lý',
+      desc: 'Cam kết chi phí minh bạch, hợp lý. Hỗ trợ bảo hiểm y tế và các chương trình ưu đãi cho bệnh nhân.',
+      color: 'from-amber-500 to-amber-700'
+    },
+    {
+      icon: 'bi-heart-pulse-fill',
+      title: 'Phục Vụ Tận Tâm',
+      desc: 'Dịch vụ chăm sóc chu đáo, tận tâm từ khâu tiếp đón đến điều trị. Luôn lấy bệnh nhân làm trung tâm.',
+      color: 'from-rose-500 to-rose-700'
+    }
+  ];
+}
+
+function setDefaultWhyChooseUs() {
+  whyChooseUsTitle.value = 'Vì Sao Chọn Bệnh Viện Đa Khoa?';
+  whyChooseUsSubtitle.value = 'Chúng tôi cam kết mang đến dịch vụ y tế chất lượng cao nhất, vì sức khỏe của bạn và gia đình';
+  reasons.value = getDefaultReasons();
+}
+
+// Load Doctors
 async function loadDoctors() {
   try {
-    const res = await axios.get('http://localhost:8080/api/bac-si')
-    const staffList = res.data || []
-    const defaultImages = [
-      'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=600&q=80',
-      'https://images.unsplash.com/photo-1594824813573-246434de83fb?auto=format&fit=crop&w=600&q=80',
-      'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&w=600&q=80',
-      'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=600&q=80',
-    ]
-    doctors.value = staffList.map((s, index) => {
-      return {
-        name: s.hoTen,
-        specialty: 'Bác sĩ chuyên khoa',
-        experience: 'Bác sĩ điều trị',
-        image: defaultImages[index % defaultImages.length],
-        desc: 'Bác sĩ điều trị tận tâm, giàu kinh nghiệm khám và chăm sóc sức khỏe.'
-      }
-    })
-  } catch (err) {
-    console.error('Lỗi khi tải bác sĩ trang chủ:', err)
+    const response = await axios.get("http://localhost:8080/api/bac-si");
+    const list = response.data || [];
+    if (list.length > 0) {
+      doctors.value = list.map(function (item, index) {
+        return {
+          name: item.hoTen,
+          specialty: item.chuyenKhoa || "",
+          experience: item.chucVu || "Bác sĩ điều trị",
+          image: item.anhNhanVien || "",
+          desc: item.bio || "Bác sĩ chuyên khoa giỏi, giàu kinh nghiệm, tận tâm phục vụ bệnh nhân.",
+        };
+      });
+    } else {
+      doctors.value = getDefaultDoctors();
+    }
+  } catch (error) {
+    console.error("Lỗi tải bác sĩ:", error);
+    doctors.value = getDefaultDoctors();
+  }
+}
+
+function getDefaultDoctors() {
+  return [
+    {
+      name: "PGS.TS Nguyễn Văn An",
+      specialty: "Khoa Tim Mạch",
+      experience: "Trưởng khoa - 20 năm kinh nghiệm",
+      image: "/images/doctors/bacsi1.jpg",
+      desc: "Nguyên Phó Giám dốc Bệnh viện Tim, Giáo sư thỉnh giảng Đại học Y Hà Nội. Chuyên sâu về can thiệp tim mạch, điều trị suy tim và tăng huyết áp."
+    },
+    {
+      name: "TS.BS Trần Thị Mai",
+      specialty: "Khoa Sản Phụ Khoa",
+      experience: "Phó khoa - 15 năm kinh nghiệm",
+      image: "/images/doctors/bacsi2.jpg",
+      desc: "Tốt nghiệp Tiến sĩ tại Pháp. Hơn 20 năm kinh nghiệm trong chẩn đoán trước sinh và phẫu thuật phụ khoa nội soi phức tạp."
+    },
+    {
+      name: "ThS.BS Phạm Thùy Linh",
+      specialty: "Khoa Nhi",
+      experience: "Bác sĩ điều trị - 10 năm kinh nghiệm",
+      image: "/images/doctors/bacsi3.jpg",
+      desc: "Thạc sĩ Nhi khoa Đại học Y Hà Nội. Yêu trẻ em, có kinh nghiệm chuyên sâu về dinh dưỡng, hô hấp và tiêm chủng trẻ em."
+    },
+    {
+      name: "GS.TS Lê Hoàng Minh",
+      specialty: "Khoa Ngoại Tổng Hợp",
+      experience: "Cố vấn chuyên môn - 25 năm kinh nghiệm",
+      image: "/images/doctors/bacsi4.jpg",
+      desc: "Giáo sư đầu ngành ngoại khoa Việt Nam. Đã trực tiếp phẫu thuật thành công hàng ngàn ca ngoại tiêu hóa và chấn thương nặng."
+    }
+  ];
+}
+
+// Load Departments
+async function loadDepartments() {
+  try {
+    const response = await axios.get("http://localhost:8080/api/khoa");
+    const list = response.data || [];
+    if (list.length > 0) {
+      departments.value = list;
+    } else {
+      departments.value = getDefaultDepartments();
+    }
+  } catch (error) {
+    console.error("Lỗi tải khoa:", error);
+    departments.value = getDefaultDepartments();
+  }
+}
+
+function getDefaultDepartments() {
+  return [
+    { tenKhoa: "Khoa Nội Tổng Hợp", moTaNgan: "Khám và điều trị bệnh nội khoa, chăm sóc sức khỏe toàn diện." },
+    { tenKhoa: "Khoa Ngoại Tổng Hợp", moTaNgan: "Khám và thực hiện phẫu thuật ngoại khoa cho mọi lứa tuổi." },
+    { tenKhoa: "Khoa Nhi", moTaNgan: "Chăm sóc sức khỏe y tế chuyên sâu cho trẻ sơ sinh và trẻ nhỏ." },
+    { tenKhoa: "Khoa Tim Mạch", moTaNgan: "Chẩn đoán và điều trị hiệu quả các bệnh lý tim mạch phức tạp." },
+    { tenKhoa: "Khoa Da Liễu", moTaNgan: "Khám và điều trị các bệnh về da, thẩm mỹ da liễu an toàn." },
+    { tenKhoa: "Khoa Dược", moTaNgan: "Bộ phận phân tích, cấp phát thuốc chuẩn chỉnh và chất lượng." }
+  ];
+}
+
+// Load News
+async function loadNews() {
+  try {
+    const response = await axios.get("http://localhost:8080/api/tin-tuc?size=100");
+    const list = (response.data && response.data.content) || [];
+    const pinnedList = list.filter(item => item.ghim === true || item.ghim == 1);
+    if (pinnedList.length > 0) {
+      news.value = pinnedList.slice(0, 3).map(function (item) {
+        let formattedDate = "";
+        if (item.ngayTao) {
+          const d = new Date(item.ngayTao);
+          const day = String(d.getDate()).padStart(2, "0");
+          const month = String(d.getMonth() + 1).padStart(2, "0");
+          const year = d.getFullYear();
+          formattedDate = day + "/" + month + "/" + year;
+        }
+
+        const plainText = item.noiDung ? item.noiDung.replace(/<[^>]*>/g, "") : "";
+        const summary = plainText.length > 150 ? plainText.substring(0, 150) + "..." : plainText;
+
+        return {
+          id: item.id,
+          image: item.anhDaiDien || "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3",
+          title: item.tieuDe,
+          summary: summary,
+          date: formattedDate,
+          category: item.danhMuc ? item.danhMuc.tenDanhMuc : "Tin tức",
+        };
+      });
+    } else {
+      news.value = [];
+    }
+  } catch (error) {
+    console.error("Lỗi tải tin tức:", error);
+    news.value = [];
+  }
+}
+
+function getDefaultNews() {
+  return [
+    {
+      id: 1,
+      image: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3",
+      title: "Chương Trình Khám Sức Khỏe Miễn Phí Cho Người Cao Tuổi",
+      summary: "Nhân ngày Người cao tuổi Việt Nam, bệnh viện tổ chức chương trình khám và tư vấn sức khỏe miễn phí cho người cao tuổi trên địa bàn...",
+      date: "01/07/2026",
+      category: "Sự kiện"
+    },
+    {
+      id: 2,
+      image: "https://images.unsplash.com/photo-1504813184591-01552ff75805?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3",
+      title: "Tầm Quan Trọng Của Việc Kiểm Tra Sức Khỏe Định Kỳ",
+      summary: "Khám sức khỏe định kỳ giúp phát hiện sớm các nguy cơ bệnh lý tiềm ẩn, từ đó đưa ra phác đồ điều trị kịp thời và bảo vệ sức khỏe tốt nhất...",
+      date: "30/06/2026",
+      category: "Y khoa"
+    },
+    {
+      id: 3,
+      image: "https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3",
+      title: "Bệnh Viện Đa Khoa Đầu Tư Hệ Thống Chụp Cắt Lớp Vi Tính 128 Dãy Hiện Đại",
+      summary: "Hệ thống chụp CT 128 dãy giúp tăng tốc độ chụp, giảm lượng tia xạ và nâng cao độ chính xác trong việc chẩn đoán các tổn thương tinh vi...",
+      date: "28/06/2026",
+      category: "Tin tức"
+    }
+  ];
+}
+
+// ========== CAROUSEL NAVIGATION FUNCTIONS ==========
+function updateDisplayCount() {
+  if (window.innerWidth >= 1024) {
+    displayCount.value = 4;
+  } else if (window.innerWidth >= 640) {
+    displayCount.value = 2;
+  } else {
+    displayCount.value = 1;
   }
 }
 
 function nextDoctor() {
-  if (doctors.value.length <= displayCount.value) return
-  const maxIndex = doctors.value.length - displayCount.value
+  if (doctors.value.length <= displayCount.value) return;
+  const maxIndex = doctors.value.length - displayCount.value;
   if (currentDoctorIndex.value >= maxIndex) {
-    currentDoctorIndex.value = 0
+    currentDoctorIndex.value = 0;
   } else {
-    currentDoctorIndex.value++
+    currentDoctorIndex.value++;
   }
-  resetDoctorAutoplay()
 }
 
 function prevDoctor() {
-  if (doctors.value.length <= displayCount.value) return
-  const maxIndex = doctors.value.length - displayCount.value
+  if (doctors.value.length <= displayCount.value) return;
+  const maxIndex = doctors.value.length - displayCount.value;
   if (currentDoctorIndex.value <= 0) {
-    currentDoctorIndex.value = maxIndex
+    currentDoctorIndex.value = maxIndex;
   } else {
-    currentDoctorIndex.value--
-  }
-  resetDoctorAutoplay()
-}
-
-function resetDoctorAutoplay() {
-  if (doctorInterval) {
-    clearInterval(doctorInterval)
-    doctorInterval = setInterval(nextDoctor, 4000)
+    currentDoctorIndex.value--;
   }
 }
 
-/* ========== DEPARTMENTS ========== */
-const departments = [
-  { icon: 'bi-heart-pulse', name: 'Tim mạch', desc: 'Chẩn đoán & điều trị các bệnh lý tim mạch, huyết áp, rối loạn nhịp tim', color: 'bg-red-50 text-red-600' },
-  { icon: 'bi-clipboard2-pulse', name: 'Nội tổng quát', desc: 'Khám tổng quát, điều trị bệnh nội khoa, quản lý bệnh mãn tính', color: 'bg-blue-50 text-blue-600' },
-  { icon: 'bi-bandaid', name: 'Ngoại khoa', desc: 'Phẫu thuật tổng quát, phẫu thuật nội soi, vi phẫu và chấn thương chỉnh hình', color: 'bg-green-50 text-green-600' },
-  { icon: 'bi-gender-female', name: 'Sản phụ khoa', desc: 'Chăm sóc thai sản, sanh nở an toàn, điều trị bệnh phụ khoa', color: 'bg-pink-50 text-pink-600' },
-  { icon: 'bi-emoji-smile', name: 'Nhi khoa', desc: 'Khám và điều trị bệnh cho trẻ em, tiêm chủng, dinh dưỡng trẻ', color: 'bg-yellow-50 text-yellow-600' },
-  { icon: 'bi-eye', name: 'Mắt', desc: 'Khám mắt tổng quát, phẫu thuật Lasik, điều trị bệnh lý về mắt', color: 'bg-purple-50 text-purple-600' },
-]
-/* ========== NEWS ========== */
-const news = ref([])
-// Booking form states removed as booking form has its own dedicated page at /dat-lich
-
-/* ========== SCROLL ANIMATION ========== */
-const visibleSections = ref(new Set())
-
+// ========== LIFECYCLE HOOKS ==========
 onMounted(() => {
+  loadBanner();
+  loadWhyChooseUs();
+  loadDoctors();
+  loadDepartments();
+  loadNews();
+  updateDisplayCount();
+  window.addEventListener("resize", updateDisplayCount);
+  doctorInterval = setInterval(nextDoctor, 4000);
+
+  // Scroll animation
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          visibleSections.value.add(entry.target.id)
+          visibleSections.value.add(entry.target.id);
         }
-      })
+      });
     },
     { threshold: 0.1 }
-  )
-  document.querySelectorAll('[data-animate]').forEach((el) => observer.observe(el))
-})
+  );
+  document.querySelectorAll("[data-animate]").forEach((el) => observer.observe(el));
+});
+
+onUnmounted(() => {
+  if (slideInterval) {
+    clearInterval(slideInterval);
+  }
+  if (doctorInterval) {
+    clearInterval(doctorInterval);
+  }
+  window.removeEventListener("resize", updateDisplayCount);
+});
 </script>
 
 <template>
   <div>
-    <!-- ==================== HERO BANNER ==================== -->
-    <section id="hero-banner" class="relative overflow-hidden">
-      <div class="carousel-container">
-        <div
-          class="carousel-track"
-          :style="{ transform: `translateX(-${currentSlide * 100}%)` }"
-        >
-          <div
-            v-for="(slide, index) in slides"
-            :key="index"
-            class="carousel-slide"
-          >
-            <img
-              :src="slide.image"
-              :alt="slide.title"
-              class="w-full h-[500px] md:h-[560px] object-cover"
-            />
-            <!-- Overlay -->
-            <div class="absolute inset-0 bg-gradient-to-r from-primary-900/80 via-primary-800/50 to-transparent"></div>
-            <!-- Content -->
-            <div class="absolute inset-0 flex items-center">
-              <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-                <div class="max-w-2xl">
-                  <h2
-                    class="text-3xl md:text-5xl font-bold text-white leading-tight mb-4"
-                    :class="currentSlide === index ? 'animate-fade-in-up' : ''"
-                  >
-                    {{ slide.title }}
-                  </h2>
-                  <p
-                    class="text-lg md:text-xl text-blue-100 mb-8 leading-relaxed"
-                    :class="currentSlide === index ? 'animate-fade-in-up delay-200' : ''"
-                  >
-                    {{ slide.subtitle }}
-                  </p>
-                  <div
-                    class="flex flex-wrap gap-4"
-                    :class="currentSlide === index ? 'animate-fade-in-up delay-300' : ''"
-                  >
-                    <RouterLink to="/dat-lich" class="btn-primary !bg-white !text-primary-700 hover:!bg-blue-50 !shadow-lg">
-                      <i class="bi bi-calendar-check"></i>
-                      Đặt lịch khám ngay
-                    </RouterLink>
-                    <a href="tel:19001234" class="btn-outline !border-white !text-white hover:!bg-white/20 hover:!text-white">
-                      <i class="bi bi-telephone"></i>
-                      1900 1234
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+    <!-- Banner -->
+<section id="hero-banner" class="relative overflow-hidden">
+  <div class="carousel-container">
 
-        <!-- Carousel Controls -->
-        <button
-          @click="prevSlide"
-          class="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/20 backdrop-blur-sm text-white hover:bg-white/40 transition-all duration-300 flex items-center justify-center"
-          aria-label="Ảnh trước"
-        >
-          <i class="bi bi-chevron-left text-xl"></i>
-        </button>
-        <button
-          @click="nextSlide"
-          class="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/20 backdrop-blur-sm text-white hover:bg-white/40 transition-all duration-300 flex items-center justify-center"
-          aria-label="Ảnh tiếp"
-        >
-          <i class="bi bi-chevron-right text-xl"></i>
-        </button>
+    <!-- SLIDES -->
+    <div
+      class="carousel-track"
+      :style="{ transform: `translateX(-${currentSlide * 100}%)` }"
+    >
+      <div
+        v-for="(slide, index) in slides"
+        :key="index"
+        class="carousel-slide relative"
+      >
+        <!-- IMAGE -->
+        <img
+          :src="slide.image"
+          class="w-full h-[500px] md:h-[560px] object-cover"
+          alt="banner"
+        />
 
-        <!-- Dots -->
-        <div class="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2.5">
-          <button
-            v-for="(_, index) in slides"
-            :key="index"
-            @click="goToSlide(index)"
-            class="h-2.5 rounded-full transition-all duration-300"
-            :class="currentSlide === index
-              ? 'w-8 bg-white'
-              : 'w-2.5 bg-white/50 hover:bg-white/70'"
-            :aria-label="`Chuyển đến ảnh ${index + 1}`"
-          ></button>
-        </div>
+
+
       </div>
-    </section>
+    </div>
 
-    <!-- ==================== WHY CHOOSE US ==================== -->
+    <!-- PREV -->
+    <button
+      @click="prevSlide"
+      class="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/20 text-white hover:bg-white/40 flex items-center justify-center"
+    >
+      <i class="bi bi-chevron-left text-xl"></i>
+    </button>
+
+    <!-- NEXT -->
+    <button
+      @click="nextSlide"
+      class="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/20 text-white hover:bg-white/40 flex items-center justify-center"
+    >
+      <i class="bi bi-chevron-right text-xl"></i>
+    </button>
+
+    <!-- DOTS -->
+    <div class="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
+      <button
+        v-for="(_, index) in slides"
+        :key="index"
+        @click="goToSlide(index)"
+        class="h-2.5 rounded-full transition-all duration-300"
+        :class="currentSlide === index
+          ? 'w-8 bg-white'
+          : 'w-2.5 bg-white/50'"
+      ></button>
+    </div>
+
+  </div>
+</section>
+
+    <!-- mục vì sao chọn bệnh viện -->
     <section
       id="why-choose-us"
       data-animate
@@ -349,7 +444,7 @@ onMounted(() => {
       </div>
     </section>
 
-    <!-- ==================== DOCTORS ==================== -->
+    <!-- danh sách bác sĩ được ghim -->
     <section
       id="doctors-section"
       data-animate
@@ -398,25 +493,25 @@ onMounted(() => {
               >
                 <div class="card-hover group bg-white rounded-2xl overflow-hidden border border-gray-100 h-full flex flex-col justify-between shadow-sm hover:shadow-md transition-all duration-300">
                   <!-- Doctor Image -->
-                  <div class="relative overflow-hidden h-64 flex-shrink-0">
+                  <div class="relative overflow-hidden h-64 flex-shrink-0 bg-gray-50 flex items-center justify-center border-b">
                     <img
+                      v-if="doctor.image"
                       :src="doctor.image"
                       :alt="doctor.name"
                       class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
+                    <div v-else class="text-gray-300 flex flex-col items-center justify-center">
+                      <i class="bi bi-person text-7xl"></i>
+                    </div>
                     <div class="absolute inset-0 bg-gradient-to-t from-primary-900/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">
                       <p class="text-white text-sm leading-relaxed line-clamp-4">{{ doctor.desc }}</p>
-                    </div>
-                    <!-- Specialty Badge -->
-                    <div class="absolute top-3 right-3 px-3 py-1 bg-white/90 backdrop-blur-sm rounded-full text-xs font-semibold text-primary-700">
-                      {{ doctor.specialty }}
                     </div>
                   </div>
                   <!-- Doctor Info -->
                   <div class="p-5 flex-grow flex flex-col justify-between">
                     <div>
                       <h3 class="text-base font-bold text-gray-800 mb-1 line-clamp-1">{{ doctor.name }}</h3>
-                      <p class="text-sm text-primary-600 font-medium mb-1 line-clamp-1">
+                      <p v-if="doctor.specialty" class="text-sm text-primary-600 font-medium mb-1 line-clamp-1">
                         <i class="bi bi-briefcase mr-1"></i>{{ doctor.specialty }}
                       </p>
                     </div>
@@ -439,7 +534,7 @@ onMounted(() => {
       </div>
     </section>
 
-    <!-- ==================== DEPARTMENTS ==================== -->
+   <!-- danh sách các khoa đc ghim -->
     <section
       id="departments-section"
       data-animate
@@ -465,22 +560,22 @@ onMounted(() => {
             :style="{ animationDelay: `${index * 0.1}s` }"
           >
             <div
-              class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300"
-              :class="dept.color"
+              class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300 bg-primary-50 text-primary-600"
             >
-              <i :class="'bi ' + dept.icon" class="text-2xl"></i>
+              <i class="bi bi-building text-2xl"></i>
             </div>
             <div>
-              <h3 class="text-lg font-bold text-gray-800 mb-2">{{ dept.name }}</h3>
-              <p class="text-sm text-gray-500 leading-relaxed">{{ dept.desc }}</p>
+              <h3 class="text-lg font-bold text-gray-800 mb-2">{{ dept.tenKhoa }}</h3>
+              <p class="text-sm text-gray-500 leading-relaxed">{{ dept.moTaNgan }}</p>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== NEWS ==================== -->
+     <!-- danh sách bài viết được ghim -->
     <section
+      v-if="news.length > 0"
       id="news-section"
       data-animate
       class="pt-8 pb-8 md:pt-10 md:pb-10 bg-gradient-to-b from-gray-50 to-white"
@@ -500,8 +595,7 @@ onMounted(() => {
           <div
             v-for="(item, index) in news"
             :key="item.id"
-            class="card-hover group bg-white rounded-2xl overflow-hidden border border-gray-100"
-            :class="visibleSections.has('news-section') ? 'animate-fade-in-up' : 'opacity-0'"
+            class="card-hover group bg-white rounded-2xl overflow-hidden border border-gray-100 animate-fade-in-up"
             :style="{ animationDelay: `${index * 0.15}s` }"
           >
             <div class="relative overflow-hidden h-48">
@@ -541,7 +635,7 @@ onMounted(() => {
       </div>
     </section>
 
-    <!-- ==================== CTA STRIP ==================== -->
+    <!-- liên hệ -->
     <section class="bg-gradient-to-r from-primary-700 via-primary-600 to-primary-800 py-10">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex flex-col md:flex-row items-center justify-between gap-6">
@@ -555,7 +649,7 @@ onMounted(() => {
               class="inline-flex items-center gap-2 bg-white text-primary-700 font-bold px-7 py-3.5 rounded-xl hover:bg-blue-50 transition-all duration-300 shadow-lg hover:shadow-xl text-base"
             >
               <i class="bi bi-telephone-fill"></i>
-              1900 1234
+              0123456789
             </a>
             <RouterLink
               to="/dat-lich"

@@ -34,4 +34,14 @@ public class TinTucServiceImpl implements TinTucService {
         return tinTucRepository.findBySlug(slug)
                 .orElseThrow(() -> new RuntimeException("Bài viết không tồn tại!"));
     }
+
+    @Override
+    public TinTuc saveNews(TinTuc news) {
+        return tinTucRepository.save(news);
+    }
+
+    @Override
+    public void deleteNews(Integer id) {
+        tinTucRepository.deleteById(id);
+    }
 }

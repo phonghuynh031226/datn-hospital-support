@@ -8,4 +8,6 @@ public interface TinTucService {
     Page<TinTuc> getNews(Integer categoryId, String search, Pageable pageable);
     TinTuc getNewsById(Integer id);
     TinTuc getNewsBySlug(String slug);
+    TinTuc saveNews(TinTuc news);
+    void deleteNews(Integer id);
 }

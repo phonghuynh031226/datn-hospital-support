@@ -89,6 +89,11 @@ const routes = [
     name: 'hospital-map',
     component: () => import('../views/patient/BanDoView.vue'),
   },
+  {
+    path: '/payment/result',
+    name: 'payment-result',
+    component: () => import('../views/patient/PaymentResultView.vue'),
+  },
 
   /* ---------- Nurse ---------- */
   {
@@ -147,7 +152,7 @@ router.beforeEach((to, from, next) => {
   const userRole = currentUser ? currentUser.role : null
 
   // 1. Danh sách đường dẫn cho từng vai trò
-  const patientPaths = ['/dat-lich', '/ho-so', '/lich-su-kham', '/don-thuoc', '/so-do']
+  const patientPaths = ['/dat-lich', '/ho-so', '/lich-su-kham', '/don-thuoc', '/so-do', '/payment/result']
   const nursePaths = ['/dieu-duong']
   const doctorPaths = ['/bac-si', '/ho-so-nhan-vien']
   const pharmacistPaths = ['/duoc-si']

@@ -77,22 +77,12 @@ const filteredArticles = computed(() => {
 
 <template>
   <div class="bg-gray-50 min-h-[calc(100vh-140px)] pb-16">
-    <!-- ==================== BANNER ==================== -->
-    <div class="bg-gradient-to-r from-primary-700 via-primary-600 to-primary-800 text-white py-12 md:py-16">
-      <div class="max-w-7xl mx-auto px-4 text-center">
-        <h1 class="text-4xl md:text-5xl font-bold mb-4">Tin Tức & Hoạt Động Y Khoa</h1>
-        <p class="text-xl text-blue-100 max-w-2xl mx-auto leading-relaxed">
-          Cập nhật các chương trình khám miễn phí, kiến thức sức khỏe bổ ích và các hướng dẫn điều trị y tế mới nhất.
-        </p>
-      </div>
-    </div>
-
     <!-- ==================== MAIN SECTION ==================== -->
-    <div class="max-w-7xl mx-auto px-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 py-8">
       <div class="grid grid-cols-12 gap-6 md:gap-8">
         
-        <!-- Left Sidebar: Category Menu (2 columns on large screen) -->
-        <div class="col-span-12 lg:col-span-2">
+        <!-- Left Sidebar: Category Menu (3 columns on large screen) -->
+        <div class="col-span-12 lg:col-span-3">
           <div class="bg-white p-4 rounded-3xl shadow-sm border border-gray-100 sticky top-28">
             <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4 px-2">Danh mục</h3>
             <div class="flex flex-row lg:flex-col gap-1.5 overflow-x-auto lg:overflow-x-visible pb-2 lg:pb-0">
@@ -112,8 +102,8 @@ const filteredArticles = computed(() => {
           </div>
         </div>
 
-        <!-- Right Content: Search & News Articles Grid (10 columns on large screen) -->
-        <div class="col-span-12 lg:col-span-10 space-y-6">
+        <!-- Right Content: Search & News Articles Grid (9 columns on large screen) -->
+        <div class="col-span-12 lg:col-span-9 space-y-6">
           
           <!-- Search box -->
           <div class="bg-white p-4 rounded-3xl shadow-sm border border-gray-100 flex items-center animate-fade-in">
