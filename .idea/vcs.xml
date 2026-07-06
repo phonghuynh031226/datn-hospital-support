@@ -2,6 +2,9 @@
 <project version="4">
   <component name="VcsDirectoryMappings">
     <mapping directory="" vcs="Git" />
+<<<<<<< HEAD
     <mapping directory="$PROJECT_DIR$/datn-hospital-support" vcs="Git" />
+=======
+>>>>>>> 96e81fd1824d8efb85956deeea61bb51c9389bfc
   </component>
 </project>

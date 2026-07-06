@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "benh_an")
+<<<<<<< HEAD
 @Getter
 @Setter
 @NoArgsConstructor
@@ -13,10 +14,17 @@ import java.time.LocalDateTime;
 @Builder
 public class BenhAn {
 
+=======
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class BenhAn {
+>>>>>>> 96e81fd1824d8efb85956deeea61bb51c9389bfc
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+<<<<<<< HEAD
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ma_lich_hen", unique = true)
     private LichHen lichHen;
@@ -48,3 +56,29 @@ public class BenhAn {
             columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime ngayTao;
 }
+=======
+    // Liên kết với LichHen (nếu cần)
+  //  @OneToOne
+   // @JoinColumn(name = "ma_lich_hen")
+  //  private LichHen lichHen;
+
+    @ManyToOne
+    @JoinColumn(name = "ma_benh_nhan")
+    private BenhNhan benhNhan;
+
+    @ManyToOne
+    @JoinColumn(name = "ma_bac_si")
+    private NhanVien nhanVien;
+
+    private String trieuChung;
+    private String chanDoan;
+    private String ketLuan;
+    private String trangThai;
+
+    @Column(name = "ngay_tao")
+    private LocalDateTime ngayTao = LocalDateTime.now();
+
+    @OneToOne(mappedBy = "benhAn", cascade = CascadeType.ALL)
+    private DonThuoc donThuoc;
+}
+>>>>>>> 96e81fd1824d8efb85956deeea61bb51c9389bfc

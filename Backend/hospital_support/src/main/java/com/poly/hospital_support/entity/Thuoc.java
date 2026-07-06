@@ -2,6 +2,7 @@ package com.poly.hospital_support.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+<<<<<<< HEAD
 import java.math.BigDecimal;
 
 @Entity
@@ -13,10 +14,21 @@ import java.math.BigDecimal;
 @Builder
 public class Thuoc {
 
+=======
+import java.time.LocalDate;
+
+@Entity // <--- BẮT BUỘC PHẢI CÓ DÒNG NÀY
+@Table(name = "thuoc") // <--- Tên bảng phải khớp với database
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class Thuoc {
+>>>>>>> 96e81fd1824d8efb85956deeea61bb51c9389bfc
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+<<<<<<< HEAD
     @Column(name = "ten_thuoc", nullable = false, length = 150)
     private String tenThuoc;
 
@@ -38,3 +50,12 @@ public class Thuoc {
     @Column(name = "so_luong_toi_thieu", columnDefinition = "INT DEFAULT 10")
     private Integer soLuongToiThieu;
 }
+=======
+    private String tenThuoc;
+    private String donViTinh;
+    private Double donGia;
+    private Integer soLuongTon;
+    private Integer soLuongToiThieu;
+    private LocalDate hanSuDung;
+}
+>>>>>>> 96e81fd1824d8efb85956deeea61bb51c9389bfc

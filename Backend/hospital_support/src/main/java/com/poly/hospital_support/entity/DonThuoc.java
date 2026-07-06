@@ -2,6 +2,7 @@ package com.poly.hospital_support.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+<<<<<<< HEAD
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -14,10 +15,22 @@ import java.time.LocalDateTime;
 @Builder
 public class DonThuoc {
 
+=======
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Entity
+@Table(name = "don_thuoc")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class DonThuoc {
+>>>>>>> 96e81fd1824d8efb85956deeea61bb51c9389bfc
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+<<<<<<< HEAD
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ma_benh_an", nullable = false, unique = true)
     private BenhAn benhAn;
@@ -45,3 +58,25 @@ public class DonThuoc {
             columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime ngayTao;
 }
+=======
+    @OneToOne
+    @JoinColumn(name = "ma_benh_an", unique = true)
+    private BenhAn benhAn;
+
+    @ManyToOne
+    @JoinColumn(name = "ma_bac_si")
+    private NhanVien nhanVien;
+
+    @ManyToOne
+    @JoinColumn(name = "ma_benh_nhan")
+    private BenhNhan benhNhan;
+
+    private String trangThai;
+
+    @Column(name = "ngay_tao")
+    private LocalDateTime ngayTao = LocalDateTime.now();
+
+    @OneToMany(mappedBy = "donThuoc", cascade = CascadeType.ALL)
+    private List<CTDonThuoc> ctDonThuocList;
+}
+>>>>>>> 96e81fd1824d8efb85956deeea61bb51c9389bfc

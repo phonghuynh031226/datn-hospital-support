@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
+<<<<<<< HEAD
   <component name="ExternalStorageConfigurationManager" enabled="true" />
   <component name="MavenProjectsManager">
     <option name="originalFiles">
@@ -9,6 +10,9 @@
     </option>
   </component>
   <component name="ProjectRootManager" version="2" languageLevel="JDK_21" default="true" project-jdk-name="ms-21" project-jdk-type="JavaSDK">
+=======
+  <component name="ProjectRootManager" version="2">
+>>>>>>> 96e81fd1824d8efb85956deeea61bb51c9389bfc
     <output url="file://$PROJECT_DIR$/out" />
   </component>
 </project>

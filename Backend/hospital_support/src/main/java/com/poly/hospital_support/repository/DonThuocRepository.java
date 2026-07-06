@@ -1,5 +1,6 @@
 package com.poly.hospital_support.repository;
 
+<<<<<<< HEAD
 import com.poly.hospital_support.entity.DonThuoc;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -13,3 +14,15 @@ public interface DonThuocRepository extends JpaRepository<DonThuoc, Integer> {
     List<DonThuoc> findByTrangThai(String trangThai);
 
  }
+=======
+
+import com.poly.hospital_support.entity.DonThuoc;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public interface DonThuocRepository extends JpaRepository<DonThuoc, Integer> {
+    // Spring Data JPA tự động tạo câu truy vấn dựa trên tên phương thức
+    DonThuoc findByBenhAnId(Integer benhAnId);
+}
+>>>>>>> 96e81fd1824d8efb85956deeea61bb51c9389bfc
