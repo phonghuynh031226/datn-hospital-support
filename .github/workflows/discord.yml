@@ -3,25 +3,34 @@ name: Discord Notification
 on:
   push:
     branches:
-      - "*"
+      - "**"
 
 jobs:
   notify:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Send Discord message
+      - name: Send Discord Notification
+        shell: bash
         run: |
           TIMESTAMP=$(date +"%d/%m/%Y %H:%M:%S")
 
-          MESSAGE="🚀 Commit mới
-Repo: ${{ github.repository }}
-Branch: ${{ github.ref_name }}
-User: ${{ github.actor }}
-Message: ${{ github.event.head_commit.message }}
-Time: $TIMESTAMP"
+          MESSAGE=$(cat <<EOF
+🚀 **Có commit mới**
 
-          curl -H "Content-Type: application/json" \
-          -X POST \
-          -d "{\"content\":\"$MESSAGE\"}" \
-          "${{ secrets.DISCORD_WEBHOOK }}"
+📁 Repository: ${{ github.repository }}
+🌿 Branch: ${{ github.ref_name }}
+👤 Người commit: ${{ github.actor }}
+📝 Nội dung:
+${{ github.event.head_commit.message }}
+
+🕒 Thời gian: $TIMESTAMP
+🔗 Commit:
+${{ github.event.head_commit.url }}
+EOF
+)
+
+          curl -X POST \
+            -H "Content-Type: application/json" \
+            -d "$(jq -n --arg content "$MESSAGE" '{content: $content}')" \
+            "${{ secrets.DISCORD_WEBHOOK }}"
