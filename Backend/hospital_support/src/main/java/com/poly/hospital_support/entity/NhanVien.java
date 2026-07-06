@@ -35,4 +35,7 @@ public class NhanVien {
 
     @Column(name = "ngay_lam")
     private LocalDate ngayLam;
+
+    @Column(name = "anh_nhan_vien", length = 200)
+    private String anhNhanVien;
 }

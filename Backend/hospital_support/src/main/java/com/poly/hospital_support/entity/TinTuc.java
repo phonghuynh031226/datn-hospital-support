@@ -33,6 +33,9 @@ public class TinTuc {
     @Column(name = "noi_dung", columnDefinition = "LONGTEXT")
     private String noiDung;
 
+    @Column(name = "ghim")
+    private Boolean ghim;
+
     @Column(name = "ngay_tao", insertable = false, updatable = false,
             columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime ngayTao;

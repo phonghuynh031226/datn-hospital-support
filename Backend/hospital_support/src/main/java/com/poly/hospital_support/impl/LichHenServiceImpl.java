@@ -93,4 +93,22 @@ public class LichHenServiceImpl implements LichHenService {
         lh = lichHenRepository.save(lh);
         return mapToResponse(lh);
     }
+
+    @Override
+    @Transactional
+    public LichHenResponse updateAppointment(Integer id, LichHenRequest request) {
+        LichHen lh = lichHenRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Lịch hẹn không tồn tại!"));
+        
+        NhanVien nv = nhanVienRepository.findById(request.getDoctorId())
+                .orElseGet(() -> nhanVienRepository.findByTaiKhoanId(request.getDoctorId())
+                        .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin bác sĩ!")));
+        
+        lh.setBacSi(nv);
+        lh.setNgayHen(request.getNgayHen());
+        lh.setKhungGio(request.getKhungGio());
+        
+        lh = lichHenRepository.save(lh);
+        return mapToResponse(lh);
+    }
 }

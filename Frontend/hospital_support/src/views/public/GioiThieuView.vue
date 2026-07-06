@@ -135,7 +135,6 @@ function getRoomColorClass(type) {
 
 /* ==================== 2. DEPARTMENTS LIST & DETAIL ==================== */
 const searchDeptQuery = ref('')
-const selectedDeptFilter = ref('ALL')
 const selectedDept = ref(null)
 const departments = ref([])
 
@@ -167,7 +166,8 @@ async function loadDepartments() {
           icon: icon,
           name: item.tenKhoa,
           desc: item.moTaNgan || 'Giới thiệu khoa khám chữa bệnh.',
-          lead: 'Bác sĩ trưởng khoa',
+          fullDesc: item.noiDungGioiThieu || item.moTaNgan || 'Chi tiết giới thiệu khoa đang được cập nhật.',
+          lead: item.truongKhoa || 'Đang cập nhật',
           facilities: item.trangThietBi || 'Thiết bị hiện đại chuẩn quốc tế.',
           hours: '7:30 - 16:30 (Thứ 2 - Thứ 7)'
         }
@@ -180,9 +180,7 @@ async function loadDepartments() {
 
 const filteredDepartments = computed(() => {
   return departments.value.filter(d => {
-    const matchesSearch = d.name.toLowerCase().includes(searchDeptQuery.value.toLowerCase()) || d.desc.toLowerCase().includes(searchDeptQuery.value.toLowerCase())
-    const matchesFilter = selectedDeptFilter.value === 'ALL' || d.type === selectedDeptFilter.value
-    return matchesSearch && matchesFilter
+    return d.name.toLowerCase().includes(searchDeptQuery.value.toLowerCase()) || d.desc.toLowerCase().includes(searchDeptQuery.value.toLowerCase())
   })
 })
 
@@ -193,9 +191,7 @@ const selectedTitle = ref('ALL')
 const selectedDoctor = ref(null)
 const doctors = ref([])
 
-const fallbackDoctors = [
-  { name: 'PGS.TS Nguyễn Văn An', title: 'PGS.TS', specialty: 'Tim mạch', experience: '25 năm kinh nghiệm', image: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=600&q=80', dept: 'Khoa Tim Mạch', bio: 'Can thiệp tim mạch, điều trị suy tim và tăng huyết áp.', schedule: 'Thứ 2, Thứ 4, Thứ 6 (Sáng: 08:00 - 11:30)' }
-]
+
 
 function extractTitle(name) {
   const match = name.match(/^(GS\.TS|PGS\.TS|TS\.BS|ThS\.BS|BS\.CK[12]?|BS)/)
@@ -206,31 +202,25 @@ async function loadDoctors() {
   try {
     const res = await axios.get('http://localhost:8080/api/bac-si')
     if (res.data && res.data.length > 0) {
-      const defaultImages = [
-        'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=600&q=80',
-        'https://images.unsplash.com/photo-1594824813573-246434de83fb?auto=format&fit=crop&w=600&q=80',
-        'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&w=600&q=80',
-        'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=600&q=80',
-      ]
       doctors.value = res.data.map((s, index) => {
         return {
           id: s.id,
           name: s.hoTen,
           title: extractTitle(s.hoTen),
-          specialty: s.chuyenKhoa || 'Bác sĩ chuyên khoa',
+          specialty: s.chuyenKhoa || '',
           experience: s.chucVu || 'Bác sĩ điều trị',
-          image: defaultImages[index % defaultImages.length],
-          dept: s.chuyenKhoa || 'Khoa khám',
+          image: s.anhNhanVien || '',
+          dept: s.chuyenKhoa || '',
           bio: s.bio || 'Bác sĩ điều trị giỏi, tận tâm và giàu kinh nghiệm.',
           schedule: 'Theo lịch phân công phòng khám'
         }
       })
     } else {
-      doctors.value = fallbackDoctors
+      doctors.value = []
     }
   } catch (err) {
     console.error('Lỗi khi tải danh sách bác sĩ:', err)
-    doctors.value = fallbackDoctors
+    doctors.value = []
   }
 }
 
@@ -419,9 +409,9 @@ const filteredDoctors = computed(() => {
 
       <!-- ==================== TAB: DANH SÁCH CÁC KHOA ==================== -->
       <div v-if="activeTab === 'departments'" class="animate-fade-in space-y-6">
-        <!-- Search & Filter Controls -->
+        <!-- Search Controls -->
         <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col md:flex-row gap-4 justify-between items-center">
-          <div class="relative w-full md:max-w-md">
+          <div class="relative w-full">
             <input
               v-model="searchDeptQuery"
               type="text"
@@ -429,30 +419,6 @@ const filteredDoctors = computed(() => {
               class="w-full pl-12 pr-4 py-3 text-lg rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 placeholder:text-gray-400"
             />
             <i class="bi bi-search absolute left-4 top-1/2 -translate-y-1/2 text-lg text-gray-400"></i>
-          </div>
-
-          <div class="flex gap-2 overflow-x-auto w-full md:w-auto">
-            <button
-              @click="selectedDeptFilter = 'ALL'"
-              class="px-4 py-2.5 rounded-xl text-base font-bold transition-all border"
-              :class="selectedDeptFilter === 'ALL' ? 'bg-primary-700 text-white border-primary-700 shadow-sm' : 'bg-white text-gray-600 border-gray-200 hover:border-primary-400'"
-            >
-              Tất cả khoa
-            </button>
-            <button
-              @click="selectedDeptFilter = 'CLINICAL'"
-              class="px-4 py-2.5 rounded-xl text-base font-bold transition-all border"
-              :class="selectedDeptFilter === 'CLINICAL' ? 'bg-primary-700 text-white border-primary-700 shadow-sm' : 'bg-white text-gray-600 border-gray-200 hover:border-primary-400'"
-            >
-              Lâm sàng (Khám chữa)
-            </button>
-            <button
-              @click="selectedDeptFilter = 'DIAGNOSTIC'"
-              class="px-4 py-2.5 rounded-xl text-base font-bold transition-all border"
-              :class="selectedDeptFilter === 'DIAGNOSTIC' ? 'bg-primary-700 text-white border-primary-700 shadow-sm' : 'bg-white text-gray-600 border-gray-200 hover:border-primary-400'"
-            >
-              Cận lâm sàng (Xét nghiệm/X-Quang)
-            </button>
           </div>
         </div>
 
@@ -466,14 +432,8 @@ const filteredDoctors = computed(() => {
           >
             <div>
               <div class="flex items-center gap-4 mb-4">
-                <div class="w-14 h-14 rounded-2xl bg-primary-100 text-primary-700 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                  <i :class="'bi ' + dept.icon" class="text-2xl"></i>
-                </div>
                 <div>
                   <h3 class="text-xl font-bold text-gray-800 group-hover:text-primary-700 transition-colors">{{ dept.name }}</h3>
-                  <span class="text-xs font-semibold px-2 py-0.5 bg-gray-100 text-gray-500 rounded-full mt-0.5 inline-block">
-                    {{ dept.type === 'CLINICAL' ? 'Lâm sàng' : 'Cận lâm sàng' }}
-                  </span>
                 </div>
               </div>
               <p class="text-base text-gray-500 leading-relaxed line-clamp-3 mb-4">
@@ -558,14 +518,14 @@ const filteredDoctors = computed(() => {
                 </div>
               </div>
               <div>
-                <span class="inline-block px-2.5 py-0.5 bg-primary-50 text-primary-700 font-bold text-xs rounded-full mb-1">
+                <span v-if="doc.specialty" class="inline-block px-2.5 py-0.5 bg-primary-50 text-primary-700 font-bold text-xs rounded-full mb-1">
                   {{ doc.specialty }}
                 </span>
                 <h3 class="text-lg font-bold text-gray-800 group-hover:text-primary-700 transition-colors leading-snug">
                   {{ doc.name }}
                 </h3>
                 <p class="text-sm text-gray-500 mt-1"><i class="bi bi-briefcase mr-1 text-primary-600"></i> {{ doc.experience }}</p>
-                <p class="text-xs text-gray-400 mt-0.5"><i class="bi bi-building mr-1 text-primary-600"></i> {{ doc.dept }}</p>
+                <p v-if="doc.dept" class="text-xs text-gray-450 mt-0.5"><i class="bi bi-building mr-1 text-primary-600"></i> {{ doc.dept }}</p>
               </div>
             </div>
             
@@ -589,14 +549,8 @@ const filteredDoctors = computed(() => {
       <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 md:p-8 animate-fade-in-up">
         <div class="flex justify-between items-start border-b border-gray-100 pb-4 mb-6">
           <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl bg-primary-100 text-primary-700 flex items-center justify-center">
-              <i :class="'bi ' + selectedDept.icon" class="text-xl"></i>
-            </div>
             <div>
               <h2 class="text-2xl font-bold text-gray-800">{{ selectedDept.name }}</h2>
-              <span class="text-xs font-semibold px-2.5 py-0.5 bg-primary-50 text-primary-700 rounded-full mt-0.5 inline-block">
-                {{ selectedDept.type === 'CLINICAL' ? 'Lâm sàng' : 'Cận lâm sàng' }}
-              </span>
             </div>
           </div>
           <button @click="selectedDept = null" class="w-10 h-10 rounded-full hover:bg-gray-100 flex items-center justify-center text-2xl text-gray-400 hover:text-gray-600 transition-colors">
@@ -607,18 +561,12 @@ const filteredDoctors = computed(() => {
         <div class="space-y-6">
           <div>
             <h4 class="text-lg font-bold text-gray-800 mb-2"><i class="bi bi-info-circle text-primary-600 mr-1.5"></i> Giới thiệu khoa:</h4>
-            <p class="text-base text-gray-600 leading-relaxed">{{ selectedDept.desc }}</p>
+            <p class="text-base text-gray-600 leading-relaxed">{{ selectedDept.fullDesc }}</p>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="p-4 bg-gray-50 rounded-2xl border border-gray-100">
-              <h5 class="font-bold text-gray-700 mb-1"><i class="bi bi-person-badge text-primary-600 mr-1.5"></i> Trưởng khoa</h5>
-              <p class="text-base text-primary-800 font-semibold">{{ selectedDept.lead }}</p>
-            </div>
-            <div class="p-4 bg-gray-50 rounded-2xl border border-gray-100">
-              <h5 class="font-bold text-gray-700 mb-1"><i class="bi bi-clock text-primary-600 mr-1.5"></i> Thời gian khám</h5>
-              <p class="text-base text-gray-600">{{ selectedDept.hours }}</p>
-            </div>
+          <div class="p-4 bg-gray-50 rounded-2xl border border-gray-100">
+            <h5 class="font-bold text-gray-700 mb-1"><i class="bi bi-person-badge text-primary-600 mr-1.5"></i> Trưởng khoa</h5>
+            <p class="text-base text-primary-800 font-semibold">{{ selectedDept.lead }}</p>
           </div>
 
           <div>
@@ -651,8 +599,8 @@ const filteredDoctors = computed(() => {
             </div>
             <div>
               <h2 class="text-2xl font-bold text-gray-800">{{ selectedDoctor.name }}</h2>
-              <span class="text-xs font-semibold px-2.5 py-0.5 bg-primary-50 text-primary-700 rounded-full mt-0.5 inline-block">
-                {{ selectedDoctor.specialty }} — {{ selectedDoctor.dept }}
+              <span v-if="selectedDoctor.specialty" class="text-xs font-semibold px-2.5 py-0.5 bg-primary-50 text-primary-700 rounded-full mt-0.5 inline-block">
+                {{ selectedDoctor.specialty }}<span v-if="selectedDoctor.experience"> — {{ selectedDoctor.experience }}</span>
               </span>
             </div>
           </div>
@@ -665,13 +613,6 @@ const filteredDoctors = computed(() => {
           <div>
             <h4 class="text-lg font-bold text-gray-800 mb-2"><i class="bi bi-book text-primary-600 mr-1.5"></i> Tiểu sử & Học hàm học vị:</h4>
             <p class="text-base text-gray-600 leading-relaxed">{{ selectedDoctor.bio }}</p>
-          </div>
-
-          <div class="grid grid-cols-1 gap-4">
-            <div class="p-4 bg-gray-50 rounded-2xl border border-gray-100">
-              <h5 class="font-bold text-gray-700 mb-1"><i class="bi bi-award text-primary-600 mr-1.5"></i> Kinh nghiệm lâm sàng</h5>
-              <p class="text-base text-gray-700">{{ selectedDoctor.experience }}</p>
-            </div>
           </div>
         </div>
 

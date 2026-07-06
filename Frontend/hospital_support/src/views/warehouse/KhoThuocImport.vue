@@ -1,0 +1,122 @@
+<script setup>
+import { ref } from 'vue'
+
+const props = defineProps({
+  suppliers: {
+    type: Array,
+    required: true
+  }
+})
+
+const emit = defineEmits(['submit-import'])
+
+const importForm = ref({
+  name: '',
+  qty: 50,
+  unit: 'Viên',
+  expiryDate: '2027-12-31',
+  minStock: 20,
+  supplier: 'Dược phẩm TW1 (Pharmedic)',
+  category: 'Giảm đau & Hạ sốt',
+  price: 5000
+})
+
+function submitImport() {
+  if (!importForm.value.name.trim()) {
+    alert('Vui lòng nhập tên dược phẩm!')
+    return
+  }
+  if (importForm.value.qty <= 0) {
+    alert('Số lượng nhập lô phải lớn hơn 0!')
+    return
+  }
+  emit('submit-import', { ...importForm.value })
+  
+  // Reset form
+  importForm.value = {
+    name: '',
+    qty: 50,
+    unit: 'Viên',
+    expiryDate: '2027-12-31',
+    minStock: 20,
+    supplier: 'Dược phẩm TW1 (Pharmedic)',
+    category: 'Giảm đau & Hạ sốt',
+    price: 5000
+  }
+}
+</script>
+
+<template>
+  <div class="max-w-xl mx-auto animate-fade-in">
+    <div class="bg-white p-6 md:p-8 rounded-3xl border border-gray-100 shadow-sm space-y-4">
+      <h3 class="text-xl font-bold text-gray-855 flex items-center gap-2 border-b pb-3 border-gray-100">
+        <i class="bi bi-box-arrow-in-down text-amber-700 text-2xl"></i> Phiếu Nhập Lô Thuốc Mới
+      </h3>
+      <p class="text-xs text-gray-400">Ghi nhận thông tin nhập kho lô thuốc, HSD và phân nhóm ban đầu.</p>
+      
+      <form @submit.prevent="submitImport" class="space-y-4 text-sm">
+        <div>
+          <label for="med-name-import" class="block text-xs text-gray-450 font-bold uppercase mb-1">Tên thuốc nhập kho</label>
+          <input id="med-name-import" type="text" v-model="importForm.name" required class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl" placeholder="Ví dụ: Panadol Extra 500mg, Amoxicillin..." />
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label for="med-qty-import" class="block text-xs text-gray-450 font-bold uppercase mb-1">Số lượng nhập</label>
+            <input id="med-qty-import" type="number" min="1" v-model="importForm.qty" required class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl text-center font-bold" />
+          </div>
+          <div>
+            <label for="med-unit-import" class="block text-xs text-gray-450 font-bold uppercase mb-1">Đơn vị tính</label>
+            <select id="med-unit-import" v-model="importForm.unit" class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl bg-white">
+              <option value="Viên">Viên</option>
+              <option value="Gói">Gói</option>
+              <option value="Chai">Chai</option>
+              <option value="Tuýp">Tuýp</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label for="med-price-import" class="block text-xs text-gray-450 font-bold uppercase mb-1">Giá bán / Đơn vị (đ)</label>
+            <input id="med-price-import" type="number" min="500" step="500" v-model="importForm.price" required class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl text-center" />
+          </div>
+          <div>
+            <label for="med-min-import" class="block text-xs text-gray-450 font-bold uppercase mb-1">Tồn tối thiểu an toàn</label>
+            <input id="med-min-import" type="number" min="1" v-model="importForm.minStock" required class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl text-center" />
+          </div>
+        </div>
+
+        <div>
+          <label for="med-exp-import" class="block text-xs text-gray-450 font-bold uppercase mb-1">Hạn sử dụng (HSD)</label>
+          <input id="med-exp-import" type="date" v-model="importForm.expiryDate" required class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label for="med-cat-import" class="block text-xs text-gray-450 font-bold uppercase mb-1">Nhóm phân loại</label>
+            <select id="med-cat-import" v-model="importForm.category" class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl bg-white">
+              <option value="Giảm đau & Hạ sốt">Giảm đau & Hạ sốt</option>
+              <option value="Kháng sinh">Kháng sinh</option>
+              <option value="Tim mạch">Tim mạch</option>
+              <option value="Dạ dày & Tiêu hóa">Dạ dày & Tiêu hóa</option>
+              <option value="Hô hấp">Hô hấp</option>
+              <option value="Vitamin & Bổ dưỡng">Vitamin & Bổ dưỡng</option>
+              <option value="Khác">Khác</option>
+            </select>
+          </div>
+          <div>
+            <label for="med-supplier-import" class="block text-xs text-gray-450 font-bold uppercase mb-1">Nhà cung cấp</label>
+            <select id="med-supplier-import" v-model="importForm.supplier" class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl bg-white">
+              <option v-for="sup in suppliers" :key="sup.id" :value="sup.name">{{ sup.name }}</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 bg-amber-700 hover:bg-amber-850 text-white font-bold rounded-xl shadow-md transition-all mt-4">
+          Xác nhận nhập kho lô thuốc
+        </button>
+      </form>
+    </div>
+  </div>
+</template>

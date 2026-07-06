@@ -46,10 +46,10 @@ async function loadDoctors() {
         id: s.id,
         name: s.hoTen,
         title: extractTitle(s.hoTen),
-        specialty: 'Bác sĩ chuyên khoa',
+        specialty: s.chuyenKhoa || '',
         experience: 'Bác sĩ điều trị',
-        image: defaultImages[index % defaultImages.length],
-        dept: 'Bệnh viện',
+        image: s.anhNhanVien || '',
+        dept: s.chuyenKhoa || '',
         bio: 'Bác sĩ điều trị tận tâm.',
         schedule: 'Liên hệ để đặt lịch khám',
         room: 'Phòng khám bệnh'
@@ -69,10 +69,10 @@ async function viewDoctorDetail(docId) {
       id: item.id,
       name: item.hoTen,
       title: extractTitle(item.hoTen),
-      specialty: 'Bác sĩ chuyên khoa',
+      specialty: item.chuyenKhoa || '',
       experience: 'Bác sĩ điều trị',
-      image: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=600&q=80',
-      dept: 'Bệnh viện',
+      image: item.anhNhanVien || '',
+      dept: item.chuyenKhoa || '',
       bio: bio || 'Chưa cập nhật tiểu sử.',
       schedule: 'Theo lịch phân công bệnh viện',
       room: 'Phòng khám chuyên khoa'
@@ -169,19 +169,20 @@ const filteredDoctors = computed(() => {
           class="bg-white border border-gray-100 rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer flex flex-col justify-between group"
         >
           <div class="p-6 flex gap-4">
-            <!-- Doctor Image Mock -->
-            <div class="w-24 h-24 rounded-2xl bg-gradient-to-br from-primary-100 to-primary-200 flex items-center justify-center flex-shrink-0 border shadow-sm">
-              <i class="bi bi-person-badge text-primary-700 text-4xl"></i>
+            <!-- Doctor Image -->
+            <div class="w-24 h-24 rounded-2xl overflow-hidden bg-gradient-to-br from-primary-100 to-primary-200 flex items-center justify-center flex-shrink-0 border shadow-sm bg-gray-50">
+              <img v-if="doc.image" :src="doc.image" :alt="doc.name" class="w-full h-full object-cover" />
+              <i v-else class="bi bi-person-badge text-primary-700 text-4xl"></i>
             </div>
             <div>
-              <span class="inline-block px-2.5 py-0.5 bg-primary-50 text-primary-700 font-bold text-xs rounded-full mb-1">
+              <span v-if="doc.specialty" class="inline-block px-2.5 py-0.5 bg-primary-50 text-primary-700 font-bold text-xs rounded-full mb-1">
                 {{ doc.specialty }}
               </span>
               <h3 class="text-lg font-bold text-gray-800 group-hover:text-primary-700 transition-colors leading-snug">
                 {{ doc.name }}
               </h3>
               <p class="text-sm text-gray-500 mt-1"><i class="bi bi-briefcase mr-1 text-primary-600"></i> {{ doc.experience }}</p>
-              <p class="text-xs text-gray-400 mt-0.5"><i class="bi bi-building mr-1 text-primary-600"></i> {{ doc.dept }}</p>
+              <p v-if="doc.dept" class="text-xs text-gray-450 mt-0.5"><i class="bi bi-building mr-1 text-primary-600"></i> {{ doc.dept }}</p>
             </div>
           </div>
           
@@ -201,13 +202,16 @@ const filteredDoctors = computed(() => {
       <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 md:p-8 animate-fade-in-up">
         <div class="flex justify-between items-start border-b border-gray-100 pb-4 mb-6">
           <div class="flex items-center gap-4">
-            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-100 to-primary-200 flex items-center justify-center border shadow-sm">
-              <i class="bi bi-person-badge text-primary-700 text-3xl"></i>
+            <div class="w-16 h-16 rounded-2xl overflow-hidden bg-gradient-to-br from-primary-100 to-primary-200 flex items-center justify-center border shadow-sm bg-gray-50">
+              <img v-if="selectedDoctor.image" :src="selectedDoctor.image" :alt="selectedDoctor.name" class="w-full h-full object-cover" />
+              <i v-else class="bi bi-person-badge text-primary-700 text-3xl"></i>
             </div>
             <div>
               <h2 class="text-2xl font-bold text-gray-800">{{ selectedDoctor.name }}</h2>
-              <span class="text-xs font-semibold px-2.5 py-0.5 bg-primary-50 text-primary-700 rounded-full mt-0.5 inline-block">
-                {{ selectedDoctor.specialty }} — {{ selectedDoctor.dept }}
+              <span v-if="selectedDoctor.specialty || selectedDoctor.dept" class="text-xs font-semibold px-2.5 py-0.5 bg-primary-50 text-primary-700 rounded-full mt-0.5 inline-block">
+                <span v-if="selectedDoctor.specialty">{{ selectedDoctor.specialty }}</span>
+                <span v-if="selectedDoctor.specialty && selectedDoctor.dept"> — </span>
+                <span v-if="selectedDoctor.dept">{{ selectedDoctor.dept }}</span>
               </span>
             </div>
           </div>

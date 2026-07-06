@@ -1,5 +1,13 @@
 <script setup>
+import { ref, onMounted } from 'vue'
+import axios from 'axios'
+
 const currentYear = new Date().getFullYear()
+
+const hospitalName = ref('')
+const logoUrl = ref('')
+const contactPhone = ref('')
+const contactEmail = ref('')
 
 const quickLinks = [
   { name: 'Trang chủ', to: '/' },
@@ -17,6 +25,39 @@ const departments = [
   'Nhi khoa',
   'Mắt',
 ]
+
+async function loadConfig() {
+  // Load from API
+  try {
+    const response = await axios.get("http://localhost:8080/api/cai-dat")
+    if (response.data) {
+      if (response.data.tenBenhVien) {
+        hospitalName.value = response.data.tenBenhVien
+      }
+      if (response.data.duongDanLogo) {
+        logoUrl.value = response.data.duongDanLogo
+      }
+    }
+  } catch (error) {
+    console.error("Lỗi tải cài đặt ở Footer:", error)
+  }
+
+  // Load from localStorage for phone/email if present
+  const localData = localStorage.getItem('hospitalConfig')
+  if (localData) {
+    try {
+      const parsed = JSON.parse(localData)
+      if (parsed.contactPhone) contactPhone.value = parsed.contactPhone
+      if (parsed.contactEmail) contactEmail.value = parsed.contactEmail
+    } catch (e) {
+      console.error("Lỗi đọc cấu hình localstorage ở Footer:", e)
+    }
+  }
+}
+
+onMounted(() => {
+  loadConfig()
+})
 </script>
 
 <template>
@@ -28,13 +69,13 @@ const departments = [
         <div class="lg:col-span-1">
           <RouterLink to="/" class="flex items-center gap-3 mb-5 group">
             <img 
-              src="https://i.ibb.co/4gXZ9qs4/z7939748517288-6fea6e7a88629fd0c0ef6ce9326fd25f.png" 
+              v-if="logoUrl"
+              :src="logoUrl" 
               alt="Logo" 
               class="w-11 h-11 object-contain rounded-xl shadow-md group-hover:shadow-lg transition-shadow duration-300 bg-white p-0.5" 
             />
             <div>
-              <h3 class="text-white font-bold text-lg leading-tight">Bệnh Viện Đa Khoa</h3>
-              <p class="text-xs text-gray-500">Hospital Support System</p>
+              <h3 class="text-white font-bold text-lg leading-tight">{{ hospitalName }}</h3>
             </div>
           </RouterLink>
           <p class="text-sm leading-relaxed text-gray-400 mb-5">
@@ -118,8 +159,8 @@ const departments = [
                 <i class="bi bi-telephone text-primary-400 text-sm"></i>
               </div>
               <div>
-                <a href="tel:19001234" class="text-sm text-gray-400 hover:text-primary-400 transition-colors">
-                  Hotline: 1900 1234
+                <a :href="`tel:${contactPhone.replace(/\s+/g, '')}`" class="text-sm text-gray-400 hover:text-primary-400 transition-colors">
+                  Hotline: {{ contactPhone }}
                 </a>
               </div>
             </li>
@@ -127,8 +168,8 @@ const departments = [
               <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center flex-shrink-0">
                 <i class="bi bi-envelope text-primary-400 text-sm"></i>
               </div>
-              <a href="mailto:info@benhvien.vn" class="text-sm text-gray-400 hover:text-primary-400 transition-colors">
-                info@benhvien.vn
+              <a :href="`mailto:${contactEmail}`" class="text-sm text-gray-400 hover:text-primary-400 transition-colors">
+                {{ contactEmail }}
               </a>
             </li>
             <li class="flex items-start gap-3">
@@ -151,7 +192,7 @@ const departments = [
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
         <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
           <p class="text-sm text-gray-500 text-center sm:text-left">
-            &copy; {{ currentYear }} Bệnh Viện Đa Khoa. All rights reserved.
+            &copy; {{ currentYear }} {{ hospitalName }}. All rights reserved.
           </p>
           <div class="flex gap-4 text-sm text-gray-500">
             <a href="#" class="hover:text-primary-400 transition-colors">Chính sách bảo mật</a>

@@ -1,5 +1,12 @@
 <script setup>
-import { ref, onMounted, computed, watch } from 'vue'
+import { ref, onMounted } from 'vue'
+
+// Import components
+import DuocSiPrescriptions from './DuocSiPrescriptions.vue'
+import DuocSiQueue from './DuocSiQueue.vue'
+import DuocSiSchedule from './DuocSiSchedule.vue'
+import DuocSiProfile from './DuocSiProfile.vue'
+import DuocSiReports from './DuocSiReports.vue'
 
 import apiClient from '../../services/api';
 
@@ -7,6 +14,7 @@ import apiClient from '../../services/api';
 
 const activeMenu = ref('prescriptions') // prescriptions, queue, schedule, profile, reports
 const prescriptions = ref([])
+<<<<<<< HEAD
 //const activePrescription = ref(null)
 //thay thế nè 
 // Đảm bảo mảng này nằm trong reactive object hoặc ref
@@ -59,11 +67,12 @@ const onlinePaymentStatus = ref('waiting') // 'waiting', 'processing', 'success'
 const showVietQRModal = ref(false)
 
 // Queue states
+=======
+const stock = ref([])
+>>>>>>> f07543689e793519442686ba7221a43534f407d2
 const currentCallingPatient = ref(null)
-const counterNumber = ref(2)
-const queueList = ref([]) // patients waiting for prescription collection
+const queueList = ref([])
 
-// Staff Card / Profile info
 const currentUser = ref({
   fullName: 'Hồ Anh Quân',
   gender: 'Nam',
@@ -76,24 +85,15 @@ const currentUser = ref({
   joinDate: '12/04/2021',
   avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=200'
 })
-const isEditingProfile = ref(false)
-const editForm = ref({ fullName: '', phone: '', email: '', specialty: '', department: '' })
 
-// Modal print previews
-const showReceiptModal = ref(false)
-const showPocketLabelsModal = ref(false)
-const receiptPrescription = ref(null)
-
-// Stats
 const summaryStats = ref({
   totalDispensed: 0,
   pendingDispense: 0,
-  todayRevenue: 0, // from extra sales
+  todayRevenue: 0,
   replacedRequests: 0,
   alertStockCount: 0
 })
 
-// Alternative medicines mapping for suggestions
 const alternativeSuggestions = {
   'Panadol Extra 500mg': ['Pharmaton Essential', 'Amoxicillin 500mg'],
   'Nexium mups 20mg': ['Phosphalugel (Thuốc chữ P)'],
@@ -102,7 +102,6 @@ const alternativeSuggestions = {
   'Phosphalugel (Thuốc chữ P)': ['Nexium mups 20mg']
 }
 
-// Weekly schedule mock data
 const weeklySchedule = ref([
   { day: 'Thứ Hai', date: 'Hôm nay', shift: 'Ca Sáng', time: '07:30 - 11:30', location: 'Quầy cấp phát số 2', role: 'Phát thuốc Bảo hiểm y tế', status: 'Đang hoạt động' },
   { day: 'Thứ Ba', date: 'Ngày mai', shift: 'Ca Chiều', time: '13:00 - 17:00', location: 'Quầy cấp phát số 2', role: 'Phát thuốc Bảo hiểm y tế', status: 'Sắp diễn ra' },
@@ -228,6 +227,7 @@ function calculateStats() {
   summaryStats.value.replacedRequests = replacementCount
 }
 
+<<<<<<< HEAD
 // mới thêm 
 async function selectPrescription(p) {
   activePrescription.value = p
@@ -374,22 +374,44 @@ function addExtraMedicine(medicine) {
 function removeExtraMedicine(index) {
   activePrescription.value.extraMedicines.splice(index, 1)
   savePrescriptionsToStorage()
+=======
+function updatePrescriptions(newPres) {
+  prescriptions.value = newPres
+  localStorage.setItem('patientPrescriptions', JSON.stringify(newPres))
+  calculateStats()
+  syncQueueList()
+}
+
+function updateStock(newStock) {
+  stock.value = newStock
+  localStorage.setItem('warehouseStock', JSON.stringify(newStock))
+>>>>>>> f07543689e793519442686ba7221a43534f407d2
   calculateStats()
 }
 
-// Drug replacement request flows
-function openReplaceModal(med) {
-  replaceTargetMed.value = med
-  replaceQty.value = med.qty
-  replaceNote.value = `Hết tồn kho ${med.name} tại quầy dược sĩ. Đề xuất đổi thuốc.`
-  
-  const suggestions = alternativeSuggestions[med.name] || []
-  const availableSuggest = stock.value.find(s => suggestions.includes(s.name) && s.qty >= med.qty)
-  selectedReplaceWith.value = availableSuggest ? availableSuggest.name : ''
-  
-  showReplaceModal.value = true
+function updateCallingPatient(patient) {
+  currentCallingPatient.value = patient
 }
 
+function handleSaveProfile(updatedProfile) {
+  currentUser.value = updatedProfile
+  localStorage.setItem('currentUser', JSON.stringify(updatedProfile))
+  
+  // Update staff in hospitalStaff if exists
+  const staffData = localStorage.getItem('hospitalStaff')
+  if (staffData) {
+    let staffList = JSON.parse(staffData)
+    const idx = staffList.findIndex(s => s.name.includes(updatedProfile.fullName) || updatedProfile.fullName.includes(s.name))
+    if (idx !== -1) {
+      staffList[idx].phone = updatedProfile.phone
+      localStorage.setItem('hospitalStaff', JSON.stringify(staffList))
+    }
+  }
+  
+  alert('✅ Đã lưu thông tin cá nhân thành công!')
+}
+
+<<<<<<< HEAD
 function submitReplacementRequest() {
   if (!selectedReplaceWith.value) {
     alert('Vui lòng chọn thuốc thay thế tương đương!')
@@ -690,6 +712,8 @@ function savePrescriptionsToStorage() {
 }
 
 // Queue system sync
+=======
+>>>>>>> f07543689e793519442686ba7221a43534f407d2
 function syncQueueList() {
   queueList.value = prescriptions.value
     .filter(p => p.status === 'Chờ gọi tên' || p.status === 'Đang soạn thuốc')
@@ -700,6 +724,7 @@ function syncQueueList() {
       stt: 100 + idx
     }))
 }
+<<<<<<< HEAD
 
 // Call out loud patient name using Web Speech API (Vietnamese TTS) cái này nèkkkkkkkkkk gọi khách
 
@@ -859,80 +884,84 @@ function getStockPrice(medName) {
 watch(prescriptions, () => {
   syncQueueList()
 }, { deep: true })
+=======
+>>>>>>> f07543689e793519442686ba7221a43534f407d2
 </script>
 
 <template>
-  <div class="min-h-[calc(100vh-112px)] bg-blue-50/50 text-slate-800 flex flex-col md:flex-row font-sans">
-    
-    <!-- Sidebar Navigation -->
-    <aside class="w-full md:w-64 bg-white border-b md:border-b-0 md:border-r border-blue-100 flex flex-col justify-between p-4 flex-shrink-0 shadow-sm">
+  <div class="min-h-[calc(100vh-112px)] bg-gray-50 flex">
+    <!-- Left Navigation Sidebar -->
+    <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 flex-shrink-0">
       <div class="space-y-6">
-        <!-- Logo Header -->
-        <div class="flex items-center gap-3 p-2 pb-4 border-b border-blue-50">
-          <div class="w-10 h-10 rounded-xl bg-blue-100/60 border border-blue-200/50 flex items-center justify-center shadow-sm text-blue-600">
-            <span class="text-2xl">💊</span>
-          </div>
+        <!-- Brand/User Header -->
+        <div class="flex items-center gap-3 p-2 pb-4 border-b border-gray-100">
+          <img 
+            src="https://i.ibb.co/4gXZ9qs4/z7939748517288-6fea6e7a88629fd0c0ef6ce9326fd25f.png" 
+            alt="Logo" 
+            class="w-10 h-10 object-contain rounded-lg bg-gray-50 p-0.5 shadow-sm"
+          />
           <div>
-            <h4 class="text-sm font-bold tracking-wide text-blue-700">NHÀ THUỐC BỆNH VIỆN</h4>
-            <span class="text-[10px] text-slate-500 block font-medium truncate max-w-[140px]">{{ currentUser.fullName }}</span>
+            <h4 class="text-sm font-bold text-gray-800">Dược Sĩ Cấp Phát</h4>
+            <span class="text-xs text-blue-600 font-semibold">{{ currentUser.fullName }}</span>
           </div>
         </div>
 
-        <!-- Navigation Menu -->
-        <nav class="space-y-1.5">
+        <!-- Menu links -->
+        <nav class="space-y-1">
           <button 
             @click="activeMenu = 'prescriptions'"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all duration-200"
-            :class="activeMenu === 'prescriptions' ? 'bg-blue-50 text-blue-700 border-l-4 border-blue-600 shadow-sm' : 'text-slate-500 hover:text-blue-600 hover:bg-blue-50/40'"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
+            :class="activeMenu === 'prescriptions' ? 'bg-blue-50 text-blue-850 shadow-sm' : 'text-gray-500 hover:text-blue-855 hover:bg-gray-50'"
           >
-            <i class="bi bi-prescription2 text-lg"></i>
+            <i class="bi bi-receipt-cutoff text-lg"></i>
             Xử lý đơn thuốc
           </button>
           
           <button 
             @click="activeMenu = 'queue'"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all duration-200"
-            :class="activeMenu === 'queue' ? 'bg-blue-50 text-blue-700 border-l-4 border-blue-600 shadow-sm' : 'text-slate-500 hover:text-blue-600 hover:bg-blue-50/40'"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
+            :class="activeMenu === 'queue' ? 'bg-blue-50 text-blue-850 shadow-sm' : 'text-gray-500 hover:text-blue-855 hover:bg-gray-50'"
           >
-            <i class="bi bi-display text-lg"></i>
-            Thứ tự lấy thuốc
+            <i class="bi bi-megaphone text-lg"></i>
+            Màn hình gọi tên
           </button>
 
           <button 
             @click="activeMenu = 'schedule'"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all duration-200"
-            :class="activeMenu === 'schedule' ? 'bg-blue-50 text-blue-700 border-l-4 border-blue-600 shadow-sm' : 'text-slate-500 hover:text-blue-600 hover:bg-blue-50/40'"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
+            :class="activeMenu === 'schedule' ? 'bg-blue-50 text-blue-850 shadow-sm' : 'text-gray-500 hover:text-blue-855 hover:bg-gray-50'"
           >
-            <i class="bi bi-calendar-event text-lg"></i>
-            Lịch trực tuần
-          </button>
-
-          <button 
-            @click="activeMenu = 'profile'"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all duration-200"
-            :class="activeMenu === 'profile' ? 'bg-blue-50 text-blue-700 border-l-4 border-blue-600 shadow-sm' : 'text-slate-500 hover:text-blue-600 hover:bg-blue-50/40'"
-          >
-            <i class="bi bi-person-badge text-lg"></i>
-            Thẻ nhân viên
+            <i class="bi bi-calendar3 text-lg"></i>
+            Lịch trực tuần này
           </button>
 
           <button 
             @click="activeMenu = 'reports'"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all duration-200"
-            :class="activeMenu === 'reports' ? 'bg-blue-50 text-blue-700 border-l-4 border-blue-600 shadow-sm' : 'text-slate-500 hover:text-blue-600 hover:bg-blue-50/40'"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
+            :class="activeMenu === 'reports' ? 'bg-blue-50 text-blue-850 shadow-sm' : 'text-gray-500 hover:text-blue-855 hover:bg-gray-50'"
           >
-            <i class="bi bi-pie-chart text-lg"></i>
-            Báo cáo quầy thuốc
+            <i class="bi bi-graph-up-arrow text-lg"></i>
+            Báo cáo hiệu suất
+          </button>
+
+          <button 
+            @click="activeMenu = 'profile'"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
+            :class="activeMenu === 'profile' ? 'bg-blue-50 text-blue-855 shadow-sm' : 'text-gray-500 hover:text-blue-855 hover:bg-gray-50'"
+          >
+            <i class="bi bi-person-badge text-lg"></i>
+            Thông tin cá nhân
           </button>
         </nav>
       </div>
 
-      <div class="p-2 border-t border-blue-50 text-[10px] text-slate-400 text-center font-medium mt-6 md:mt-0">
-        Hospital Smart Pharmacy v2.5
+      <div class="p-2 border-t text-xs text-gray-400 text-center">
+        Pharmacist Portal v2.0
       </div>
     </aside>
 
     <!-- Main Content Area -->
+<<<<<<< HEAD
     <main class="flex-1 p-4 md:p-8 overflow-y-auto bg-blue-50/40">
       
       <!-- Counters/Widgets top bar -->
@@ -2022,261 +2051,38 @@ watch(prescriptions, () => {
         </div>
       </div>
 
+=======
+    <main class="flex-1 overflow-hidden flex flex-col bg-gray-50">
+      <DuocSiPrescriptions 
+        v-if="activeMenu === 'prescriptions'"
+        :prescriptions="prescriptions"
+        :stock="stock"
+        :currentUser="currentUser"
+        :alternativeSuggestions="alternativeSuggestions"
+        :summaryStats="summaryStats"
+        @update-prescriptions="updatePrescriptions"
+        @update-stock="updateStock"
+        @update-calling-patient="updateCallingPatient"
+      />
+      <DuocSiQueue 
+        v-else-if="activeMenu === 'queue'"
+        :currentCallingPatient="currentCallingPatient"
+        :queueList="queueList"
+      />
+      <DuocSiSchedule 
+        v-else-if="activeMenu === 'schedule'"
+        :weeklySchedule="weeklySchedule"
+      />
+      <DuocSiReports 
+        v-else-if="activeMenu === 'reports'"
+        :summaryStats="summaryStats"
+      />
+      <DuocSiProfile 
+        v-else-if="activeMenu === 'profile'"
+        :currentUser="currentUser"
+        @save-profile="handleSaveProfile"
+      />
+>>>>>>> f07543689e793519442686ba7221a43534f407d2
     </main>
-
-    <!-- ==================== DIALOG MODAL 1: DRUG REPLACEMENT REQUEST ==================== -->
-    <div v-if="showReplaceModal" class="fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in text-xs">
-      <div class="bg-white border border-blue-100 rounded-3xl shadow-2xl max-w-md w-full p-6 md:p-8 animate-fade-in-up space-y-6 text-slate-800">
-        <div class="text-center">
-          <h3 class="text-lg font-black text-slate-800 flex items-center justify-center gap-2">
-            <span class="text-xl">⚠️</span> Yêu Cầu Thay Thế Thuốc
-          </h3>
-          <p class="text-slate-550 mt-1">Đề xuất thuốc thay thế tương đương do hết hàng tồn kho tại quầy.</p>
-        </div>
-
-        <div class="bg-rose-50/60 p-4 border border-rose-100 rounded-2xl space-y-1.5">
-          <span class="text-[9px] text-rose-500 font-bold block uppercase tracking-wider">Mặt hàng đang thiếu trong toa:</span>
-          <p class="font-bold text-slate-800" v-if="replaceTargetMed">
-            {{ replaceTargetMed.name }} (Lượng cần phát: {{ replaceTargetMed.qty }} {{ replaceTargetMed.unit }})
-          </p>
-        </div>
-
-        <form @submit.prevent="submitReplacementRequest" class="space-y-4">
-          <div>
-            <label for="replace-select" class="block text-[10px] text-slate-500 font-bold uppercase mb-1.5">Chọn thuốc thay thế trong kho</label>
-            <select id="replace-select" v-model="selectedReplaceWith" required class="w-full bg-white border border-blue-100 rounded-xl p-2.5 text-slate-800">
-              <option value="" disabled>-- Chọn biệt dược thay thế còn hàng --</option>
-              <option v-for="item in availableAlternatives" :key="item.name" :value="item.name">
-                {{ item.name }} (Còn: {{ item.qty }} {{ item.unit }})
-              </option>
-            </select>
-          </div>
-
-          <div>
-            <label for="replace-qty" class="block text-[10px] text-slate-550 font-bold uppercase mb-1.5">Số lượng thay đổi tương đương</label>
-            <input id="replace-qty" type="number" min="1" v-model="replaceQty" required class="w-full bg-white border border-blue-100 rounded-xl p-2 text-slate-750 font-bold font-mono" />
-          </div>
-
-          <div>
-            <label for="replace-note" class="block text-[10px] text-slate-550 font-bold uppercase mb-1.5">Ghi chú gửi bác sĩ</label>
-            <textarea id="replace-note" v-model="replaceNote" rows="2" class="w-full bg-white border border-blue-100 rounded-xl p-2.5 text-slate-700 focus:outline-none focus:border-blue-500" placeholder="Lý do đổi..."></textarea>
-          </div>
-
-          <div class="flex gap-3.5 pt-3">
-            <button type="button" @click="showReplaceModal = false" class="flex-1 py-3 border border-slate-200 rounded-xl font-bold text-slate-500 hover:bg-slate-50">
-              Hủy
-            </button>
-            <button type="submit" class="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-lg">
-              Gửi yêu cầu đổi thuốc
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ==================== DIALOG MODAL 2: RECEIPT PRINT PREVIEW ==================== -->
-    <div v-if="showReceiptModal && receiptPrescription" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in text-xs">
-      <div class="bg-white text-slate-900 rounded-3xl shadow-2xl max-w-lg w-full p-6 md:p-8 animate-fade-in-up space-y-6 flex flex-col justify-between max-h-[90vh]">
-        
-        <div class="overflow-y-auto pr-1 space-y-6 flex-1">
-          <div class="text-center space-y-1.5 border-b border-slate-200 pb-4">
-            <h4 class="text-xs font-black tracking-widest text-slate-400 uppercase">NHÀ THUỐC BỆNH VIỆN METRO HOSPITAL</h4>
-            <h2 class="text-lg font-black text-slate-900 uppercase">HÓA ĐƠN THANH TOÁN THUỐC</h2>
-            <p class="text-[10px] text-slate-500">Mã đơn: <strong class="font-mono text-slate-800 text-xs">{{ receiptPrescription.code }}</strong> | Ngày cấp: {{ receiptPrescription.date }}</p>
-          </div>
-
-          <div class="space-y-1.5 text-slate-700">
-            <p>Bệnh nhân: <strong class="text-slate-900">{{ receiptPrescription.patientName }}</strong> ({{ receiptPrescription.patientAge }} tuổi - {{ receiptPrescription.patientGender }})</p>
-            <p>Bác sĩ chỉ định kê toa: <span>{{ receiptPrescription.doctor }}</span></p>
-            <p>Dược sĩ cấp phát: <span>{{ currentUser.fullName }}</span></p>
-            <p>Hình thức thanh toán: <strong class="text-blue-700 uppercase">{{ paymentMethod === 'cash' ? 'Tiền mặt tại quầy' : 'Quét mã QR Online' }}</strong></p>
-          </div>
-
-          <div class="space-y-4">
-            <div class="space-y-1.5">
-              <span class="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">1. Danh mục thuốc theo đơn (Khách tự chi trả 20% co-pay BHYT):</span>
-              <table class="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr class="border-b border-slate-200 text-slate-500 font-bold">
-                    <th class="py-2">Tên thuốc</th>
-                    <th class="py-2 text-center">SL</th>
-                    <th class="py-2 text-right">Giá gốc</th>
-                    <th class="py-2 text-right">Người bệnh trả (20%)</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 text-slate-700">
-                  <tr v-for="m in receiptPrescription.medicines" :key="m.name">
-                    <td class="py-2 font-bold">{{ m.name }}</td>
-                    <td class="py-2 text-center font-mono font-bold">{{ m.qty }}</td>
-                    <td class="py-2 text-right font-mono">{{ getStockPrice(m.name).toLocaleString('vi-VN') }}đ</td>
-                    <td class="py-2 text-right font-mono font-bold">{{ Math.round(m.qty * getStockPrice(m.name) * 0.20).toLocaleString('vi-VN') }}đ</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="space-y-1.5" v-if="receiptPrescription.extraMedicines && receiptPrescription.extraMedicines.length > 0">
-              <span class="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">2. Danh mục thuốc mua thêm tự chi trả:</span>
-              <table class="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr class="border-b border-slate-200 text-slate-500 font-bold">
-                    <th class="py-2">Tên thuốc mua kèm</th>
-                    <th class="py-2 text-center">SL</th>
-                    <th class="py-2 text-right">Đơn giá</th>
-                    <th class="py-2 text-right">Thành tiền</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 text-slate-700">
-                  <tr v-for="em in receiptPrescription.extraMedicines" :key="em.name">
-                    <td class="py-2 font-bold">{{ em.name }}</td>
-                    <td class="py-2 text-center font-mono font-bold">{{ em.qty }}</td>
-                    <td class="py-2 text-right font-mono">{{ em.price.toLocaleString('vi-VN') }}đ</td>
-                    <td class="py-2 text-right font-mono font-bold">{{ (em.qty * em.price).toLocaleString('vi-VN') }}đ</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="border-t border-slate-200 pt-4 space-y-1.5 text-right">
-            <p class="text-[11px] text-slate-650">Tiền toa gốc co-pay: <strong class="text-slate-800">{{ activePrescriptionCosts.base.toLocaleString('vi-VN') }}đ</strong></p>
-            <p class="text-[11px] text-slate-650" v-if="activePrescriptionCosts.extra > 0">Tiền mua kèm ngoài toa: <strong class="text-slate-800">{{ activePrescriptionCosts.extra.toLocaleString('vi-VN') }}đ</strong></p>
-            <h3 class="text-sm font-black text-slate-900 uppercase">TỔNG TIỀN ĐÃ THU: {{ activePrescriptionCosts.total.toLocaleString('vi-VN') }} VNĐ</h3>
-            <p class="text-[10px] text-slate-500 italic" v-if="paymentMethod === 'cash'">Khách đưa: {{ cashAmountGiven.toLocaleString('vi-VN') }}đ | Tiền thừa thối lại: {{ changeAmountDue.toLocaleString('vi-VN') }}đ</p>
-          </div>
-
-          <div class="grid grid-cols-2 text-center pt-6 text-[10px] text-slate-500">
-            <div>
-              <p class="font-bold">Người nhận thuốc</p>
-              <p class="text-[9px] mt-0.5">(Ký và ghi rõ họ tên)</p>
-              <div class="h-12"></div>
-              <p class="text-slate-750 font-bold">{{ receiptPrescription.patientName }}</p>
-            </div>
-            <div>
-              <p class="font-bold">Dược sĩ bàn giao</p>
-              <p class="text-[9px] mt-0.5">(Ký và ghi rõ họ tên)</p>
-              <div class="h-12 font-signature text-blue-600 flex items-center justify-center italic font-bold">
-                {{ currentUser.fullName.split(' ').pop() }}
-              </div>
-              <p class="text-slate-750 font-bold">{{ currentUser.fullName }}</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="border-t border-slate-200 pt-4 flex gap-3.5">
-          <button 
-            type="button" 
-            @click="showReceiptModal = false" 
-            class="flex-1 py-3 border border-slate-200 rounded-xl font-bold text-slate-600 hover:bg-slate-50"
-          >
-            Đóng cửa sổ
-          </button>
-          <button 
-            type="button" 
-            @click="window.print()" 
-            class="flex-1 py-3 bg-blue-600 hover:bg-blue-755 text-white font-bold rounded-xl shadow-lg transition-colors flex items-center justify-center gap-1.5"
-          >
-            <i class="bi bi-printer-fill"></i> In hóa đơn
-          </button>
-        </div>
-
-      </div>
-    </div>
-
-    <!-- ==================== DIALOG MODAL 3: MEDICINE POCKET LABELS PRINT ==================== -->
-    <div v-if="showPocketLabelsModal && receiptPrescription" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in text-xs">
-      <div class="bg-white text-slate-900 rounded-3xl shadow-2xl max-w-lg w-full p-6 md:p-8 animate-fade-in-up space-y-6 flex flex-col justify-between max-h-[90vh]">
-        
-        <div class="overflow-y-auto pr-1 space-y-6 flex-1">
-          <div class="text-center space-y-1 border-b border-slate-200 pb-3">
-            <h2 class="text-sm font-black text-slate-800 uppercase">NHÃN DÁN HƯỚNG DẪN DÙNG THUỐC</h2>
-            <p class="text-[10px] text-slate-500">In dán lên từng bao bì/túi đựng thuốc cho người bệnh</p>
-          </div>
-
-          <!-- Print layout for each medicine -->
-          <div class="space-y-4">
-            <!-- Normal Prescription medicines -->
-            <div 
-              v-for="m in receiptPrescription.medicines" 
-              :key="m.name"
-              class="border-2 border-dashed border-slate-350 p-4 rounded-xl space-y-2 relative bg-slate-50/50"
-            >
-              <div class="flex justify-between items-center border-b border-slate-200 pb-1">
-                <span class="text-[9px] font-black text-blue-700">METRO HOSPITAL PHARMACY</span>
-                <span class="text-[8px] font-mono text-slate-500">{{ receiptPrescription.code }}</span>
-              </div>
-              <div class="text-xs text-slate-800 space-y-1">
-                <p>Bệnh nhân: <strong class="text-slate-900">{{ receiptPrescription.patientName }}</strong></p>
-                <p>Tên thuốc: <strong class="text-blue-700 text-sm block mt-0.5">{{ m.name }}</strong></p>
-                <p>Số lượng cấp: <strong class="font-mono text-slate-900">{{ m.qty }} {{ m.unit }}</strong></p>
-                <div class="bg-white p-2 border border-slate-200 rounded-lg text-xs mt-1.5 font-semibold text-slate-900">
-                  Cách dùng: {{ m.use }}
-                </div>
-              </div>
-              <p class="text-[8px] text-slate-500 text-right italic font-medium mt-1">Chúc quý khách mau chóng hồi phục sức khỏe!</p>
-            </div>
-
-            <!-- Extra medicines bought -->
-            <div 
-              v-for="em in receiptPrescription.extraMedicines" 
-              :key="em.name"
-              class="border-2 border-dashed border-emerald-350 p-4 rounded-xl space-y-2 relative bg-emerald-50/15"
-            >
-              <div class="flex justify-between items-center border-b border-slate-200 pb-1">
-                <span class="text-[9px] font-black text-emerald-700">METRO HOSPITAL PHARMACY (MUA THÊM)</span>
-                <span class="text-[8px] font-mono text-slate-500">{{ receiptPrescription.code }}</span>
-              </div>
-              <div class="text-xs text-slate-800 space-y-1">
-                <p>Bệnh nhân: <strong class="text-slate-900">{{ receiptPrescription.patientName }}</strong></p>
-                <p>Tên thuốc: <strong class="text-emerald-700 text-sm block mt-0.5">{{ em.name }}</strong></p>
-                <p>Số lượng cấp: <strong class="font-mono text-slate-900">{{ em.qty }} {{ em.unit }}</strong></p>
-                <div class="bg-white p-2 border border-slate-200 rounded-lg text-xs mt-1.5 font-semibold text-slate-900">
-                  Cách dùng: {{ em.use }}
-                </div>
-              </div>
-              <p class="text-[8px] text-slate-500 text-right italic font-medium mt-1">Chúc quý khách mau chóng hồi phục sức khỏe!</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="border-t border-slate-200 pt-4 flex gap-3.5">
-          <button 
-            type="button" 
-            @click="showPocketLabelsModal = false" 
-            class="flex-1 py-3 border border-slate-200 rounded-xl font-bold text-slate-650 hover:bg-slate-50"
-          >
-            Đóng cửa sổ
-          </button>
-          <button 
-            type="button" 
-            @click="window.print()" 
-            class="flex-1 py-3 bg-blue-600 hover:bg-blue-755 text-white font-bold rounded-xl shadow-lg transition-colors flex items-center justify-center gap-1.5"
-          >
-            <i class="bi bi-printer-fill"></i> In nhãn dán
-          </button>
-        </div>
-
-      </div>
-    </div>
-
   </div>
 </template>
-
-<style scoped>
-.animate-fade-in {
-  animation: fadeIn 0.25s ease-out forwards;
-}
-.animate-fade-in-up {
-  animation: fadeInUp 0.3s ease-out forwards;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: scale(0.98); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-</style>
