@@ -1,9 +1,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from "vue";
 import axios from "axios";
-import banner1 from "../../assets/img/banner1.png";
-import banner2 from "../../assets/img/banner2.png";
-import banner3 from "../../assets/img/banner3.png";
+
 
 // ========== STATE VARIABLES ==========
 const currentSlide = ref(0);

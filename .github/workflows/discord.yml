@@ -3,7 +3,7 @@ name: Discord Notification
 on:
   push:
     branches:
-      - "*"
+      - "**"
 
 jobs:
   notify:
@@ -14,14 +14,18 @@ jobs:
         run: |
           TIMESTAMP=$(date +"%d/%m/%Y %H:%M:%S")
 
-          MESSAGE="🚀 Commit mới
-Repo: ${{ github.repository }}
-Branch: ${{ github.ref_name }}
-User: ${{ github.actor }}
-Message: ${{ github.event.head_commit.message }}
-Time: $TIMESTAMP"
+          MESSAGE="🚀 **Commit mới!**
+📁 Repo: ${{ github.repository }}
+🌿 Branch: ${{ github.ref_name }}
+👤 User: ${{ github.actor }}
+💬 Message: ${{ github.event.head_commit.message }}
+🕐 Time: $TIMESTAMP"
 
-          curl -H "Content-Type: application/json" \
-          -X POST \
-          -d "{\"content\":\"$MESSAGE\"}" \
-          "${{ secrets.DISCORD_WEBHOOK }}"
+          # Dùng jq để escape JSON an toàn (tránh lỗi do ký tự đặc biệt)
+          PAYLOAD=$(jq -n --arg content "$MESSAGE" '{"content": $content}')
+
+          curl -s -o /dev/null -w "%{http_code}" \
+            -H "Content-Type: application/json" \
+            -X POST \
+            -d "$PAYLOAD" \
+            "${{ secrets.DISCORD_WEBHOOK }}"
