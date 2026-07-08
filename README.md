@@ -392,3 +392,10 @@ Dự án được phát triển cho mục đích học thuật — Đồ án t�
 <div align="center">
   <sub>Built with ❤️ by <b>HealthTech Team</b> · FPT Polytechnic · 2026</sub>
 </div>
+=======
+# datn-hospital-support
+Website hỗ trợ đăng ký khám bệnh và hướng dẫn phòng khám trong bệnh viện sử dụng Spring Boot. 12/03/2026
+Team: HealthTech Team
+Project: datn-hospital-support
+FPT
+
