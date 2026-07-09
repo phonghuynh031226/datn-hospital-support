@@ -12,6 +12,7 @@ const emit = defineEmits(['submit-import'])
 
 const importForm = ref({
   name: '',
+  soLo: '',
   qty: 50,
   unit: 'Viên',
   expiryDate: '2027-12-31',
@@ -30,19 +31,24 @@ function submitImport() {
     alert('Số lượng nhập lô phải lớn hơn 0!')
     return
   }
+  if (!importForm.value.soLo.trim()) {
+  alert('Vui lòng nhập số lô!')
+  return
+}
   emit('submit-import', { ...importForm.value })
   
   // Reset form
   importForm.value = {
-    name: '',
-    qty: 50,
-    unit: 'Viên',
-    expiryDate: '2027-12-31',
-    minStock: 20,
-    supplier: 'Dược phẩm TW1 (Pharmedic)',
-    category: 'Giảm đau & Hạ sốt',
-    price: 5000
-  }
+  name: '',
+  soLo: '',
+  qty: 50,
+  unit: 'Viên',
+  expiryDate: '2027-12-31',
+  minStock: 20,
+  supplier: 'Dược phẩm TW1 (Pharmedic)',
+  category: 'Giảm đau & Hạ sốt',
+  price: 5000
+}
 }
 </script>
 
@@ -59,7 +65,19 @@ function submitImport() {
           <label for="med-name-import" class="block text-xs text-gray-450 font-bold uppercase mb-1">Tên thuốc nhập kho</label>
           <input id="med-name-import" type="text" v-model="importForm.name" required class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl" placeholder="Ví dụ: Panadol Extra 500mg, Amoxicillin..." />
         </div>
+<div>
+  <label class="block text-xs text-gray-450 font-bold uppercase mb-1">
+    Số lô
+  </label>
 
+  <input
+    type="text"
+    v-model="importForm.soLo"
+    required
+    class="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-200"
+    placeholder="VD: LOT-2026-001"
+  />
+</div>
         <div class="grid grid-cols-2 gap-4">
           <div>
             <label for="med-qty-import" class="block text-xs text-gray-450 font-bold uppercase mb-1">Số lượng nhập</label>
@@ -69,9 +87,23 @@ function submitImport() {
             <label for="med-unit-import" class="block text-xs text-gray-450 font-bold uppercase mb-1">Đơn vị tính</label>
             <select id="med-unit-import" v-model="importForm.unit" class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl bg-white">
               <option value="Viên">Viên</option>
-              <option value="Gói">Gói</option>
-              <option value="Chai">Chai</option>
-              <option value="Tuýp">Tuýp</option>
+             <option value="Vỉ">Vỉ</option>
+<option value="Hộp">Hộp</option>
+<option value="Hộp thuốc">Hộp thuốc</option>
+<option value="Bình">Bình</option>
+<option value="Can">Can</option>
+<option value="Lít">Lít</option>
+<option value="ml">ml</option>
+<option value="mg">mg</option>
+<option value="g">g</option>
+<option value="Kg">Kg</option>
+<option value="Hộp tiêm">Hộp tiêm</option>
+<option value="Ống tiêm">Ống tiêm</option>
+<option value="Bơm tiêm">Bơm tiêm</option>
+<option value="Viên nang">Viên nang</option>
+<option value="Viên nén">Viên nén</option>
+<option value="Giọt">Giọt</option>
+<option value="Xịt">Xịt</option>
             </select>
           </div>
         </div>
@@ -97,17 +129,38 @@ function submitImport() {
             <label for="med-cat-import" class="block text-xs text-gray-450 font-bold uppercase mb-1">Nhóm phân loại</label>
             <select id="med-cat-import" v-model="importForm.category" class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl bg-white">
               <option value="Giảm đau & Hạ sốt">Giảm đau & Hạ sốt</option>
-              <option value="Kháng sinh">Kháng sinh</option>
-              <option value="Tim mạch">Tim mạch</option>
-              <option value="Dạ dày & Tiêu hóa">Dạ dày & Tiêu hóa</option>
-              <option value="Hô hấp">Hô hấp</option>
-              <option value="Vitamin & Bổ dưỡng">Vitamin & Bổ dưỡng</option>
-              <option value="Khác">Khác</option>
+<option value="Kháng sinh">Kháng sinh</option>
+<option value="Kháng viêm">Kháng viêm</option>
+<option value="Tim mạch">Tim mạch</option>
+<option value="Huyết áp">Huyết áp</option>
+<option value="Đái tháo đường">Đái tháo đường</option>
+<option value="Dạ dày - Tiêu hóa">Dạ dày - Tiêu hóa</option>
+<option value="Hô hấp">Hô hấp</option>
+<option value="Dị ứng">Dị ứng</option>
+<option value="Vitamin - Khoáng chất">Vitamin - Khoáng chất</option>
+<option value="Nội tiết">Nội tiết</option>
+<option value="Thần kinh">Thần kinh</option>
+<option value="Cơ xương khớp">Cơ xương khớp</option>
+<option value="Da liễu">Da liễu</option>
+<option value="Mắt">Mắt</option>
+<option value="Tai - Mũi - Họng">Tai - Mũi - Họng</option>
+<option value="Phụ khoa">Phụ khoa</option>
+<option value="Tiết niệu">Tiết niệu</option>
+<option value="Ung bướu">Ung bướu</option>
+<option value="Gây mê - Hồi sức">Gây mê - Hồi sức</option>
+<option value="Dịch truyền">Dịch truyền</option>
+<option value="Vắc xin">Vắc xin</option>
+<option value="Sát khuẩn">Sát khuẩn</option>
+<option value="Khác">Khác</option>
             </select>
           </div>
           <div>
             <label for="med-supplier-import" class="block text-xs text-gray-450 font-bold uppercase mb-1">Nhà cung cấp</label>
-            <select id="med-supplier-import" v-model="importForm.supplier" class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl bg-white">
+            <select 
+  id="med-supplier-import"
+  v-model="importForm.supplier"
+  class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl bg-white"
+>
               <option v-for="sup in suppliers" :key="sup.id" :value="sup.name">{{ sup.name }}</option>
             </select>
           </div>

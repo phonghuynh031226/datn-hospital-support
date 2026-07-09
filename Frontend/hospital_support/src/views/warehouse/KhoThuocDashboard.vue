@@ -13,7 +13,15 @@ const stock = ref([])
 const suppliers = ref([
   { id: 1, name: 'Dược phẩm TW1 (Pharmedic)', contact: 'Bà Nguyễn Thị Hoa', phone: '028 3829 1234', address: 'Quận 1, TP.HCM' },
   { id: 2, name: 'Công ty cổ phần Traphaco', contact: 'Ông Trần Văn Nam', phone: '024 3766 2288', address: 'Quận Hoàng Mai, Hà Nội' },
-  { id: 3, name: 'Dược Hậu Giang (DHG Pharma)', contact: 'Bà Lê Thu Trang', phone: '0292 3891 433', address: 'Bình Thủy, Cần Thơ' }
+  { id: 3, name: 'Dược Hậu Giang (DHG Pharma)', contact: 'Bà Lê Thu Trang', phone: '0292 3891 433', address: 'Bình Thủy, Cần Thơ' },
+   { id: 4, name: 'Stellapharm', contact: 'Ông Phạm Minh Đức', phone: '028 3812 5678', address: 'TP.HCM' },
+  { id: 5, name: 'Pymepharco', contact: 'Bà Võ Thanh Mai', phone: '0257 3822 999', address: 'Phú Yên' },
+  { id: 6, name: 'Imexpharm', contact: 'Ông Nguyễn Quốc Huy', phone: '0277 3851 941', address: 'Đồng Tháp' },
+  { id: 7, name: 'Boston Pharma', contact: 'Bà Trần Kim Ngân', phone: '024 3681 5678', address: 'Hà Nội' },
+  { id: 8, name: 'Mekophar', contact: 'Ông Lê Văn Thành', phone: '028 3862 1234', address: 'TP.HCM' },
+  { id: 9, name: 'Bidiphar', contact: 'Bà Nguyễn Thị Lan', phone: '0256 3846 789', address: 'Bình Định' },
+  { id: 10, name: 'Sanofi Việt Nam', contact: 'Ông Jean Pierre', phone: '028 3829 4567', address: 'TP.HCM' }
+
 ])
 
 const stats = ref({
@@ -29,14 +37,7 @@ onMounted(() => {
 
 function loadStock() {
   const mockStock = [
-    { name: 'Panadol Extra 500mg', qty: 120, heldQty: 0, unit: 'Viên', expiryDate: '2027-06-30', minStock: 20, price: 2000, category: 'Giảm đau & Hạ sốt' },
-    { name: 'Concor 2.5mg (Bisoprolol fumarate)', qty: 85, heldQty: 0, unit: 'Viên', expiryDate: '2026-09-15', minStock: 25, price: 8000, category: 'Tim mạch' },
-    { name: 'Nexium mups 20mg', qty: 15, heldQty: 0, unit: 'Viên', expiryDate: '2027-11-20', minStock: 30, price: 15000, category: 'Dạ dày & Tiêu hóa' },
-    { name: 'Phosphalugel (Thuốc chữ P)', qty: 60, heldQty: 0, unit: 'Gói', expiryDate: '2026-08-01', minStock: 15, price: 6000, category: 'Dạ dày & Tiêu hóa' },
-    { name: 'Pharmaton Essential', qty: 45, heldQty: 0, unit: 'Viên', expiryDate: '2027-04-10', minStock: 20, price: 5000, category: 'Vitamin & Bổ dưỡng' },
-    { name: 'Amoxicillin 500mg', qty: 9, heldQty: 0, unit: 'Viên', expiryDate: '2027-09-30', minStock: 25, price: 3000, category: 'Kháng sinh' },
-    { name: 'Siro ho Prospan (Chai)', qty: 30, heldQty: 0, unit: 'Chai', expiryDate: '2027-10-15', minStock: 5, price: 75000, category: 'Hô hấp' }
-  ]
+   ]
   const data = localStorage.getItem('warehouseStock')
   if (data) {
     const parsed = JSON.parse(data)
@@ -84,39 +85,25 @@ function calculateStats() {
   }).length
 }
 
-function handleQuickRestock(name) {
-  const list = [...stock.value]
-  const idx = list.findIndex(item => item.name === name)
-  if (idx !== -1) {
-    list[idx].qty += 100
-    localStorage.setItem('warehouseStock', JSON.stringify(list))
-    stock.value = list
-    calculateStats()
-    alert(`⚡ Nhập nhanh bổ sung 100 đơn vị cho thuốc ${name}!`)
-  }
+function handleQuickRestock() {
+  alert("Đã bỏ chức năng nhập nhanh.")
 }
 
 function handleImportSubmit(f) {
   const list = [...stock.value]
-  const idx = list.findIndex(item => item.name.toLowerCase() === f.name.trim().toLowerCase())
 
-  if (idx !== -1) {
-    list[idx].qty += f.qty
-    list[idx].expiryDate = f.expiryDate
-    if (f.category) list[idx].category = f.category
-    if (f.price) list[idx].price = f.price
-  } else {
-    list.push({
-      name: f.name.trim(),
-      qty: f.qty,
-      heldQty: 0,
-      unit: f.unit,
-      expiryDate: f.expiryDate,
-      minStock: f.minStock,
-      price: f.price || 5000,
-      category: f.category || 'Khác'
-    })
-  }
+  list.push({
+    name: f.name.trim(),
+    soLo: f.soLo,
+    qty: f.qty,
+    heldQty: 0,
+    unit: f.unit,
+    expiryDate: f.expiryDate,
+    minStock: f.minStock,
+    supplier: f.supplier,
+    price: f.price,
+    category: f.category
+  })
 
   localStorage.setItem('warehouseStock', JSON.stringify(list))
   stock.value = list
