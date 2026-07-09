@@ -16,4 +16,6 @@ public class AuthResponse {
     private String gender;
     private String address;
     private java.time.LocalDate ngaySinh;
+    private Integer nhanVienId;
+    private String khoaName;
 }

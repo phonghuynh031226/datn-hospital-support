@@ -8,6 +8,7 @@ import com.poly.hospital_support.entity.NhanVien;
 import com.poly.hospital_support.entity.TaiKhoan;
 import com.poly.hospital_support.repository.BenhNhanRepository;
 import com.poly.hospital_support.repository.NhanVienRepository;
+import com.poly.hospital_support.repository.BacSiKhoaRepository;
 import com.poly.hospital_support.repository.TaiKhoanRepository;
 import com.poly.hospital_support.service.AuthService;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,7 @@ public class AuthServiceImpl implements AuthService {
     private final TaiKhoanRepository taiKhoanRepository;
     private final BenhNhanRepository benhNhanRepository;
     private final NhanVienRepository nhanVienRepository;
+    private final BacSiKhoaRepository bacSiKhoaRepository;
     private final com.poly.hospital_support.service.EmailService emailService;
 
     private final java.util.Map<String, OtpData> otpCache = new java.util.concurrent.ConcurrentHashMap<>();
@@ -83,7 +85,7 @@ public class AuthServiceImpl implements AuthService {
                 .gender(bn.getGioiTinh())
                 .address(bn.getDiaChi())
                 .ngaySinh(bn.getNgaySinh())
-                .build();
+                .build(); // nhanVienId, khoaName null for patients
     }
 
     @Override
@@ -107,6 +109,8 @@ public class AuthServiceImpl implements AuthService {
         String gender = "";
         String address = "";
         java.time.LocalDate ngaySinh = null;
+        Integer nhanVienId = null;
+        String khoaName = "";
 
         if ("BENH_NHAN".equalsIgnoreCase(tk.getVaiTro())) {
             Optional<BenhNhan> bnOpt = benhNhanRepository.findByTaiKhoan(tk);
@@ -119,10 +123,16 @@ public class AuthServiceImpl implements AuthService {
         } else {
             Optional<NhanVien> nvOpt = nhanVienRepository.findByTaiKhoan(tk);
             if (nvOpt.isPresent()) {
-                fullName = nvOpt.get().getHoTen();
-                gender = nvOpt.get().getGioiTinh();
-                address = nvOpt.get().getDiaChi();
-                ngaySinh = nvOpt.get().getNgaySinh();
+                NhanVien nv = nvOpt.get();
+                fullName = nv.getHoTen();
+                gender = nv.getGioiTinh();
+                address = nv.getDiaChi();
+                ngaySinh = nv.getNgaySinh();
+                nhanVienId = nv.getId();
+                var bskList = bacSiKhoaRepository.findByNhanVienId(nv.getId());
+                if (bskList != null && !bskList.isEmpty()) {
+                    khoaName = bskList.get(0).getKhoa().getTenKhoa();
+                }
             }
         }
 
