@@ -65,17 +65,21 @@ function quickRestock(name) {
           <thead>
             <tr class="bg-gray-50 border-b border-gray-100 font-bold text-gray-500">
               <th class="py-3.5 px-6">Tên thuốc</th>
+              <th class="py-3.5 px-6">Số lô</th>
               <th class="py-3.5 px-6">Nhóm phân loại</th>
               <th class="py-3.5 px-6 text-center">Tồn kho vật lý</th>
               <th class="py-3.5 px-6 text-center">Khả dụng (Để kê)</th>
               <th class="py-3.5 px-6">Đơn vị</th>
               <th class="py-3.5 px-6">Hạn dùng (HSD)</th>
-              <th class="py-3.5 px-6 text-center">Bổ sung nhanh</th>
+         
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-100 text-gray-700">
             <tr v-for="item in filteredStock" :key="item.name" class="hover:bg-gray-50/30">
               <td class="py-4 px-6 font-bold text-gray-850">{{ item.name }}</td>
+              <td class="py-4 px-6 font-mono text-blue-700 font-semibold">
+  {{ item.soLo || '--' }}
+</td>
               <td class="py-4 px-6">
                 <span class="px-2.5 py-1 bg-gray-100 text-gray-700 text-xs font-semibold rounded-lg">
                   {{ item.category || 'Khác' }}
@@ -90,14 +94,10 @@ function quickRestock(name) {
               </td>
               <td class="py-4 px-6 text-gray-500 font-semibold">{{ item.unit }}</td>
               <td class="py-4 px-6 font-mono text-xs">{{ item.expiryDate }}</td>
-              <td class="py-4 px-6 text-center">
-                <button @click="quickRestock(item.name)" class="py-1.5 px-3 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-bold transition-all">
-                  +100 bổ sung
-                </button>
-              </td>
+              
             </tr>
             <tr v-if="filteredStock.length === 0">
-              <td colspan="7" class="py-8 text-center text-gray-400 text-xs">Không tìm thấy thuốc nào khớp bộ lọc</td>
+              <td colspan="8" class="py-8 text-center text-gray-400 text-xs">Không tìm thấy thuốc nào khớp bộ lọc</td>
             </tr>
           </tbody>
         </table>
