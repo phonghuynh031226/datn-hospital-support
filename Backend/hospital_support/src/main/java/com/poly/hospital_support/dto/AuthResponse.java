@@ -7,7 +7,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class AuthResponse {
+public class    AuthResponse {
     private Integer id;
     private String phone;
     private String email;
