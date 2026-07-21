@@ -46,6 +46,7 @@ const selectedMedicalRecordId = ref('')
 const departmentList = ref([])
 const doctorList = ref([])
 const doctorShifts = ref([])
+const isLoadingShifts = ref(false)
 
 const timeSlots = [
   '08:00 - 08:30', '08:30 - 09:00', '09:00 - 09:30', '09:30 - 10:00',
@@ -218,16 +219,28 @@ watch(() => form.value.doctor, async (newDocId) => {
   form.value.timeSlot = ''
   doctorShifts.value = []
   if (!newDocId) return
+  isLoadingShifts.value = true
   try {
     const res = await axios.get(`http://localhost:8080/api/ca-lam-viec/doctor/${newDocId}`)
     doctorShifts.value = res.data
   } catch (err) {
     console.error('Lỗi khi tải lịch làm việc của bác sĩ:', err)
+  } finally {
+    isLoadingShifts.value = false
+    // Nếu đã có ngày được gán trước (ví dụ khi sửa lịch hẹn), xác thực lại sau khi tải xong ca trực
+    if (form.value.date) {
+      const shiftOnDate = doctorShifts.value.find(s => s.ngayLam === form.value.date)
+      if (!shiftOnDate) {
+        alert(`Bác sĩ không có ca trực vào ngày ${formatDate(form.value.date)}. Vui lòng chọn ngày khác bác sĩ có lịch trực.`)
+        form.value.date = ''
+        form.value.timeSlot = ''
+      }
+    }
   }
 })
 
 watch(() => form.value.date, (newDate) => {
-  if (!newDate || !form.value.doctor) return
+  if (!newDate || !form.value.doctor || isLoadingShifts.value) return
   const shiftOnDate = doctorShifts.value.find(s => s.ngayLam === newDate)
   if (!shiftOnDate) {
     alert(`Bác sĩ không có ca trực vào ngày ${formatDate(newDate)}. Vui lòng chọn ngày khác bác sĩ có lịch trực.`)
