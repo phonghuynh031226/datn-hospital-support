@@ -72,6 +72,10 @@ function loadUser() {
 }
 
 function loadStock() {
+
+  const mockStock = [
+  ]
+
   const data = localStorage.getItem('warehouseStock')
   if (data) {
     stock.value = JSON.parse(data).map(item => ({
