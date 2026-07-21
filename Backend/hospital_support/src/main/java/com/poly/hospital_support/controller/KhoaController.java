@@ -1,103 +1,212 @@
 package com.poly.hospital_support.controller;
 
-import com.poly.hospital_support.entity.Khoa;
-import com.poly.hospital_support.entity.BacSiKhoa;
+import com.poly.hospital_support.dto.KhoaRequest;
+import com.poly.hospital_support.dto.KhoaResponse;
 import com.poly.hospital_support.service.KhoaService;
-import com.poly.hospital_support.repository.BacSiKhoaRepository;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.HashMap;
-import java.util.ArrayList;
 
 @RestController
 @RequestMapping("/api/khoa")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
+@CrossOrigin(
+        origins = {
+                "http://localhost:5173",
+                "http://localhost:5174",
+                "http://localhost:5175"
+        }
+)
 public class KhoaController {
 
     private final KhoaService khoaService;
-    private final BacSiKhoaRepository bacSiKhoaRepository;
 
+    /*
+     * GET /api/khoa
+     * GET /api/khoa?search=tim
+     */
     @GetMapping
-    public ResponseEntity<?> getDepartments(@RequestParam(required = false) String search) {
-        List<Khoa> depts = khoaService.getDepartments(search);
-        List<Map<String, Object>> result = new ArrayList<>();
-        
-        for (Khoa k : depts) {
-            Map<String, Object> map = new HashMap<>();
-            map.put("id", k.getId());
-            map.put("tenKhoa", k.getTenKhoa());
-            map.put("slug", k.getSlug());
-            map.put("moTaNgan", k.getMoTaNgan());
-            map.put("noiDungGioiThieu", k.getNoiDungGioiThieu());
-            map.put("trangThietBi", k.getTrangThietBi());
-            map.put("thuTu", k.getThuTu());
-            map.put("trangThai", k.getTrangThai());
-            
-            // Find Trưởng khoa
-            List<BacSiKhoa> truongKhoaList = bacSiKhoaRepository.findTruongKhoaByKhoaId(k.getId());
-            if (truongKhoaList != null && !truongKhoaList.isEmpty()) {
-                map.put("truongKhoa", truongKhoaList.get(0).getNhanVien().getHoTen());
-            } else {
-                map.put("truongKhoa", "Đang cập nhật");
-            }
-            result.add(map);
-        }
-        return ResponseEntity.ok(result);
+    public ResponseEntity<List<KhoaResponse>>
+    getDepartments(
+            @RequestParam(
+                    required = false
+            ) String search
+    ) {
+        return ResponseEntity.ok(
+                khoaService.getDepartments(search)
+        );
     }
 
+    /*
+     * GET /api/khoa/1
+     */
     @GetMapping("/{id}")
-    public ResponseEntity<?> getDepartmentById(@PathVariable Integer id) {
+    public ResponseEntity<?> getDepartmentById(
+            @PathVariable Integer id
+    ) {
         try {
-            Khoa k = khoaService.getDepartmentById(id);
-            Map<String, Object> map = new HashMap<>();
-            map.put("id", k.getId());
-            map.put("tenKhoa", k.getTenKhoa());
-            map.put("slug", k.getSlug());
-            map.put("moTaNgan", k.getMoTaNgan());
-            map.put("noiDungGioiThieu", k.getNoiDungGioiThieu());
-            map.put("trangThietBi", k.getTrangThietBi());
-            map.put("thuTu", k.getThuTu());
-            map.put("trangThai", k.getTrangThai());
-            
-            List<BacSiKhoa> truongKhoaList = bacSiKhoaRepository.findTruongKhoaByKhoaId(k.getId());
-            if (truongKhoaList != null && !truongKhoaList.isEmpty()) {
-                map.put("truongKhoa", truongKhoaList.get(0).getNhanVien().getHoTen());
-            } else {
-                map.put("truongKhoa", "Đang cập nhật");
-            }
-            return ResponseEntity.ok(map);
+            return ResponseEntity.ok(
+                    khoaService.getDepartmentById(id)
+            );
         } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
+            return buildError(
+                    HttpStatus.NOT_FOUND,
+                    e.getMessage()
+            );
         }
     }
 
+    /*
+     * GET /api/khoa/slug/tim-mach
+     */
     @GetMapping("/slug/{slug}")
-    public ResponseEntity<?> getDepartmentBySlug(@PathVariable String slug) {
+    public ResponseEntity<?> getDepartmentBySlug(
+            @PathVariable String slug
+    ) {
         try {
-            Khoa k = khoaService.getDepartmentBySlug(slug);
-            Map<String, Object> map = new HashMap<>();
-            map.put("id", k.getId());
-            map.put("tenKhoa", k.getTenKhoa());
-            map.put("slug", k.getSlug());
-            map.put("moTaNgan", k.getMoTaNgan());
-            map.put("noiDungGioiThieu", k.getNoiDungGioiThieu());
-            map.put("trangThietBi", k.getTrangThietBi());
-            map.put("thuTu", k.getThuTu());
-            map.put("trangThai", k.getTrangThai());
-            
-            List<BacSiKhoa> truongKhoaList = bacSiKhoaRepository.findTruongKhoaByKhoaId(k.getId());
-            if (truongKhoaList != null && !truongKhoaList.isEmpty()) {
-                map.put("truongKhoa", truongKhoaList.get(0).getNhanVien().getHoTen());
-            } else {
-                map.put("truongKhoa", "Đang cập nhật");
-            }
-            return ResponseEntity.ok(map);
+            return ResponseEntity.ok(
+                    khoaService.getDepartmentBySlug(slug)
+            );
         } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
+            return buildError(
+                    HttpStatus.NOT_FOUND,
+                    e.getMessage()
+            );
         }
+    }
+
+    /*
+     * POST /api/khoa
+     */
+    @PostMapping
+    public ResponseEntity<?> createDepartment(
+            @Valid
+            @RequestBody KhoaRequest request,
+            BindingResult bindingResult
+    ) {
+        if (bindingResult.hasErrors()) {
+            return buildValidationError(
+                    bindingResult
+            );
+        }
+
+        try {
+            KhoaResponse response =
+                    khoaService.createDepartment(
+                            request
+                    );
+
+            return ResponseEntity
+                    .status(HttpStatus.CREATED)
+                    .body(response);
+
+        } catch (RuntimeException e) {
+            return buildError(
+                    HttpStatus.BAD_REQUEST,
+                    e.getMessage()
+            );
+        }
+    }
+
+    /*
+     * PUT /api/khoa/1
+     */
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updateDepartment(
+            @PathVariable Integer id,
+            @Valid
+            @RequestBody KhoaRequest request,
+            BindingResult bindingResult
+    ) {
+        if (bindingResult.hasErrors()) {
+            return buildValidationError(
+                    bindingResult
+            );
+        }
+
+        try {
+            return ResponseEntity.ok(
+                    khoaService.updateDepartment(
+                            id,
+                            request
+                    )
+            );
+        } catch (RuntimeException e) {
+            return buildError(
+                    HttpStatus.BAD_REQUEST,
+                    e.getMessage()
+            );
+        }
+    }
+
+    /*
+     * DELETE /api/khoa/1
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteDepartment(
+            @PathVariable Integer id
+    ) {
+        try {
+            khoaService.deleteDepartment(id);
+
+            return ResponseEntity.ok(
+                    Map.of(
+                            "message",
+                            "Xóa chuyên khoa thành công"
+                    )
+            );
+
+        } catch (RuntimeException e) {
+            return buildError(
+                    HttpStatus.BAD_REQUEST,
+                    e.getMessage()
+            );
+        }
+    }
+
+    private ResponseEntity<Map<String, Object>>
+    buildError(
+            HttpStatus status,
+            String message
+    ) {
+        Map<String, Object> response =
+                new LinkedHashMap<>();
+
+        response.put("success", false);
+        response.put("status", status.value());
+        response.put("message", message);
+
+        return ResponseEntity
+                .status(status)
+                .body(response);
+    }
+
+    private ResponseEntity<Map<String, Object>>
+    buildValidationError(
+            BindingResult bindingResult
+    ) {
+        String message =
+                bindingResult
+                        .getFieldErrors()
+                        .stream()
+                        .findFirst()
+                        .map(error ->
+                                error.getDefaultMessage()
+                        )
+                        .orElse(
+                                "Dữ liệu không hợp lệ"
+                        );
+
+        return buildError(
+                HttpStatus.BAD_REQUEST,
+                message
+        );
     }
 }

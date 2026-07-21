@@ -2,6 +2,7 @@ package com.poly.hospital_support.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+
 import java.time.LocalDateTime;
 
 @Entity
@@ -33,10 +34,15 @@ public class TinTuc {
     @Column(name = "noi_dung", columnDefinition = "LONGTEXT")
     private String noiDung;
 
+    @Builder.Default
     @Column(name = "ghim")
-    private Boolean ghim;
+    private Boolean ghim = false;
 
-    @Column(name = "ngay_tao", insertable = false, updatable = false,
-            columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
+    @Column(
+            name = "ngay_tao",
+            insertable = false,
+            updatable = false,
+            columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
+    )
     private LocalDateTime ngayTao;
 }
