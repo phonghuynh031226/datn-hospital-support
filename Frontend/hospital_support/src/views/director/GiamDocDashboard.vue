@@ -51,57 +51,29 @@ onMounted(() => {
 })
 
 function loadStaff() {
-  const mockStaff = [
-    { id: 1, name: 'PGS.TS Nguyễn Văn An', role: 'Bác sĩ chuyên khoa', specialty: 'Tim mạch', phone: '0909998888', schedule: 'Thứ 2, Thứ 4, Thứ 6 Ca sáng (08:00 - 12:00)', room: 'Phòng 101 (Tim mạch)', status: 'Đang trực', bio: 'Nguyên Phó Giám đốc Bệnh viện Tim, Giáo sư thỉnh giảng Đại học Y Hà Nội. Chuyên sâu về can thiệp tim mạch, điều trị suy tim và tăng huyết áp.' },
-    { id: 2, name: 'TS.BS Trần Thị Mai', role: 'Bác sĩ chuyên khoa', specialty: 'Sản phụ khoa', phone: '0908887777', schedule: 'Thứ 3, Thứ 5 Ca sáng (08:00 - 12:00)', room: 'Phòng 102 (Sản phụ khoa)', status: 'Đang trực', bio: 'Tốt nghiệp Tiến sĩ tại Pháp. Hơn 20 năm kinh nghiệm trong chẩn đoán trước sinh và phẫu thuật phụ khoa nội soi phức tạp.' },
-    { id: 3, name: 'GS.TS Lê Hoàng Minh', role: 'Bác sĩ chuyên khoa', specialty: 'Ngoại khoa', phone: '0907773333', schedule: 'Thứ 2, Thứ 5 Ca sáng (08:00 - 12:00)', room: 'Phòng 202 (Ngoại khoa)', status: 'Đang trực', bio: 'Giáo sư đầu ngành ngoại khoa Việt Nam. Đã trực tiếp phẫu thuật thành công hàng ngàn ca ngoại tiêu hóa và chấn thương nặng.' },
-    { id: 4, name: 'ThS.BS Phạm Thùy Linh', role: 'Bác sĩ chuyên khoa', specialty: 'Nhi khoa', phone: '0906662222', schedule: 'Thứ 2, Thứ 3, Thứ 4, Thứ 5, Thứ 6, Thứ 7 Ca sáng (08:00 - 12:00)', room: 'Phòng 203 (Nhi khoa)', status: 'Đang trực', bio: 'Thạc sĩ Nhi khoa Đại học Y Hà Nội. Yêu trẻ em, có kinh nghiệm chuyên sâu về dinh dưỡng, hô hấp và tiêm chủng trẻ em.' },
-    { id: 5, name: 'TS.BS Lê Thị Lan', role: 'Bác sĩ chuyên khoa', specialty: 'Mắt', phone: '0905551111', schedule: 'Thứ 3, Thứ 6 Ca chiều (13:00 - 17:00)', room: 'Phòng 204 (Mắt)', status: 'Đang trực', bio: 'Chuyên gia hàng đầu về phẫu thuật Phaco điều trị đục thủy tinh thể (cườm khô) ở người cao tuổi. Thành viên Hội Nhãn khoa Việt Nam.' },
-    { id: 6, name: 'ThS.BS Trần Văn Bình', role: 'Bác sĩ chuyên khoa', specialty: 'Nội tổng quát', phone: '0904440000', schedule: 'Thứ 2, Thứ 3, Thứ 4, Thứ 5, Thứ 6, Thứ 7 Ca sáng (08:00 - 12:00)', room: 'Phòng 201 (Nội tổng quát)', status: 'Đang trực', bio: 'Chuyên gia khám điều trị các bệnh lão khoa, xương khớp, tiểu đường và các bệnh chuyển hóa mãn tính ở người lớn tuổi.' },
-    { id: 7, name: 'Điều dưỡng Nguyễn Thị Mai', role: 'Điều dưỡng hành chính', specialty: 'Tiếp đón', phone: '0907654321', schedule: 'Thứ 2 - Thứ 7 Ca sáng (08:00 - 12:00)', room: 'Quầy tiếp đón', status: 'Đang trực', bio: 'Hơn 5 năm làm việc tại bộ phận tiếp nhận bệnh nhân. Nhiệt tình, chu đáo.' },
-    { id: 8, name: 'Dược sĩ Trần Thanh Thủy', role: 'Dược sĩ cấp phát', specialty: 'Nhà thuốc', phone: '0908886666', schedule: 'Thứ 2 - Thứ 7 Ca chiều (13:00 - 17:00)', room: 'Quầy dược phẩm', status: 'Đang trực', bio: 'Dược sĩ đại học, có chứng chỉ hành nghề dược lâm sàng.' },
-    { id: 9, name: 'Thủ kho Phạm Minh Tuấn', role: 'Thủ kho dược phẩm', specialty: 'Kho thuốc', phone: '0907775555', schedule: 'Thứ 2 - Thứ 6 Ca sáng (08:00 - 12:00)', room: 'Kho dược phẩm', status: 'Ngoại tuyến', bio: 'Quản lý kho dược phẩm bệnh viện, chịu trách nhiệm nhập xuất và kiểm kê hàng hóa.' }
-  ]
   const data = localStorage.getItem('hospitalStaff')
-  if (data && JSON.parse(data).length >= 6) {
+  if (data) {
     staff.value = JSON.parse(data)
   } else {
-    staff.value = mockStaff
-    localStorage.setItem('hospitalStaff', JSON.stringify(mockStaff))
+    staff.value = []
   }
 }
 
 function loadClinics() {
-  const mockClinics = [
-    { name: 'Tim mạch', price: 150000, headDoctor: 'PGS.TS Nguyễn Văn An' },
-    { name: 'Sản phụ khoa', price: 180000, headDoctor: 'TS.BS Trần Thị Mai' },
-    { name: 'Ngoại khoa', price: 200000, headDoctor: 'GS.TS Lê Hoàng Minh' },
-    { name: 'Nhi khoa', price: 120000, headDoctor: 'ThS.BS Phạm Thùy Linh' },
-    { name: 'Mắt', price: 100000, headDoctor: 'TS.BS Lê Thị Lan' }
-  ]
   const data = localStorage.getItem('hospitalClinics')
   if (data) {
     clinics.value = JSON.parse(data)
   } else {
-    clinics.value = mockClinics
-    localStorage.setItem('hospitalClinics', JSON.stringify(mockClinics))
+    clinics.value = []
   }
 }
 
 function loadAccounts() {
-  const mockAccounts = [
-    { id: 1, username: 'patient', role: 'Bệnh nhân', name: 'Nguyễn Văn A', status: 'Hoạt động' },
-    { id: 2, username: 'nurse', role: 'Điều dưỡng', name: 'Nguyễn Thị Mai', status: 'Hoạt động' },
-    { id: 3, username: 'doctor', role: 'Bác sĩ', name: 'Nguyễn Văn An', status: 'Hoạt động' },
-    { id: 4, username: 'pharmacist', role: 'Dược sĩ', name: 'Trần Thanh Thủy', status: 'Hoạt động' },
-    { id: 5, username: 'warehouse', role: 'Thủ kho', name: 'Phạm Minh Tuấn', status: 'Hoạt động' }
-  ]
   const data = localStorage.getItem('hospitalAccounts')
   if (data) {
     accounts.value = JSON.parse(data)
   } else {
-    accounts.value = mockAccounts
-    localStorage.setItem('hospitalAccounts', JSON.stringify(mockAccounts))
+    accounts.value = []
   }
 }
 

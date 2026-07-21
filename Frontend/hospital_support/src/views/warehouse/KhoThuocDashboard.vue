@@ -28,38 +28,16 @@ onMounted(() => {
 })
 
 function loadStock() {
-  const mockStock = [
-    { name: 'Panadol Extra 500mg', qty: 120, heldQty: 0, unit: 'Viên', expiryDate: '2027-06-30', minStock: 20, price: 2000, category: 'Giảm đau & Hạ sốt' },
-    { name: 'Concor 2.5mg (Bisoprolol fumarate)', qty: 85, heldQty: 0, unit: 'Viên', expiryDate: '2026-09-15', minStock: 25, price: 8000, category: 'Tim mạch' },
-    { name: 'Nexium mups 20mg', qty: 15, heldQty: 0, unit: 'Viên', expiryDate: '2027-11-20', minStock: 30, price: 15000, category: 'Dạ dày & Tiêu hóa' },
-    { name: 'Phosphalugel (Thuốc chữ P)', qty: 60, heldQty: 0, unit: 'Gói', expiryDate: '2026-08-01', minStock: 15, price: 6000, category: 'Dạ dày & Tiêu hóa' },
-    { name: 'Pharmaton Essential', qty: 45, heldQty: 0, unit: 'Viên', expiryDate: '2027-04-10', minStock: 20, price: 5000, category: 'Vitamin & Bổ dưỡng' },
-    { name: 'Amoxicillin 500mg', qty: 9, heldQty: 0, unit: 'Viên', expiryDate: '2027-09-30', minStock: 25, price: 3000, category: 'Kháng sinh' },
-    { name: 'Siro ho Prospan (Chai)', qty: 30, heldQty: 0, unit: 'Chai', expiryDate: '2027-10-15', minStock: 5, price: 75000, category: 'Hô hấp' }
-  ]
   const data = localStorage.getItem('warehouseStock')
   if (data) {
-    const parsed = JSON.parse(data)
-    stock.value = parsed.map(item => {
-      const match = mockStock.find(m => m.name.toLowerCase() === item.name.toLowerCase())
-      return {
-        heldQty: 0,
-        price: 5000,
-        category: 'Khác',
-        ...match,
-        ...item
-      }
-    })
-    if (!stock.value.some(s => s.name.toLowerCase().includes('siro ho'))) {
-      const siro = mockStock.find(m => m.name.includes('Siro ho'))
-      if (siro) {
-        stock.value.push(siro)
-        localStorage.setItem('warehouseStock', JSON.stringify(stock.value))
-      }
-    }
+    stock.value = JSON.parse(data).map(item => ({
+      heldQty: 0,
+      price: 5000,
+      category: 'Khác',
+      ...item
+    }))
   } else {
-    stock.value = mockStock
-    localStorage.setItem('warehouseStock', JSON.stringify(mockStock))
+    stock.value = []
   }
   calculateStats()
 }

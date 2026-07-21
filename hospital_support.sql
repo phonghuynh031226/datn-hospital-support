@@ -269,19 +269,6 @@ CREATE TABLE yeu_cau_lien_he (
     ngay_gui TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE danh_muc_faq (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    ten_danh_muc VARCHAR(150) NOT NULL
-);
-
-CREATE TABLE cau_hoi_thuong_gap (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    ma_danh_muc INT,
-    cau_hoi VARCHAR(400) NOT NULL,
-    tra_loi TEXT NOT NULL,
-    FOREIGN KEY (ma_danh_muc) REFERENCES danh_muc_faq(id) ON DELETE SET NULL
-);
-
 CREATE TABLE danh_muc_huong_dan (
     id INT AUTO_INCREMENT PRIMARY KEY,
     ten_danh_muc VARCHAR(150) NOT NULL,

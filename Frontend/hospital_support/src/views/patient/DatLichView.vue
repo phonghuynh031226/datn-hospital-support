@@ -45,6 +45,7 @@ const selectedMedicalRecordId = ref('')
 
 const departmentList = ref([])
 const doctorList = ref([])
+const doctorShifts = ref([])
 
 const timeSlots = [
   '08:00 - 08:30', '08:30 - 09:00', '09:00 - 09:30', '09:30 - 10:00',
@@ -63,16 +64,35 @@ const getTodayString = () => {
 const todayString = getTodayString()
 
 const availableTimeSlots = computed(() => {
-  if (!form.value.date) return timeSlots
+  let baseSlots = timeSlots
+  
+  if (form.value.doctor && form.value.date) {
+    const shift = doctorShifts.value.find(s => s.ngayLam === form.value.date)
+    if (shift) {
+      if (shift.caLam === 'SANG') {
+        baseSlots = timeSlots.filter(s => {
+          const hour = parseInt(s.split(':')[0])
+          return hour < 12
+        })
+      } else if (shift.caLam === 'CHIEU') {
+        baseSlots = timeSlots.filter(s => {
+          const hour = parseInt(s.split(':')[0])
+          return hour >= 12
+        })
+      }
+    }
+  }
+
+  if (!form.value.date) return baseSlots
   
   const todayStr = getTodayString()
-  if (form.value.date !== todayStr) return timeSlots
+  if (form.value.date !== todayStr) return baseSlots
 
   const now = new Date()
   const currentHour = now.getHours()
   const currentMinute = now.getMinutes()
 
-  return timeSlots.filter(slot => {
+  return baseSlots.filter(slot => {
     const startTimeStr = slot.split(' - ')[0]
     const [hourStr, minuteStr] = startTimeStr.split(':')
     const startHour = parseInt(hourStr)
@@ -157,7 +177,18 @@ async function loadMedicalHistory() {
 
 function formatDate(dateStr) {
   if (!dateStr) return ''
+  // If it's an ISO date string like YYYY-MM-DD
+  if (typeof dateStr === 'string' && dateStr.includes('-')) {
+    const parts = dateStr.split('T')[0].split('-')
+    if (parts.length === 3) {
+      const [year, month, day] = parts
+      if (year.length === 4 && month.length === 2 && day.length === 2) {
+        return `${day}/${month}/${year}`
+      }
+    }
+  }
   const d = new Date(dateStr)
+  if (isNaN(d.getTime())) return dateStr
   const year = d.getFullYear()
   const month = String(d.getMonth() + 1).padStart(2, '0')
   const day = String(d.getDate()).padStart(2, '0')
@@ -180,6 +211,29 @@ watch(() => form.value.bookingType, (newVal) => {
   form.value.doctor = ''
   form.value.symptoms = ''
   form.value.department = ''
+})
+
+watch(() => form.value.doctor, async (newDocId) => {
+  form.value.date = ''
+  form.value.timeSlot = ''
+  doctorShifts.value = []
+  if (!newDocId) return
+  try {
+    const res = await axios.get(`http://localhost:8080/api/ca-lam-viec/doctor/${newDocId}`)
+    doctorShifts.value = res.data
+  } catch (err) {
+    console.error('Lỗi khi tải lịch làm việc của bác sĩ:', err)
+  }
+})
+
+watch(() => form.value.date, (newDate) => {
+  if (!newDate || !form.value.doctor) return
+  const shiftOnDate = doctorShifts.value.find(s => s.ngayLam === newDate)
+  if (!shiftOnDate) {
+    alert(`Bác sĩ không có ca trực vào ngày ${formatDate(newDate)}. Vui lòng chọn ngày khác bác sĩ có lịch trực.`)
+    form.value.date = ''
+    form.value.timeSlot = ''
+  }
 })
 
 async function onDepartmentChange() {
@@ -361,9 +415,12 @@ async function confirmBooking() {
   showConfirmModal.value = false
   
   let docId = form.value.doctor
+  let symptomsText = form.value.bookingType === 'Khám mới' ? (form.value.symptoms || 'Khám tổng quát định kỳ') : 'Khám tổng quát định kỳ'
+  
   if (!docId) {
     if (form.value.bookingType === 'Khám mới' && doctorList.value.length > 0) {
       docId = doctorList.value[0].id
+      symptomsText += " | Bác sĩ bất kỳ"
     } else {
       alert('Vui lòng chọn bác sĩ khám!')
       return
@@ -375,7 +432,8 @@ async function confirmBooking() {
     doctorId: docId,
     ngayHen: form.value.date,
     khungGio: form.value.timeSlot,
-    trieuChung: form.value.bookingType === 'Khám mới' ? (form.value.symptoms || 'Khám tổng quát định kỳ') : 'Khám tổng quát định kỳ'
+    trieuChung: symptomsText,
+    phuongThucThanhToan: form.value.paymentMethod === 'Online' ? 'ONLINE' : 'TAI_QUAY'
   }
   
   try {
@@ -559,12 +617,19 @@ function resetForm() {
 
               <div>
                 <label for="booking-dob" class="block text-lg font-semibold text-gray-700 mb-2">Ngày sinh</label>
-                <input
-                  id="booking-dob"
-                  v-model="form.ngaySinh"
-                  type="date"
-                  class="w-full px-5 py-3.5 text-lg rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all bg-gray-50/50 text-gray-700"
-                />
+                <div class="relative">
+                  <input
+                    id="booking-dob"
+                    v-model="form.ngaySinh"
+                    type="date"
+                    @click="$event.target.showPicker()"
+                    class="peer absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <div class="w-full px-5 py-3.5 text-lg rounded-2xl border border-gray-200 bg-gray-50/50 text-gray-700 flex items-center justify-between peer-focus:ring-2 peer-focus:ring-primary-300 peer-focus:border-primary-600 transition-all">
+                    <span :class="form.ngaySinh ? 'text-gray-700' : 'text-gray-400'">{{ form.ngaySinh ? formatDate(form.ngaySinh) : 'dd/mm/yyyy' }}</span>
+                    <i class="bi bi-calendar3 text-gray-400"></i>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -718,6 +783,21 @@ function resetForm() {
                     {{ doc.hoTen }} - {{ doc.chuyenKhoa }}
                   </option>
                 </select>
+
+                <!-- Lịch trực bác sĩ -->
+                <div v-if="form.doctor && doctorShifts.length > 0" class="mt-3 text-sm text-gray-600 bg-blue-50/60 border border-blue-100 rounded-2xl p-4 space-y-1">
+                  <p class="font-bold text-blue-800 flex items-center gap-1.5"><i class="bi bi-calendar2-check-fill text-blue-600"></i>Lịch trực và phòng của bác sĩ:</p>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 max-h-36 overflow-y-auto pr-1">
+                    <div v-for="shift in doctorShifts" :key="shift.id" class="p-2 border border-blue-50 bg-white rounded-xl text-xs flex flex-col justify-between">
+                      <span class="font-bold text-gray-800">{{ formatDate(shift.ngayLam) }}</span>
+                      <span class="text-blue-600 mt-0.5">Ca {{ shift.caLam === 'SANG' ? 'Sáng (08:00 - 11:30)' : (shift.caLam === 'CHIEU' ? 'Chiều (13:30 - 16:30)' : 'Cả ngày') }}</span>
+                      <span class="text-gray-400 text-[10px] mt-0.5"><i class="bi bi-geo-alt"></i> {{ shift.phongKham }}</span>
+                    </div>
+                  </div>
+                </div>
+                <div v-else-if="form.doctor && doctorShifts.length === 0" class="mt-3 text-sm text-amber-600 bg-amber-50/50 border border-amber-100 rounded-2xl p-4 flex items-center gap-1.5">
+                  <i class="bi bi-exclamation-triangle"></i> Bác sĩ chưa được phân ca trực. Vui lòng chọn ngày khám khác hoặc đổi bác sĩ.
+                </div>
               </div>
 
               <!-- Read-only doctor display for Tái khám -->
@@ -742,14 +822,21 @@ function resetForm() {
                   <label for="booking-date" class="block text-lg font-semibold text-gray-700 mb-2">
                     Chọn ngày đi khám <span class="text-red-500">*</span>
                   </label>
-                  <input
-                    id="booking-date"
-                    v-model="form.date"
-                    type="date"
-                    required
-                    :min="todayString"
-                    class="w-full px-5 py-3.5 text-lg rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all text-gray-700 bg-gray-50/50"
-                  />
+                  <div class="relative">
+                    <input
+                      id="booking-date"
+                      v-model="form.date"
+                      type="date"
+                      required
+                      :min="todayString"
+                      @click="$event.target.showPicker()"
+                      class="peer absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                    />
+                    <div class="w-full px-5 py-3.5 text-lg rounded-2xl border border-gray-200 bg-gray-50/50 text-gray-700 flex items-center justify-between peer-focus:ring-2 peer-focus:ring-primary-300 peer-focus:border-primary-600 transition-all">
+                      <span :class="form.date ? 'text-gray-700' : 'text-gray-400'">{{ form.date ? formatDate(form.date) : 'dd/mm/yyyy' }}</span>
+                      <i class="bi bi-calendar3 text-gray-400"></i>
+                    </div>
+                  </div>
                 </div>
 
                 <div>
@@ -820,7 +907,7 @@ function resetForm() {
               </div>
               <div class="flex justify-between border-b border-white/10 pb-2">
                 <span class="text-blue-100">Ngày khám:</span>
-                <span class="font-bold">{{ activeBookingResult.ngayHen }}</span>
+                <span class="font-bold">{{ formatDate(activeBookingResult.ngayHen) }}</span>
               </div>
               <div class="flex justify-between border-b border-white/10 pb-2">
                 <span class="text-blue-100">Thanh toán:</span>
@@ -836,16 +923,18 @@ function resetForm() {
               <!-- Queue STT -->
               <div class="p-4 bg-white text-primary-900 rounded-2xl flex items-center justify-between shadow-sm">
                 <div>
-                  <span class="text-xs text-gray-400 font-bold uppercase">Số thứ tự khám (ước tính)</span>
-                  <h4 class="text-4xl font-extrabold text-primary-800 mt-1">{{ activeBookingResult.id % 30 + 1 }}</h4>
+                  <span class="text-xs text-gray-400 font-bold uppercase">Số thứ tự khám</span>
+                  <h4 v-if="activeBookingResult.soThuTu" class="text-4xl font-extrabold text-primary-800 mt-1">
+                    {{ activeBookingResult.soThuTu }}
+                  </h4>
+                  <p v-else class="text-xs text-amber-600 font-bold mt-1.5 leading-tight">
+                    ⏳ Sẽ cấp STT sau khi thanh toán tại quầy tiếp đón
+                  </p>
                 </div>
                 <div class="text-right text-xs text-gray-400">
-                  <p>Hãy tới sảnh phòng khám</p>
-                  <p v-if="form.bookingType === 'Khám mới' && form.department" class="font-semibold text-primary-700 mt-0.5">
-                    Khoa {{ getDepartmentName(form.department) }}
-                  </p>
-                  <p v-else class="font-semibold text-primary-700 mt-0.5">
-                    {{ doctorList.find(d => d.id === activeBookingResult.doctorId)?.chuyenKhoa || 'Khoa khám' }}
+                  <p>Phòng khám</p>
+                  <p class="font-bold text-primary-800 mt-1 text-sm bg-primary-50 px-2 py-1 rounded-lg border border-primary-100">
+                    {{ activeBookingResult.phongKham || 'Chờ xếp phòng' }}
                   </p>
                 </div>
               </div>
@@ -872,9 +961,9 @@ function resetForm() {
                     <span class="font-bold text-gray-800">Bác sĩ: {{ b.doctorName }}</span>
                     <span class="text-xs bg-primary-100 text-primary-800 px-2 py-0.5 rounded font-bold">LH-{{ b.id }}</span>
                   </div>
-                  <p class="text-sm text-gray-500 mt-0.5">Giờ khám: <strong class="text-gray-700">{{ b.khungGio }}</strong> - Ngày: {{ b.ngayHen }}</p>
+                  <p class="text-sm text-gray-500 mt-0.5">Giờ khám: <strong class="text-gray-700">{{ b.khungGio }}</strong> - Ngày: {{ formatDate(b.ngayHen) }}</p>
                   <p class="text-xs text-gray-400">
-                    STT: <span class="font-bold text-primary-700 mr-2">{{ b.id % 30 + 1 }}</span> 
+                    STT: <span class="font-bold text-primary-700 mr-2">{{ b.soThuTu || 'Chờ thanh toán' }}</span> 
                     Trạng thái: <span class="font-semibold" :class="b.trangThai === 'DA_XAC_NHAN' ? 'text-emerald-600' : b.trangThai === 'DA_HUY' ? 'text-red-500' : 'text-amber-600'">
                       {{ mapStatusText(b.trangThai) }}
                     </span>
@@ -924,11 +1013,12 @@ function resetForm() {
 
         <div class="bg-gray-50 p-5 rounded-2xl border border-gray-100 text-base space-y-3">
           <p class="flex justify-between border-b pb-1.5"><span class="text-gray-500">Họ và tên:</span> <strong class="text-gray-800">{{ form.fullName }}</strong></p>
+          <p class="flex justify-between border-b pb-1.5" v-if="form.ngaySinh"><span class="text-gray-500">Ngày sinh:</span> <strong class="text-gray-800">{{ formatDate(form.ngaySinh) }}</strong></p>
           <p class="flex justify-between border-b pb-1.5"><span class="text-gray-500">Số điện thoại:</span> <strong class="text-gray-800">{{ form.phone }}</strong></p>
           <p v-if="form.bookingType === 'Khám mới' && form.department" class="flex justify-between border-b pb-1.5"><span class="text-gray-500">Khoa khám:</span> <strong class="text-primary-800 font-bold">{{ getDepartmentName(form.department) }}</strong></p>
           <p class="flex justify-between border-b pb-1.5"><span class="text-gray-500">Bác sĩ khám:</span> <strong class="text-primary-800 font-bold">{{ getDoctorName(form.doctor) }}</strong></p>
           <p class="flex justify-between border-b pb-1.5"><span class="text-gray-500">Khung giờ:</span> <strong class="text-gray-800">{{ form.timeSlot }}</strong></p>
-          <p class="flex justify-between border-b pb-1.5"><span class="text-gray-500">Ngày khám:</span> <strong class="text-gray-800">{{ form.date }}</strong></p>
+          <p class="flex justify-between border-b pb-1.5"><span class="text-gray-500">Ngày khám:</span> <strong class="text-gray-800">{{ formatDate(form.date) }}</strong></p>
           <p class="flex justify-between border-b pb-1.5"><span class="text-gray-500">Thanh toán:</span> <strong class="text-blue-700">{{ form.paymentMethod }}</strong></p>
           <p v-if="form.symptoms" class="text-sm text-gray-500 mt-2"><span class="font-bold">Ghi chú/Lý do:</span> {{ form.symptoms }}</p>
         </div>
@@ -981,7 +1071,7 @@ function resetForm() {
           </p>
           <p class="flex justify-between">
             <span class="text-gray-500">Ngày khám:</span>
-            <strong class="text-gray-700">{{ form.date }}</strong>
+            <strong class="text-gray-700">{{ formatDate(form.date) }}</strong>
           </p>
         </div>
 

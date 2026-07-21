@@ -7,6 +7,7 @@ import com.poly.hospital_support.entity.ThanhToanLichHen;
 import com.poly.hospital_support.repository.LichHenRepository;
 import com.poly.hospital_support.repository.ThanhToanLichHenRepository;
 import com.poly.hospital_support.service.MomoPaymentService;
+import com.poly.hospital_support.service.LichHenService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,6 +33,7 @@ public class MomoPaymentServiceImpl implements MomoPaymentService {
 
     private final LichHenRepository lichHenRepository;
     private final ThanhToanLichHenRepository thanhToanLichHenRepository;
+    private final LichHenService lichHenService;
     private final RestTemplate restTemplate = new RestTemplate();
 
     // ===================== MoMo Config =====================
@@ -188,15 +190,23 @@ public class MomoPaymentServiceImpl implements MomoPaymentService {
         if (resultCode == 0) {
             // Thanh toán thành công
             thanhToan.setTrangThai("DA_THANH_TOAN");
+            thanhToanLichHenRepository.save(thanhToan);
+            
+            // Cập nhật trạng thái lịch hẹn và cấp số thứ tự khám
+            try {
+                lichHenService.confirmPayment(thanhToan.getLichHen().getId());
+            } catch (Exception e) {
+                log.error("Lỗi khi cấp số thứ tự tự động sau thanh toán MoMo: {}", e.getMessage());
+            }
+            
             log.info("Thanh toán thành công - lichHenId: {}", thanhToan.getLichHen().getId());
         } else {
             // Thanh toán thất bại hoặc bị hủy
             thanhToan.setTrangThai("THAT_BAI");
+            thanhToanLichHenRepository.save(thanhToan);
             log.info("Thanh toán thất bại/hủy - resultCode: {}, lichHenId: {}", 
                     resultCode, thanhToan.getLichHen().getId());
         }
-
-        thanhToanLichHenRepository.save(thanhToan);
     }
 
     // ===================== Kiểm tra trạng thái giao dịch =====================

@@ -51,10 +51,35 @@ public class LichHenController {
         }
     }
 
+    @PutMapping("/{id}/checkin")
+    public ResponseEntity<?> checkInAppointment(@PathVariable Integer id) {
+        try {
+            LichHenResponse response = service.checkInAppointment(id);
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/today")
+    public ResponseEntity<List<LichHenResponse>> getTodayAppointments() {
+        return ResponseEntity.ok(service.getTodayAppointments());
+    }
+
     @PutMapping("/{id}")
     public ResponseEntity<?> updateAppointment(@PathVariable Integer id, @RequestBody LichHenRequest request) {
         try {
             LichHenResponse response = service.updateAppointment(id, request);
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PutMapping("/{id}/status")
+    public ResponseEntity<?> updateLichHenStatus(@PathVariable Integer id, @RequestParam String status) {
+        try {
+            LichHenResponse response = service.updateLichHenStatus(id, status);
             return ResponseEntity.ok(response);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
