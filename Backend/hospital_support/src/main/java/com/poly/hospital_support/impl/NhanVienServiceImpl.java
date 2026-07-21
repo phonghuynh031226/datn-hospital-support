@@ -4,155 +4,585 @@ import com.poly.hospital_support.dto.NhanVienRequest;
 import com.poly.hospital_support.dto.NhanVienResponse;
 import com.poly.hospital_support.entity.NhanVien;
 import com.poly.hospital_support.entity.TaiKhoan;
+import com.poly.hospital_support.repository.BacSiKhoaRepository;
 import com.poly.hospital_support.repository.NhanVienRepository;
 import com.poly.hospital_support.repository.TaiKhoanRepository;
 import com.poly.hospital_support.service.NhanVienService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+import org.mindrot.jbcrypt.BCrypt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 @Service
+@RequiredArgsConstructor
 public class NhanVienServiceImpl implements NhanVienService {
 
-    @Autowired
-    private NhanVienRepository nhanVienRepository;
+    private final NhanVienRepository nhanVienRepository;
+    private final TaiKhoanRepository taiKhoanRepository;
+    private final BacSiKhoaRepository bacSiKhoaRepository;
 
-    @Autowired
-    private TaiKhoanRepository taiKhoanRepository;
+    private static final Set<String> VAI_TRO_NHAN_VIEN = Set.of(
+            "BAC_SI",
+            "DIEU_DUONG",
+            "DUOC_SI",
+            "THU_KHO"
+    );
+
+    // =========================================================
+    // LẤY DANH SÁCH NHÂN VIÊN
+    // =========================================================
 
     @Override
+    @Transactional(readOnly = true)
     public List<NhanVienResponse> getAllNhanVien() {
         return nhanVienRepository.findAll()
                 .stream()
+                .filter(nhanVien ->
+                        nhanVien.getTaiKhoan() != null
+                                && nhanVien.getTaiKhoan().getVaiTro() != null
+                                && VAI_TRO_NHAN_VIEN.contains(
+                                nhanVien.getTaiKhoan().getVaiTro()
+                        )
+                )
                 .map(this::convertToResponse)
                 .toList();
     }
 
-    @Override
-    public List<NhanVien> getAllDoctors(Integer departmentId, String search) {
-        return nhanVienRepository.findAllDoctorsFiltered(departmentId, search);
-    }
+    // =========================================================
+    // LẤY DANH SÁCH BÁC SĨ
+    // =========================================================
 
     @Override
+    @Transactional(readOnly = true)
+    public List<NhanVien> getAllDoctors(
+            Integer departmentId,
+            String search
+    ) {
+        final String keyword =
+                search == null || search.isBlank()
+                        ? null
+                        : search.trim().toLowerCase();
+
+        return nhanVienRepository.findAll()
+                .stream()
+                .filter(nhanVien ->
+                        nhanVien.getTaiKhoan() != null
+                                && "BAC_SI".equalsIgnoreCase(
+                                nhanVien.getTaiKhoan().getVaiTro()
+                        )
+                )
+                .filter(nhanVien ->
+                        keyword == null
+                                || (
+                                nhanVien.getHoTen() != null
+                                        && nhanVien.getHoTen()
+                                        .toLowerCase()
+                                        .contains(keyword)
+                        )
+                )
+                .toList();
+    }
+
+    // =========================================================
+    // LẤY BÁC SĨ THEO ID
+    // =========================================================
+
+    @Override
+    @Transactional(readOnly = true)
     public NhanVien getDoctorById(Integer id) {
-        return nhanVienRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy bác sĩ có ID: " + id));
+        NhanVien nhanVien = nhanVienRepository.findById(id)
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Không tìm thấy bác sĩ có ID: " + id
+                        )
+                );
+
+        if (
+                nhanVien.getTaiKhoan() == null
+                        || !"BAC_SI".equalsIgnoreCase(
+                        nhanVien.getTaiKhoan().getVaiTro()
+                )
+        ) {
+            throw new RuntimeException(
+                    "Nhân viên được chọn không phải bác sĩ"
+            );
+        }
+
+        return nhanVien;
     }
 
-    @Override
-    public NhanVienResponse getNhanVienById(Integer id) {
-        NhanVien nhanVien = nhanVienRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy nhân viên có ID: " + id));
+    // =========================================================
+    // LẤY NHÂN VIÊN THEO ID
+    // =========================================================
 
+    @Override
+    @Transactional(readOnly = true)
+    public NhanVienResponse getNhanVienById(Integer id) {
+        NhanVien nhanVien = findNhanVienById(id);
         return convertToResponse(nhanVien);
     }
 
+    // =========================================================
+    // THÊM NHÂN VIÊN
+    // =========================================================
+
     @Override
     @Transactional
-    public NhanVienResponse createNhanVien(NhanVienRequest request) {
-        TaiKhoan taiKhoan = new TaiKhoan();
+    public NhanVienResponse createNhanVien(
+            NhanVienRequest request
+    ) {
+        validateRequest(request, true, null);
 
-        taiKhoan.setSoDienThoai(request.getSoDienThoai());
-        taiKhoan.setEmail(request.getEmail());
-        taiKhoan.setMatKhau(
-                request.getMatKhau() != null && !request.getMatKhau().isBlank()
-                        ? request.getMatKhau()
-                        : "123456"
-        );
-        taiKhoan.setVaiTro(
-                request.getVaiTro() != null && !request.getVaiTro().isBlank()
-                        ? request.getVaiTro()
-                        : "BAC_SI"
-        );
-        taiKhoan.setTrangThai(
-                request.getTrangThai() != null
-                        ? request.getTrangThai().byteValue()
-                        : (byte) 1
-        );
+        String email =
+                normalizeEmail(request.getEmail());
 
-        TaiKhoan savedTaiKhoan = taiKhoanRepository.save(taiKhoan);
+        String soDienThoai =
+                normalizePhone(request.getSoDienThoai());
 
-        NhanVien nhanVien = new NhanVien();
-        nhanVien.setTaiKhoan(savedTaiKhoan);
-        nhanVien.setHoTen(request.getHoTen());
-        nhanVien.setGioiTinh(request.getGioiTinh());
-        nhanVien.setDiaChi(request.getDiaChi());
-        nhanVien.setNgaySinh(request.getNgaySinh());
-        nhanVien.setNgayLam(request.getNgayLam());
+        String vaiTro =
+                normalizeRole(request.getVaiTro());
 
-        return convertToResponse(nhanVienRepository.save(nhanVien));
+        TaiKhoan taiKhoan = TaiKhoan.builder()
+                .soDienThoai(soDienThoai)
+                .email(email)
+                .matKhau(
+                        BCrypt.hashpw(
+                                request.getMatKhau(),
+                                BCrypt.gensalt()
+                        )
+                )
+                .vaiTro(vaiTro)
+                .trangThai(
+                        request.getTrangThai() == null
+                                ? (byte) 1
+                                : request.getTrangThai().byteValue()
+                )
+                .build();
+
+        TaiKhoan savedTaiKhoan =
+                taiKhoanRepository.save(taiKhoan);
+
+        NhanVien nhanVien = NhanVien.builder()
+                .taiKhoan(savedTaiKhoan)
+                .hoTen(request.getHoTen().trim())
+                .gioiTinh(
+                        normalizeText(
+                                request.getGioiTinh()
+                        )
+                )
+                .diaChi(
+                        normalizeText(
+                                request.getDiaChi()
+                        )
+                )
+                .ngaySinh(request.getNgaySinh())
+                .ngayLam(request.getNgayLam())
+                .build();
+
+        NhanVien savedNhanVien =
+                nhanVienRepository.save(nhanVien);
+
+        return convertToResponse(savedNhanVien);
     }
 
+    // =========================================================
+    // CẬP NHẬT NHÂN VIÊN
+    // =========================================================
+
     @Override
     @Transactional
-    public NhanVienResponse updateNhanVien(Integer id, NhanVienRequest request) {
-        NhanVien nhanVien = nhanVienRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy nhân viên có ID: " + id));
+    public NhanVienResponse updateNhanVien(
+            Integer id,
+            NhanVienRequest request
+    ) {
+        NhanVien nhanVien =
+                findNhanVienById(id);
 
-        TaiKhoan taiKhoan = nhanVien.getTaiKhoan();
+        TaiKhoan taiKhoan =
+                nhanVien.getTaiKhoan();
 
-        if (taiKhoan != null) {
-            taiKhoan.setSoDienThoai(request.getSoDienThoai());
-            taiKhoan.setEmail(request.getEmail());
-
-            if (request.getMatKhau() != null && !request.getMatKhau().isBlank()) {
-                taiKhoan.setMatKhau(request.getMatKhau());
-            }
-
-            if (request.getVaiTro() != null && !request.getVaiTro().isBlank()) {
-                taiKhoan.setVaiTro(request.getVaiTro());
-            }
-
-            if (request.getTrangThai() != null) {
-                taiKhoan.setTrangThai(request.getTrangThai().byteValue());
-            }
-
-            taiKhoanRepository.save(taiKhoan);
+        if (taiKhoan == null) {
+            throw new RuntimeException(
+                    "Nhân viên chưa có tài khoản"
+            );
         }
 
-        nhanVien.setHoTen(request.getHoTen());
-        nhanVien.setGioiTinh(request.getGioiTinh());
-        nhanVien.setDiaChi(request.getDiaChi());
-        nhanVien.setNgaySinh(request.getNgaySinh());
-        nhanVien.setNgayLam(request.getNgayLam());
+        validateRequest(
+                request,
+                false,
+                taiKhoan.getId()
+        );
 
-        return convertToResponse(nhanVienRepository.save(nhanVien));
+        String email =
+                normalizeEmail(request.getEmail());
+
+        String soDienThoai =
+                normalizePhone(request.getSoDienThoai());
+
+        String vaiTro =
+                normalizeRole(request.getVaiTro());
+
+        taiKhoan.setEmail(email);
+        taiKhoan.setSoDienThoai(soDienThoai);
+        taiKhoan.setVaiTro(vaiTro);
+
+        if (request.getTrangThai() != null) {
+            taiKhoan.setTrangThai(
+                    request.getTrangThai().byteValue()
+            );
+        }
+
+        if (
+                request.getMatKhau() != null
+                        && !request.getMatKhau().isBlank()
+        ) {
+            if (request.getMatKhau().length() < 6) {
+                throw new RuntimeException(
+                        "Mật khẩu phải có ít nhất 6 ký tự"
+                );
+            }
+
+            taiKhoan.setMatKhau(
+                    BCrypt.hashpw(
+                            request.getMatKhau(),
+                            BCrypt.gensalt()
+                    )
+            );
+        }
+
+        taiKhoanRepository.save(taiKhoan);
+
+        nhanVien.setHoTen(
+                request.getHoTen().trim()
+        );
+
+        nhanVien.setGioiTinh(
+                normalizeText(
+                        request.getGioiTinh()
+                )
+        );
+
+        nhanVien.setDiaChi(
+                normalizeText(
+                        request.getDiaChi()
+                )
+        );
+
+        nhanVien.setNgaySinh(
+                request.getNgaySinh()
+        );
+
+        nhanVien.setNgayLam(
+                request.getNgayLam()
+        );
+
+        NhanVien savedNhanVien =
+                nhanVienRepository.save(nhanVien);
+
+        return convertToResponse(savedNhanVien);
     }
+
+    // =========================================================
+    // XÓA NHÂN VIÊN
+    // =========================================================
 
     @Override
     @Transactional
     public void deleteNhanVien(Integer id) {
-        NhanVien nhanVien = nhanVienRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy nhân viên có ID: " + id));
+        NhanVien nhanVien =
+                findNhanVienById(id);
 
-        TaiKhoan taiKhoan = nhanVien.getTaiKhoan();
+        TaiKhoan taiKhoan =
+                nhanVien.getTaiKhoan();
+
+        /*
+         * Xóa liên kết bác sĩ - khoa trước.
+         * Câu lệnh xóa này không cần tải entity Khoa.
+         */
+        bacSiKhoaRepository.deleteByNhanVien_Id(
+                nhanVien.getId()
+        );
+
+        bacSiKhoaRepository.flush();
 
         nhanVienRepository.delete(nhanVien);
+        nhanVienRepository.flush();
 
         if (taiKhoan != null) {
             taiKhoanRepository.delete(taiKhoan);
         }
     }
 
-    private NhanVienResponse convertToResponse(NhanVien nhanVien) {
-        TaiKhoan taiKhoan = nhanVien.getTaiKhoan();
+    // =========================================================
+    // TÌM NHÂN VIÊN
+    // =========================================================
 
+    private NhanVien findNhanVienById(Integer id) {
+        if (id == null) {
+            throw new RuntimeException(
+                    "ID nhân viên không hợp lệ"
+            );
+        }
+
+        return nhanVienRepository.findById(id)
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Không tìm thấy nhân viên có ID: "
+                                        + id
+                        )
+                );
+    }
+
+    // =========================================================
+    // KIỂM TRA DỮ LIỆU
+    // =========================================================
+
+    private void validateRequest(
+            NhanVienRequest request,
+            boolean isCreate,
+            Integer currentAccountId
+    ) {
+        if (request == null) {
+            throw new RuntimeException(
+                    "Dữ liệu nhân viên không được để trống"
+            );
+        }
+
+        if (
+                request.getHoTen() == null
+                        || request.getHoTen().isBlank()
+        ) {
+            throw new RuntimeException(
+                    "Họ tên không được để trống"
+            );
+        }
+
+        if (
+                request.getSoDienThoai() == null
+                        || request.getSoDienThoai().isBlank()
+        ) {
+            throw new RuntimeException(
+                    "Số điện thoại không được để trống"
+            );
+        }
+
+        String phone =
+                normalizePhone(
+                        request.getSoDienThoai()
+                );
+
+        if (
+                phone == null
+                        || !phone.matches(
+                        "^(0|\\+84)[0-9]{9,10}$"
+                )
+        ) {
+            throw new RuntimeException(
+                    "Số điện thoại không đúng định dạng"
+            );
+        }
+
+        if (
+                request.getEmail() == null
+                        || request.getEmail().isBlank()
+        ) {
+            throw new RuntimeException(
+                    "Email không được để trống"
+            );
+        }
+
+        String email =
+                normalizeEmail(request.getEmail());
+
+        if (
+                email == null
+                        || !email.matches(
+                        "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$"
+                )
+        ) {
+            throw new RuntimeException(
+                    "Email không đúng định dạng"
+            );
+        }
+
+        if (
+                isCreate
+                        && (
+                        request.getMatKhau() == null
+                                || request.getMatKhau().isBlank()
+                )
+        ) {
+            throw new RuntimeException(
+                    "Mật khẩu không được để trống"
+            );
+        }
+
+        if (
+                request.getMatKhau() != null
+                        && !request.getMatKhau().isBlank()
+                        && request.getMatKhau().length() < 6
+        ) {
+            throw new RuntimeException(
+                    "Mật khẩu phải có ít nhất 6 ký tự"
+            );
+        }
+
+        String role =
+                normalizeRole(request.getVaiTro());
+
+        if (!VAI_TRO_NHAN_VIEN.contains(role)) {
+            throw new RuntimeException(
+                    "Vai trò nhân viên không hợp lệ"
+            );
+        }
+
+        if (
+                request.getTrangThai() != null
+                        && request.getTrangThai() != 0
+                        && request.getTrangThai() != 1
+        ) {
+            throw new RuntimeException(
+                    "Trạng thái chỉ được nhận giá trị 0 hoặc 1"
+            );
+        }
+
+        Optional<TaiKhoan> accountByPhone =
+                taiKhoanRepository.findBySoDienThoai(
+                        phone
+                );
+
+        if (
+                accountByPhone.isPresent()
+                        && !accountByPhone
+                        .get()
+                        .getId()
+                        .equals(currentAccountId)
+        ) {
+            throw new RuntimeException(
+                    "Số điện thoại đã được sử dụng"
+            );
+        }
+
+        Optional<TaiKhoan> accountByEmail =
+                taiKhoanRepository.findByEmail(
+                        email
+                );
+
+        if (
+                accountByEmail.isPresent()
+                        && !accountByEmail
+                        .get()
+                        .getId()
+                        .equals(currentAccountId)
+        ) {
+            throw new RuntimeException(
+                    "Email đã được sử dụng"
+            );
+        }
+    }
+
+    // =========================================================
+    // CHUẨN HÓA DỮ LIỆU
+    // =========================================================
+
+    private String normalizeEmail(String email) {
+        if (email == null) {
+            return null;
+        }
+
+        return email
+                .trim()
+                .toLowerCase();
+    }
+
+    private String normalizePhone(String phone) {
+        if (phone == null) {
+            return null;
+        }
+
+        return phone
+                .trim()
+                .replaceAll("\\s+", "");
+    }
+
+    private String normalizeRole(String role) {
+        if (role == null || role.isBlank()) {
+            return "BAC_SI";
+        }
+
+        return role
+                .trim()
+                .toUpperCase();
+    }
+
+    private String normalizeText(String value) {
+        if (value == null) {
+            return null;
+        }
+
+        String result = value.trim();
+
+        return result.isEmpty()
+                ? null
+                : result;
+    }
+
+    // =========================================================
+    // CHUYỂN ENTITY SANG RESPONSE
+    // =========================================================
+
+    private NhanVienResponse convertToResponse(
+            NhanVien nhanVien
+    ) {
+        TaiKhoan taiKhoan =
+                nhanVien.getTaiKhoan();
+
+        /*
+         * Tạm thời không truy vấn BacSiKhoa và Khoa.
+         * Khi database được sửa xong, sẽ bổ sung lại maKhoa
+         * và tenKhoa.
+         */
         return NhanVienResponse.builder()
                 .id(nhanVien.getId())
-                .maTaiKhoan(taiKhoan != null ? taiKhoan.getId() : null)
+                .maTaiKhoan(
+                        taiKhoan != null
+                                ? taiKhoan.getId()
+                                : null
+                )
                 .hoTen(nhanVien.getHoTen())
                 .gioiTinh(nhanVien.getGioiTinh())
                 .diaChi(nhanVien.getDiaChi())
                 .ngaySinh(nhanVien.getNgaySinh())
                 .ngayLam(nhanVien.getNgayLam())
-                .soDienThoai(taiKhoan != null ? taiKhoan.getSoDienThoai() : null)
-                .email(taiKhoan != null ? taiKhoan.getEmail() : null)
-                .vaiTro(taiKhoan != null ? taiKhoan.getVaiTro() : null)
-                .trangThai(taiKhoan != null && taiKhoan.getTrangThai() != null
-                        ? taiKhoan.getTrangThai().intValue()
-                        : null)
+                .soDienThoai(
+                        taiKhoan != null
+                                ? taiKhoan.getSoDienThoai()
+                                : null
+                )
+                .email(
+                        taiKhoan != null
+                                ? taiKhoan.getEmail()
+                                : null
+                )
+                .vaiTro(
+                        taiKhoan != null
+                                ? taiKhoan.getVaiTro()
+                                : null
+                )
+                .trangThai(
+                        taiKhoan != null
+                                && taiKhoan.getTrangThai() != null
+                                ? taiKhoan
+                                .getTrangThai()
+                                .intValue()
+                                : 0
+                )
+                .maKhoa(null)
+                .tenKhoa(null)
                 .build();
     }
 }

@@ -13,7 +13,7 @@ public interface TaiKhoanRepository extends JpaRepository<TaiKhoan, Integer> {
     Optional<TaiKhoan> findBySoDienThoai(String soDienThoai);
     Optional<TaiKhoan> findByEmail(String email);
     Optional<TaiKhoan> findBySoDienThoaiOrEmail(String soDienThoai, String email);
-
+    Optional<TaiKhoan> findById(Integer id);
     @Query(value = "SELECT ma_tai_khoan FROM nhan_vien WHERE id = :nhanVienId", nativeQuery = true)
     Integer findIdByNhanVienId(@Param("nhanVienId") Integer nhanVienId);
 

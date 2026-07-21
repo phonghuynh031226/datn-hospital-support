@@ -13,10 +13,10 @@ import java.util.List;
 public interface TinTucRepository extends JpaRepository<TinTuc, Integer> {
 
     // Danh sách các bài đã ghim
-    List<TinTuc> findByDaGhimTrue();
+    List<TinTuc> findByghimTrue();
 
     // Đếm số bài đã ghim
-    long countByDaGhimTrue();
+    long countByghimTrue();
 
     // Lấy tất cả tin tức mới nhất
     List<TinTuc> findAllByOrderByNgayTaoDesc();

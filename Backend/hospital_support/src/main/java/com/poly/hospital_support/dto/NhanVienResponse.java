@@ -30,4 +30,8 @@ public class NhanVienResponse {
     private String vaiTro;
 
     private Integer trangThai;
+
+    private Integer maKhoa;
+
+    private String tenKhoa;
 }

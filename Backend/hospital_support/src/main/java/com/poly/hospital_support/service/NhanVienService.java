@@ -8,7 +8,10 @@ import java.util.List;
 
 public interface NhanVienService {
 
-    List<NhanVien> getAllDoctors(Integer departmentId, String search);
+    List<NhanVien> getAllDoctors(
+            Integer departmentId,
+            String search
+    );
 
     NhanVien getDoctorById(Integer id);
 
@@ -16,9 +19,14 @@ public interface NhanVienService {
 
     NhanVienResponse getNhanVienById(Integer id);
 
-    NhanVienResponse createNhanVien(NhanVienRequest request);
+    NhanVienResponse createNhanVien(
+            NhanVienRequest request
+    );
 
-    NhanVienResponse updateNhanVien(Integer id, NhanVienRequest request);
+    NhanVienResponse updateNhanVien(
+            Integer id,
+            NhanVienRequest request
+    );
 
     void deleteNhanVien(Integer id);
 }

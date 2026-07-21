@@ -1,10 +1,34 @@
 package com.poly.hospital_support.service;
 
-import com.poly.hospital_support.entity.Khoa;
+import com.poly.hospital_support.dto.KhoaRequest;
+import com.poly.hospital_support.dto.KhoaResponse;
+
 import java.util.List;
 
 public interface KhoaService {
-    List<Khoa> getDepartments(String search);
-    Khoa getDepartmentById(Integer id);
-    Khoa getDepartmentBySlug(String slug);
+
+    List<KhoaResponse> getDepartments(
+            String search
+    );
+
+    KhoaResponse getDepartmentById(
+            Integer id
+    );
+
+    KhoaResponse getDepartmentBySlug(
+            String slug
+    );
+
+    KhoaResponse createDepartment(
+            KhoaRequest request
+    );
+
+    KhoaResponse updateDepartment(
+            Integer id,
+            KhoaRequest request
+    );
+
+    void deleteDepartment(
+            Integer id
+    );
 }
