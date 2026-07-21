@@ -1,8 +1,10 @@
 package com.poly.hospital_support.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import java.math.BigDecimal;
+import java.util.List;
 
 @Entity
 @Table(name = "thuoc")
@@ -12,6 +14,9 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @Builder
 public class Thuoc {
+    @JsonIgnore
+    @OneToMany(mappedBy = "thuoc")
+    private List<NhapKhoThuoc> dsLoThuoc;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

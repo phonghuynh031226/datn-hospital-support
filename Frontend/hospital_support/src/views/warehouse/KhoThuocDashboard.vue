@@ -1,14 +1,19 @@
-<script setup>
+ines<script setup>
 import { ref, onMounted } from 'vue'
-
+import axios from 'axios'
 // Import components
 import KhoThuocCatalog from './KhoThuocCatalog.vue'
 import KhoThuocImport from './KhoThuocImport.vue'
-import KhoThuocClassification from './KhoThuocClassification.vue'
+ import KhoThuocExportHistory from './KhoThuocExportHistory.vue'
 import KhoThuocExpiry from './KhoThuocExpiry.vue'
+import KhoThuocHistory from './KhoThuocHistory.vue'
+import KhoThuocProfile from './KhoThuocProfile.vue'
 
 const activeMenu = ref('catalog') // catalog, import, classification, expiry
 const stock = ref([])
+const profile = ref({})
+const API_THUOC = "http://localhost:8080/api/thuoc"
+const API_NHAP = "http://localhost:8080/api/nhap-kho"
 
 const suppliers = ref([
   { id: 1, name: 'Dược phẩm TW1 (Pharmedic)', contact: 'Bà Nguyễn Thị Hoa', phone: '028 3829 1234', address: 'Quận 1, TP.HCM' },
@@ -35,93 +40,162 @@ onMounted(() => {
   loadStock()
 })
 
-function loadStock() {
-  const mockStock = [
-   ]
-  const data = localStorage.getItem('warehouseStock')
-  if (data) {
-    const parsed = JSON.parse(data)
-    stock.value = parsed.map(item => {
-      const match = mockStock.find(m => m.name.toLowerCase() === item.name.toLowerCase())
-      return {
-        heldQty: 0,
-        price: 5000,
-        category: 'Khác',
-        ...match,
-        ...item
-      }
-    })
-    if (!stock.value.some(s => s.name.toLowerCase().includes('siro ho'))) {
-      const siro = mockStock.find(m => m.name.includes('Siro ho'))
-      if (siro) {
-        stock.value.push(siro)
-        localStorage.setItem('warehouseStock', JSON.stringify(stock.value))
-      }
-    }
-  } else {
-    stock.value = mockStock
-    localStorage.setItem('warehouseStock', JSON.stringify(mockStock))
-  }
-  calculateStats()
+async function loadStock() {
+  try {
+
+   const [thuocRes, nhapRes] = await Promise.all([
+    axios.get(API_THUOC),
+    axios.get(API_NHAP)
+])
+
+console.log("NHAP RES =", nhapRes)
+console.log("NHAP DATA =", nhapRes.data)
+console.log("IS ARRAY =", Array.isArray(nhapRes.data))
+
+const thuocList = thuocRes.data
+const loList = nhapRes.data
+
+if (loList.length > 0) {
+    profile.value = loList[0].nhanVien
 }
 
-function calculateStats() {
+console.log("PROFILE =", profile.value)
+
+stock.value = loList.map(lo => ({
+    id: lo.id,
+    tenThuoc: lo.thuoc.tenThuoc,
+    soLo: lo.soLo,
+    soLuongNhap: lo.soLuongNhap,
+    soLuongConLai: lo.soLuongConLai,
+    donViTinh: lo.thuoc.donViTinh,
+    donGiaNhap: lo.donGiaNhap,
+    hanSuDung: lo.hanSuDung,
+    ngayNhap: lo.ngayNhap,
+    trangThai:
+        lo.soLuongConLai <= 0
+            ? "HET_HANG"
+            : lo.soLuongConLai < 20
+            ? "SAP_HET"
+            : "HOAT_DONG"
+}))
+
+console.log("stock =", stock.value)
+console.log(stock.value)
+    calculateStats()
+
+
+  } catch(e){
+
+    console.error(
+      "Không tải được dữ liệu kho thuốc",
+      e
+    )
+
+  }
+}
+
+function calculateStats(){
+
   const list = stock.value
+
+
   stats.value.totalItems = list.length
-  stats.value.totalQty = list.reduce((sum, item) => sum + item.qty, 0)
-  
+
+
+  stats.value.totalQty =
+  list.reduce(
+    (sum, item) =>
+      sum + (item.soLuongConLai || 0),
+    0
+  )
+
   const today = new Date()
+
   const limit = new Date()
-  limit.setMonth(today.getMonth() + 6) // within 6 months
+  limit.setMonth(today.getMonth()+6)
 
-  stats.value.nearExpiry = list.filter(item => {
-    const exp = new Date(item.expiryDate)
-    return exp > today && exp <= limit
-  }).length
 
-  stats.value.expiredCount = list.filter(item => {
-    const exp = new Date(item.expiryDate)
-    return exp <= today
-  }).length
+  stats.value.nearExpiry =
+    list.filter(item=>{
+
+      const exp = new Date(item.hanSuDung)
+
+      return exp > today && exp <= limit
+
+    }).length
+
+
+
+  stats.value.expiredCount =
+    list.filter(item=>{
+
+      const exp = new Date(item.hanSuDung)
+
+      return exp <= today
+
+    }).length
+
 }
 
 function handleQuickRestock() {
   alert("Đã bỏ chức năng nhập nhanh.")
 }
 
-function handleImportSubmit(f) {
-  const list = [...stock.value]
+async function handleImportSubmit(f) {
+    try {
 
-  list.push({
-    name: f.name.trim(),
-    soLo: f.soLo,
-    qty: f.qty,
-    heldQty: 0,
-    unit: f.unit,
-    expiryDate: f.expiryDate,
-    minStock: f.minStock,
-    supplier: f.supplier,
-    price: f.price,
-    category: f.category
-  })
+        const data = {
+            thuoc: {
+                tenThuoc: f.tenThuoc,
+                donViTinh: f.donViTinh,
+                donGia: f.donGiaNhap,
+                soLuongToiThieu: 10
+            },
 
-  localStorage.setItem('warehouseStock', JSON.stringify(list))
-  stock.value = list
-  calculateStats()
-  alert('🎉 Đã xác nhận nhập kho lô thuốc thành công!')
+            nhanVien: {
+                id: 26
+            },
+
+            soLo: f.soLo,
+            soLuongNhap: f.soLuongNhap,
+            donGiaNhap: f.donGiaNhap,
+            hanSuDung: f.hanSuDung,
+            trangThai: f.trangThai
+        }
+
+        console.log(data)
+
+        await axios.post(API_NHAP, data)
+
+        await loadStock()
+
+        alert("🎉 Nhập kho thành công")
+
+    } catch (e) {
+
+        console.log(e)
+
+        alert(e.response?.data?.message || e.message)
+
+    }
 }
 
-function handleUpdateClassification(payload) {
-  const list = [...stock.value]
-  const idx = list.findIndex(s => s.name === payload.medName)
-  if (idx !== -1) {
-    list[idx].category = payload.category
-    stock.value = list
-    localStorage.setItem('warehouseStock', JSON.stringify(list))
-    alert(`🏷️ Đã phân loại thành công thuốc "${payload.medName}" vào nhóm "${payload.category}".`)
-    calculateStats()
-  }
-}
+// function handleUpdateClassification(payload) {
+//   const list = [...stock.value]
+//   const idx = list.findIndex(s => s.name === payload.medName)
+//   if (idx !== -1) {
+//     list[idx].category = payload.category
+//     stock.value = list
+//     localStorage.setItem('warehouseStock', JSON.stringify(list))
+//     alert(`🏷️ Đã phân loại thành công thuốc "${payload.medName}" vào nhóm "${payload.category}".`)
+//     calculateStats()
+//   }
+// }
+// function handleUpdateClassification(){
+
+//     alert("Chức năng phân loại chưa được xây dựng ở Backend.")
+
+// }
 </script>
 
 <template>
@@ -162,14 +236,14 @@ function handleUpdateClassification(payload) {
             Nhập lô thuốc
           </button>
 
-          <button 
+          <!-- <button 
             @click="activeMenu = 'classification'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
             :class="activeMenu === 'classification' ? 'bg-amber-50 text-amber-850 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-tags text-lg"></i>
             Phân loại thuốc
-          </button>
+          </button> -->
 
           <button 
             @click="activeMenu = 'expiry'"
@@ -179,6 +253,43 @@ function handleUpdateClassification(payload) {
             <i class="bi bi-calendar-x-fill text-lg text-rose-600"></i>
             Báo cáo thuốc hết hạn
           </button>
+          <button
+  @click="activeMenu = 'history'"
+  class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
+  :class="activeMenu === 'history'
+    ? 'bg-amber-50 text-amber-850 shadow-sm'
+    : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+>
+  <i class="bi bi-clock-history text-lg text-sky-600"></i>
+  Lịch sử nhập kho
+</button>
+
+
+
+<button
+  @click="activeMenu = 'export-history'"
+  class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
+  :class="activeMenu === 'export-history'
+    ? 'bg-amber-50 text-amber-850 shadow-sm'
+    : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+>
+  <i class="bi bi-box-arrow-up text-lg text-red-600"></i>
+  Lịch sử xuất kho
+</button>
+
+
+
+          <button
+  @click="activeMenu = 'profile'"
+  class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
+  :class="activeMenu === 'profile'
+    ? 'bg-amber-50 text-amber-850 shadow-sm'
+    : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+>
+  <i class="bi bi-person-circle text-lg text-blue-600"></i>
+  Hồ sơ cá nhân
+</button>
+
         </nav>
       </div>
 
@@ -235,16 +346,29 @@ function handleUpdateClassification(payload) {
         :suppliers="suppliers"
         @submit-import="handleImportSubmit"
       />
-      <KhoThuocClassification 
+      <!-- <KhoThuocClassification 
         v-else-if="activeMenu === 'classification'"
         :stock="stock"
         @update-classification="handleUpdateClassification"
-      />
-      <KhoThuocExpiry 
-        v-else-if="activeMenu === 'expiry'"
-        :stock="stock"
-      />
+      /> -->
+ <KhoThuocExpiry 
+  v-else-if="activeMenu === 'expiry'"
+  :stock="stock"
+  @refresh-stock="loadStock"
+/>
+<KhoThuocHistory
+    v-else-if="activeMenu === 'history'"
+    :stock="stock"
+/>
+<KhoThuocExportHistory
+  v-else-if="activeMenu === 'export-history'"
+/>
 
+<KhoThuocProfile
+    v-else-if="activeMenu === 'profile'"
+    :profile="profile"
+    :stock="stock"
+/>
     </main>
   </div>
 </template>

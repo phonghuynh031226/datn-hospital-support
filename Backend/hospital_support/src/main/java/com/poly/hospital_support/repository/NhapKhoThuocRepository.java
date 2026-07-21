@@ -21,5 +21,13 @@ public interface NhapKhoThuocRepository extends JpaRepository<NhapKhoThuoc, Inte
     // Tìm các lô đã hết hạn
     List<NhapKhoThuoc> findByHanSuDungBefore(LocalDate ngay);
 
+    List<NhapKhoThuoc> findByThuocIdAndSoLuongConLaiGreaterThanOrderByHanSuDungAsc(
+            Integer thuocId,
+            Integer soLuongConLai
+    );
+    List<NhapKhoThuoc> findByTrangThaiAndSoLuongConLaiGreaterThan(
+            String trangThai,
+            Integer soLuongConLai
+    );
     // Các lô còn tồn
 }

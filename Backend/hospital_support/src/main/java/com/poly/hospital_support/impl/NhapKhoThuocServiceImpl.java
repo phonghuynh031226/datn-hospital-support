@@ -31,10 +31,29 @@ public class NhapKhoThuocServiceImpl implements NhapKhoThuocService {
     @Override
     public NhapKhoThuoc save(NhapKhoThuoc nhapKhoThuoc) {
 
-        Thuoc thuoc = thuocRepository.findById(
-                        nhapKhoThuoc.getThuoc().getId())
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy thuốc"));
+        Thuoc thuoc;
 
+        if (nhapKhoThuoc.getThuoc().getId() != null) {
+
+            thuoc = thuocRepository.findById(
+                            nhapKhoThuoc.getThuoc().getId())
+                    .orElseThrow(() -> new RuntimeException("Không tìm thấy thuốc"));
+
+        } else {
+
+            thuoc = Thuoc.builder()
+                    .tenThuoc(nhapKhoThuoc.getThuoc().getTenThuoc())
+                    .donViTinh(nhapKhoThuoc.getThuoc().getDonViTinh())
+                    .donGia(nhapKhoThuoc.getThuoc().getDonGia())
+                    .soLuongTon(0)
+                    .soLuongKhaDung(0)
+                    .soLuongToiThieu(
+                            nhapKhoThuoc.getThuoc().getSoLuongToiThieu()
+                    )
+                    .build();
+
+            thuoc = thuocRepository.save(thuoc);
+        }
         // Cập nhật tổng tồn
         thuoc.setSoLuongTon(
                 thuoc.getSoLuongTon() + nhapKhoThuoc.getSoLuongNhap());
@@ -43,6 +62,7 @@ public class NhapKhoThuocServiceImpl implements NhapKhoThuocService {
         thuoc.setSoLuongKhaDung(
                 thuoc.getSoLuongKhaDung() + nhapKhoThuoc.getSoLuongNhap());
 
+        nhapKhoThuoc.setThuoc(thuoc);
         thuocRepository.save(thuoc);
 
         // Lô mới sẽ còn nguyên số lượng vừa nhập
@@ -58,26 +78,58 @@ public class NhapKhoThuocServiceImpl implements NhapKhoThuocService {
         return repository.save(nhapKhoThuoc);
     }
 
+    @Transactional
     @Override
-    public NhapKhoThuoc update(Integer id, NhapKhoThuoc nhapKhoThuoc) {
+    public NhapKhoThuoc update(Integer id, NhapKhoThuoc dto) {
 
         NhapKhoThuoc old = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy phiếu nhập"));
 
-        old.setThuoc(nhapKhoThuoc.getThuoc());
-        old.setNhanVien(nhapKhoThuoc.getNhanVien());
-        old.setSoLo(nhapKhoThuoc.getSoLo());
-        old.setSoLuongNhap(nhapKhoThuoc.getSoLuongNhap());
-        old.setSoLuongConLai(nhapKhoThuoc.getSoLuongConLai());
-        old.setDonGiaNhap(nhapKhoThuoc.getDonGiaNhap());
-        old.setHanSuDung(nhapKhoThuoc.getHanSuDung());
-        old.setTrangThai(nhapKhoThuoc.getTrangThai());
+        Thuoc thuoc = thuocRepository.findById(old.getThuoc().getId())
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy thuốc"));
+
+        int diff = dto.getSoLuongNhap() - old.getSoLuongNhap();
+
+        thuoc.setSoLuongTon(
+                thuoc.getSoLuongTon() + diff);
+
+        thuoc.setSoLuongKhaDung(
+                thuoc.getSoLuongKhaDung() + diff);
+
+        thuocRepository.save(thuoc);
+
+        old.setSoLo(dto.getSoLo());
+        old.setNhanVien(dto.getNhanVien());
+        old.setDonGiaNhap(dto.getDonGiaNhap());
+        old.setHanSuDung(dto.getHanSuDung());
+        old.setTrangThai(dto.getTrangThai());
+
+        old.setSoLuongNhap(dto.getSoLuongNhap());
+
+        old.setSoLuongConLai(
+                old.getSoLuongConLai() + diff
+        );
 
         return repository.save(old);
     }
 
+    @Transactional
     @Override
     public void delete(Integer id) {
-        repository.deleteById(id);
+
+        NhapKhoThuoc lo = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy lô thuốc"));
+
+        Thuoc thuoc = lo.getThuoc();
+
+        thuoc.setSoLuongTon(
+                thuoc.getSoLuongTon() - lo.getSoLuongConLai());
+
+        thuoc.setSoLuongKhaDung(
+                thuoc.getSoLuongKhaDung() - lo.getSoLuongConLai());
+
+        thuocRepository.save(thuoc);
+
+        repository.delete(lo);
     }
 }

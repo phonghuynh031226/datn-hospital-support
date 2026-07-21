@@ -19,7 +19,6 @@ public class NhapKhoThuocController {
     public List<NhapKhoThuoc> getAll() {
         return service.getAll();
     }
-
     @GetMapping("/{id}")
     public NhapKhoThuoc getById(@PathVariable Integer id) {
         return service.getById(id)
@@ -30,7 +29,6 @@ public class NhapKhoThuocController {
     public NhapKhoThuoc save(@RequestBody NhapKhoThuoc nhapKhoThuoc) {
         return service.save(nhapKhoThuoc);
     }
-
     @PutMapping("/{id}")
     public NhapKhoThuoc update(@PathVariable Integer id,
                                @RequestBody NhapKhoThuoc nhapKhoThuoc) {

@@ -10,45 +10,49 @@ const props = defineProps({
 
 const emit = defineEmits(['submit-import'])
 
-const importForm = ref({
+const defaultForm = {
   name: '',
   soLo: '',
-  qty: 50,
+  qty: 1,
   unit: 'Viên',
-  expiryDate: '2027-12-31',
-  minStock: 20,
-  supplier: 'Dược phẩm TW1 (Pharmedic)',
-  category: 'Giảm đau & Hạ sốt',
-  price: 5000
-})
+  price: 0,
+  ngayNhap: new Date().toISOString().split('T')[0],
+  expiryDate: ''
+}
+
+const importForm = ref({ ...defaultForm })
 
 function submitImport() {
   if (!importForm.value.name.trim()) {
     alert('Vui lòng nhập tên dược phẩm!')
     return
   }
+
   if (importForm.value.qty <= 0) {
     alert('Số lượng nhập lô phải lớn hơn 0!')
     return
   }
+
   if (!importForm.value.soLo.trim()) {
-  alert('Vui lòng nhập số lô!')
-  return
-}
-  emit('submit-import', { ...importForm.value })
-  
+    alert('Vui lòng nhập số lô!')
+    return
+  }
+
+emit('submit-import', {
+  id: Date.now(),
+  tenThuoc: importForm.value.name,
+  soLo: importForm.value.soLo,
+  soLuongNhap: importForm.value.qty,
+  soLuongConLai: importForm.value.qty,
+  donViTinh: importForm.value.unit,
+  donGiaNhap: importForm.value.price,
+  ngayNhap: importForm.value.ngayNhap,
+  hanSuDung: importForm.value.expiryDate,
+  trangThai: 'HOAT_DONG'
+})
+
   // Reset form
-  importForm.value = {
-  name: '',
-  soLo: '',
-  qty: 50,
-  unit: 'Viên',
-  expiryDate: '2027-12-31',
-  minStock: 20,
-  supplier: 'Dược phẩm TW1 (Pharmedic)',
-  category: 'Giảm đau & Hạ sốt',
-  price: 5000
-}
+  importForm.value = { ...defaultForm }
 }
 </script>
 
@@ -113,10 +117,10 @@ function submitImport() {
             <label for="med-price-import" class="block text-xs text-gray-450 font-bold uppercase mb-1">Giá bán / Đơn vị (đ)</label>
             <input id="med-price-import" type="number" min="500" step="500" v-model="importForm.price" required class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl text-center" />
           </div>
-          <div>
+          <!-- <div>
             <label for="med-min-import" class="block text-xs text-gray-450 font-bold uppercase mb-1">Tồn tối thiểu an toàn</label>
             <input id="med-min-import" type="number" min="1" v-model="importForm.minStock" required class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl text-center" />
-          </div>
+          </div> -->
         </div>
 
         <div>
@@ -125,7 +129,7 @@ function submitImport() {
         </div>
 
         <div class="grid grid-cols-2 gap-4">
-          <div>
+          <!-- <div>
             <label for="med-cat-import" class="block text-xs text-gray-450 font-bold uppercase mb-1">Nhóm phân loại</label>
             <select id="med-cat-import" v-model="importForm.category" class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl bg-white">
               <option value="Giảm đau & Hạ sốt">Giảm đau & Hạ sốt</option>
@@ -153,8 +157,8 @@ function submitImport() {
 <option value="Sát khuẩn">Sát khuẩn</option>
 <option value="Khác">Khác</option>
             </select>
-          </div>
-          <div>
+          </div> -->
+          <!-- <div>
             <label for="med-supplier-import" class="block text-xs text-gray-450 font-bold uppercase mb-1">Nhà cung cấp</label>
             <select 
   id="med-supplier-import"
@@ -163,7 +167,7 @@ function submitImport() {
 >
               <option v-for="sup in suppliers" :key="sup.id" :value="sup.name">{{ sup.name }}</option>
             </select>
-          </div>
+          </div> -->
         </div>
 
         <button type="submit" class="w-full py-3 bg-amber-700 hover:bg-amber-850 text-white font-bold rounded-xl shadow-md transition-all mt-4">

@@ -16,4 +16,6 @@ public interface XuatKhoThuocRepository extends JpaRepository<XuatKhoThuoc, Inte
 
     // Tìm theo lý do xuất
     List<XuatKhoThuoc> findByLyDo(String lyDo);
+
+    List<XuatKhoThuoc> findByLoThuocThuocId(Integer thuocId);
 }
