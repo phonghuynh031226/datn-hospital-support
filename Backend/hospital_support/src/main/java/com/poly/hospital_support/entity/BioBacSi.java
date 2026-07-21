@@ -17,9 +17,18 @@ public class BioBacSi {
     private Integer id;
 
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "ma_tai_khoan", referencedColumnName = "id")
+    @JoinColumn(
+            name = "ma_tai_khoan",
+            referencedColumnName = "id",
+            nullable = false,
+            unique = true
+    )
     private TaiKhoan taiKhoan;
 
-    @Column(name = "noidung", columnDefinition = "LONGTEXT")
+    @Column(
+            name = "noidung",
+            nullable = false,
+            columnDefinition = "LONGTEXT"
+    )
     private String noiDung;
 }

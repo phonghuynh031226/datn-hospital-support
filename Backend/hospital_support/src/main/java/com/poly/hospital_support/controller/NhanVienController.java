@@ -46,7 +46,7 @@ public class NhanVienController {
             map.put("taiKhoan", nv.getTaiKhoan());
 
             // Load department and position details from bac_si_khoa
-            List<BacSiKhoa> bskList = bacSiKhoaRepository.findByNhanVienId(nv.getId());
+            List<BacSiKhoa> bskList = bacSiKhoaRepository.findByNhanVien_Id(nv.getId());
             String primaryDept = "";
             String position = "Bác sĩ điều trị";
             List<Map<String, Object>> depts = new ArrayList<>();
@@ -102,7 +102,7 @@ public class NhanVienController {
             map.put("anhNhanVien", nv.getAnhNhanVien());
             map.put("taiKhoan", nv.getTaiKhoan());
             
-            List<BacSiKhoa> bskList = bacSiKhoaRepository.findByNhanVienId(nv.getId());
+            List<BacSiKhoa> bskList = bacSiKhoaRepository.findByNhanVien_Id(nv.getId());
             String primaryDept = "";
             String position = "Bác sĩ điều trị";
             List<Map<String, Object>> depts = new ArrayList<>();
@@ -133,6 +133,75 @@ public class NhanVienController {
             ));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+
+    @GetMapping("/giam-doc/nhan-vien")
+    public ResponseEntity<?> getAllNhanVien() {
+        try {
+            return ResponseEntity.ok(nhanVienService.getAllNhanVien());
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(
+                    Map.of("message", e.getMessage())
+            );
+        }
+    }
+
+    @GetMapping("/giam-doc/nhan-vien/{id}")
+    public ResponseEntity<?> getNhanVienById(@PathVariable Integer id) {
+        try {
+            return ResponseEntity.ok(nhanVienService.getNhanVienById(id));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(
+                    Map.of("message", e.getMessage())
+            );
+        }
+    }
+
+    @PostMapping("/giam-doc/nhan-vien")
+    public ResponseEntity<?> createNhanVien(
+            @RequestBody com.poly.hospital_support.dto.NhanVienRequest request
+    ) {
+        try {
+            return ResponseEntity.ok(
+                    nhanVienService.createNhanVien(request)
+            );
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(
+                    Map.of("message", e.getMessage())
+            );
+        }
+    }
+
+    @PutMapping("/giam-doc/nhan-vien/{id}")
+    public ResponseEntity<?> updateNhanVien(
+            @PathVariable Integer id,
+            @RequestBody com.poly.hospital_support.dto.NhanVienRequest request
+    ) {
+        try {
+            return ResponseEntity.ok(
+                    nhanVienService.updateNhanVien(id, request)
+            );
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(
+                    Map.of("message", e.getMessage())
+            );
+        }
+    }
+
+    @DeleteMapping("/giam-doc/nhan-vien/{id}")
+    public ResponseEntity<?> deleteNhanVien(@PathVariable Integer id) {
+        try {
+            nhanVienService.deleteNhanVien(id);
+
+            return ResponseEntity.ok(
+                    Map.of("message", "Xóa nhân viên thành công")
+            );
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(
+                    Map.of("message", e.getMessage())
+            );
         }
     }
 }

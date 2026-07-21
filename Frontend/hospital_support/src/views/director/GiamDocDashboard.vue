@@ -1,27 +1,81 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import {
+  ref,
+  computed,
+  onMounted,
+  watch
+} from 'vue'
+
+import {
+  useRoute,
+  useRouter
+} from 'vue-router'
+
 import axios from 'axios'
+
+import GiamDocAnalytics
+  from './GiamDocAnalytics.vue'
+import GiamDocStaff
+  from './GiamDocStaff.vue'
+import GiamDocClinics
+  from './GiamDocClinics.vue'
+import GiamDocAccounts
+  from './GiamDocAccounts.vue'
+import GiamDocNews
+  from './GiamDocNews.vue'
+import GiamDocConfig
+  from './GiamDocConfig.vue'
+import GiamDocDoctorBio
+  from './GiamDocDoctorBio.vue'
+import GiamDocDoctorSchedule
+  from './GiamDocDoctorSchedule.vue'
+
 
 const route = useRoute()
 const router = useRouter()
 
-// Import child components
-import GiamDocAnalytics from './GiamDocAnalytics.vue'
-import GiamDocStaff from './GiamDocStaff.vue'
-import GiamDocClinics from './GiamDocClinics.vue'
-import GiamDocAccounts from './GiamDocAccounts.vue'
-import GiamDocNews from './GiamDocNews.vue'
-import GiamDocConfig from './GiamDocConfig.vue'
-import GiamDocDoctorBio from './GiamDocDoctorBio.vue'
+const API_GIAM_DOC =
+  'http://localhost:8080/api/v1/giam-doc'
 
-const activeMenu = ref('analytics') // analytics, staff, clinics, accounts, settings, news, doctor-bio
+const API_TIN_TUC =
+  `${API_GIAM_DOC}/tin-tuc`
+
+const API_NHAN_VIEN =
+  'http://localhost:8080/api/bac-si/giam-doc/nhan-vien'
+
+const API_TAI_KHOAN =
+  'http://localhost:8080/api/giam-doc/tai-khoan'
+
+const activeMenu = ref('analytics')
 const staff = ref([])
 const clinics = ref([])
 const accounts = ref([])
 const newsList = ref([])
 
-// System settings configuration
+const toast = ref({
+  show: false,
+  message: '',
+  type: 'success'
+})
+
+let toastTimer = null
+
+function showToast(message, type = 'success') {
+  toast.value = {
+    show: true,
+    message,
+    type
+  }
+
+  if (toastTimer) {
+    clearTimeout(toastTimer)
+  }
+
+  toastTimer = setTimeout(() => {
+    toast.value.show = false
+  }, 3000)
+}
+
 const systemConfig = ref({
   tenBenhVien: '',
   duongDanLogo: '',
@@ -31,18 +85,28 @@ const systemConfig = ref({
 })
 
 const doctorsList = computed(() => {
-  return staff.value.filter(s => s.role === 'Bác sĩ chuyên khoa')
+  return staff.value.filter(
+    employee =>
+      employee.role === 'Bác sĩ chuyên khoa'
+  )
 })
 
-// Sync tab query param with activeMenu
-watch(activeMenu, (newTab) => {
-  router.replace({ query: { ...route.query, tab: newTab } }).catch(() => {})
+watch(activeMenu, newTab => {
+  router
+    .replace({
+      query: {
+        ...route.query,
+        tab: newTab
+      }
+    })
+    .catch(() => {})
 })
 
 onMounted(() => {
   if (route.query.tab) {
     activeMenu.value = route.query.tab
   }
+
   loadStaff()
   loadClinics()
   loadAccounts()
@@ -50,60 +114,188 @@ onMounted(() => {
   loadSystemConfig()
 })
 
-function loadStaff() {
-  const mockStaff = [
-    { id: 1, name: 'PGS.TS Nguyễn Văn An', role: 'Bác sĩ chuyên khoa', specialty: 'Tim mạch', phone: '0909998888', schedule: 'Thứ 2, Thứ 4, Thứ 6 Ca sáng (08:00 - 12:00)', room: 'Phòng 101 (Tim mạch)', status: 'Đang trực', bio: 'Nguyên Phó Giám đốc Bệnh viện Tim, Giáo sư thỉnh giảng Đại học Y Hà Nội. Chuyên sâu về can thiệp tim mạch, điều trị suy tim và tăng huyết áp.' },
-    { id: 2, name: 'TS.BS Trần Thị Mai', role: 'Bác sĩ chuyên khoa', specialty: 'Sản phụ khoa', phone: '0908887777', schedule: 'Thứ 3, Thứ 5 Ca sáng (08:00 - 12:00)', room: 'Phòng 102 (Sản phụ khoa)', status: 'Đang trực', bio: 'Tốt nghiệp Tiến sĩ tại Pháp. Hơn 20 năm kinh nghiệm trong chẩn đoán trước sinh và phẫu thuật phụ khoa nội soi phức tạp.' },
-    { id: 3, name: 'GS.TS Lê Hoàng Minh', role: 'Bác sĩ chuyên khoa', specialty: 'Ngoại khoa', phone: '0907773333', schedule: 'Thứ 2, Thứ 5 Ca sáng (08:00 - 12:00)', room: 'Phòng 202 (Ngoại khoa)', status: 'Đang trực', bio: 'Giáo sư đầu ngành ngoại khoa Việt Nam. Đã trực tiếp phẫu thuật thành công hàng ngàn ca ngoại tiêu hóa và chấn thương nặng.' },
-    { id: 4, name: 'ThS.BS Phạm Thùy Linh', role: 'Bác sĩ chuyên khoa', specialty: 'Nhi khoa', phone: '0906662222', schedule: 'Thứ 2, Thứ 3, Thứ 4, Thứ 5, Thứ 6, Thứ 7 Ca sáng (08:00 - 12:00)', room: 'Phòng 203 (Nhi khoa)', status: 'Đang trực', bio: 'Thạc sĩ Nhi khoa Đại học Y Hà Nội. Yêu trẻ em, có kinh nghiệm chuyên sâu về dinh dưỡng, hô hấp và tiêm chủng trẻ em.' },
-    { id: 5, name: 'TS.BS Lê Thị Lan', role: 'Bác sĩ chuyên khoa', specialty: 'Mắt', phone: '0905551111', schedule: 'Thứ 3, Thứ 6 Ca chiều (13:00 - 17:00)', room: 'Phòng 204 (Mắt)', status: 'Đang trực', bio: 'Chuyên gia hàng đầu về phẫu thuật Phaco điều trị đục thủy tinh thể (cườm khô) ở người cao tuổi. Thành viên Hội Nhãn khoa Việt Nam.' },
-    { id: 6, name: 'ThS.BS Trần Văn Bình', role: 'Bác sĩ chuyên khoa', specialty: 'Nội tổng quát', phone: '0904440000', schedule: 'Thứ 2, Thứ 3, Thứ 4, Thứ 5, Thứ 6, Thứ 7 Ca sáng (08:00 - 12:00)', room: 'Phòng 201 (Nội tổng quát)', status: 'Đang trực', bio: 'Chuyên gia khám điều trị các bệnh lão khoa, xương khớp, tiểu đường và các bệnh chuyển hóa mãn tính ở người lớn tuổi.' },
-    { id: 7, name: 'Điều dưỡng Nguyễn Thị Mai', role: 'Điều dưỡng hành chính', specialty: 'Tiếp đón', phone: '0907654321', schedule: 'Thứ 2 - Thứ 7 Ca sáng (08:00 - 12:00)', room: 'Quầy tiếp đón', status: 'Đang trực', bio: 'Hơn 5 năm làm việc tại bộ phận tiếp nhận bệnh nhân. Nhiệt tình, chu đáo.' },
-    { id: 8, name: 'Dược sĩ Trần Thanh Thủy', role: 'Dược sĩ cấp phát', specialty: 'Nhà thuốc', phone: '0908886666', schedule: 'Thứ 2 - Thứ 7 Ca chiều (13:00 - 17:00)', room: 'Quầy dược phẩm', status: 'Đang trực', bio: 'Dược sĩ đại học, có chứng chỉ hành nghề dược lâm sàng.' },
-    { id: 9, name: 'Thủ kho Phạm Minh Tuấn', role: 'Thủ kho dược phẩm', specialty: 'Kho thuốc', phone: '0907775555', schedule: 'Thứ 2 - Thứ 6 Ca sáng (08:00 - 12:00)', room: 'Kho dược phẩm', status: 'Ngoại tuyến', bio: 'Quản lý kho dược phẩm bệnh viện, chịu trách nhiệm nhập xuất và kiểm kê hàng hóa.' }
-  ]
-  const data = localStorage.getItem('hospitalStaff')
-  if (data && JSON.parse(data).length >= 6) {
-    staff.value = JSON.parse(data)
-  } else {
-    staff.value = mockStaff
-    localStorage.setItem('hospitalStaff', JSON.stringify(mockStaff))
+async function loadStaff() {
+  try {
+    const res = await fetch(API_NHAN_VIEN)
+
+    if (!res.ok) {
+      throw new Error('Không tải được danh sách nhân viên')
+    }
+
+    const data = await res.json()
+
+    staff.value = data.map(item => ({
+      id: item.id,
+      maTaiKhoan: item.maTaiKhoan,
+      name: item.hoTen,
+      role: item.vaiTro === 'BAC_SI'
+        ? 'Bác sĩ chuyên khoa'
+        : item.vaiTro === 'DIEU_DUONG'
+          ? 'Điều dưỡng hành chính'
+          : item.vaiTro === 'DUOC_SI'
+            ? 'Dược sĩ cấp phát'
+            : item.vaiTro === 'THU_KHO'
+              ? 'Thủ kho dược phẩm'
+              : item.vaiTro,
+      specialty: item.tenKhoa || 'Chưa phân khoa',
+      phone: item.soDienThoai || '',
+      email: item.email || '',
+      gender: item.gioiTinh || '',
+      address: item.diaChi || '',
+      ngaySinh: item.ngaySinh || '',
+      ngayLam: item.ngayLam || '',
+      schedule: 'Chưa phân công lịch',
+      room: 'Chưa phân phòng',
+      status: item.trangThai === 1 ? 'Đang trực' : 'Ngoại tuyến',
+      bio: ''
+    }))
+  } catch (error) {
+    console.error(error)
+    showToast('Không thể tải danh sách nhân viên từ backend!', 'error')
   }
 }
 
 function loadClinics() {
   const mockClinics = [
-    { name: 'Tim mạch', price: 150000, headDoctor: 'PGS.TS Nguyễn Văn An' },
-    { name: 'Sản phụ khoa', price: 180000, headDoctor: 'TS.BS Trần Thị Mai' },
-    { name: 'Ngoại khoa', price: 200000, headDoctor: 'GS.TS Lê Hoàng Minh' },
-    { name: 'Nhi khoa', price: 120000, headDoctor: 'ThS.BS Phạm Thùy Linh' },
-    { name: 'Mắt', price: 100000, headDoctor: 'TS.BS Lê Thị Lan' }
+    {
+      id: 1,
+      name: 'Tim mạch',
+      price: 150000,
+      headDoctor: 'PGS.TS Nguyễn Văn An',
+      description:
+        'Khám và điều trị các bệnh về tim mạch.',
+      status: 'HOAT_DONG'
+    },
+    {
+      id: 2,
+      name: 'Sản phụ khoa',
+      price: 180000,
+      headDoctor: 'TS.BS Trần Thị Mai',
+      description:
+        'Khám và chăm sóc sức khỏe sản phụ khoa.',
+      status: 'HOAT_DONG'
+    },
+    {
+      id: 3,
+      name: 'Ngoại khoa',
+      price: 200000,
+      headDoctor: 'GS.TS Lê Hoàng Minh',
+      description:
+        'Khám và điều trị các bệnh ngoại khoa.',
+      status: 'HOAT_DONG'
+    },
+    {
+      id: 4,
+      name: 'Nhi khoa',
+      price: 120000,
+      headDoctor: 'ThS.BS Phạm Thùy Linh',
+      description:
+        'Khám và điều trị bệnh cho trẻ em.',
+      status: 'HOAT_DONG'
+    },
+    {
+      id: 5,
+      name: 'Mắt',
+      price: 100000,
+      headDoctor: 'TS.BS Lê Thị Lan',
+      description:
+        'Khám và điều trị các bệnh về mắt.',
+      status: 'TAM_NGUNG'
+    }
   ]
-  const data = localStorage.getItem('hospitalClinics')
+
+  const data =
+    localStorage.getItem('hospitalClinics')
+
   if (data) {
-    clinics.value = JSON.parse(data)
+    try {
+      const parsedData = JSON.parse(data)
+
+      clinics.value = parsedData.map(
+        (clinic, index) => ({
+          id: clinic.id || index + 1,
+          name: clinic.name || '',
+          price: Number(clinic.price || 0),
+          headDoctor: clinic.headDoctor || '',
+          description: clinic.description || '',
+          status: clinic.status || 'HOAT_DONG'
+        })
+      )
+    } catch (error) {
+      console.error(
+        'Lỗi đọc danh sách chuyên khoa:',
+        error
+      )
+
+      clinics.value = mockClinics
+
+      localStorage.setItem(
+        'hospitalClinics',
+        JSON.stringify(mockClinics)
+      )
+    }
   } else {
     clinics.value = mockClinics
-    localStorage.setItem('hospitalClinics', JSON.stringify(mockClinics))
+
+    localStorage.setItem(
+      'hospitalClinics',
+      JSON.stringify(mockClinics)
+    )
   }
 }
 
-function loadAccounts() {
-  const mockAccounts = [
-    { id: 1, username: 'patient', role: 'Bệnh nhân', name: 'Nguyễn Văn A', status: 'Hoạt động' },
-    { id: 2, username: 'nurse', role: 'Điều dưỡng', name: 'Nguyễn Thị Mai', status: 'Hoạt động' },
-    { id: 3, username: 'doctor', role: 'Bác sĩ', name: 'Nguyễn Văn An', status: 'Hoạt động' },
-    { id: 4, username: 'pharmacist', role: 'Dược sĩ', name: 'Trần Thanh Thủy', status: 'Hoạt động' },
-    { id: 5, username: 'warehouse', role: 'Thủ kho', name: 'Phạm Minh Tuấn', status: 'Hoạt động' }
-  ]
-  const data = localStorage.getItem('hospitalAccounts')
-  if (data) {
-    accounts.value = JSON.parse(data)
-  } else {
-    accounts.value = mockAccounts
-    localStorage.setItem('hospitalAccounts', JSON.stringify(mockAccounts))
-  }
-}
+      async function loadAccounts() {
+        try {
+
+          const response = await fetch(API_TAI_KHOAN)
+
+          if (!response.ok) {
+            throw new Error('Không tải được tài khoản')
+          }
+
+          const data = await response.json()
+
+          accounts.value = data.map(item => ({
+
+            id: item.id,
+
+            username: item.email,
+
+            role:
+              item.vaiTro === 'GIAM_DOC'
+                ? 'Giám đốc'
+                : item.vaiTro === 'BAC_SI'
+                  ? 'Bác sĩ'
+                  : item.vaiTro === 'DIEU_DUONG'
+                    ? 'Điều dưỡng'
+                    : item.vaiTro === 'DUOC_SI'
+                      ? 'Dược sĩ'
+                      : item.vaiTro === 'THU_KHO'
+                        ? 'Thủ kho'
+                        : item.vaiTro === 'BENH_NHAN'
+                          ? 'Bệnh nhân'
+                          : item.vaiTro,
+
+            name: item.email,
+
+            status:
+              item.trangThai === 1
+                ? 'Hoạt động'
+                : 'Bị Khóa'
+
+          }))
+
+        } catch (e) {
+
+          console.error(e)
+
+          showToast(
+            'Không tải được danh sách tài khoản',
+            'error'
+          )
+
+        }
+      }
 
 async function loadNews() {
   try {
@@ -160,21 +352,14 @@ async function loadSystemConfig() {
   localStorage.setItem('hospitalConfig', JSON.stringify(finalConfig))
 }
 
-function updateStaff(newStaff) {
-  staff.value = newStaff
-  localStorage.setItem('hospitalStaff', JSON.stringify(newStaff))
-}
-
 function updateClinics(newClinics) {
   clinics.value = newClinics
-  localStorage.setItem('hospitalClinics', JSON.stringify(newClinics))
-}
 
-function updateAccounts(newAccounts) {
-  accounts.value = newAccounts
-  localStorage.setItem('hospitalAccounts', JSON.stringify(newAccounts))
+  localStorage.setItem(
+    'hospitalClinics',
+    JSON.stringify(newClinics)
+  )
 }
-
 
 
 async function saveSystemConfig(newConfig) {
@@ -196,18 +381,19 @@ async function saveSystemConfig(newConfig) {
   alert('Đã lưu cấu hình hệ thống bệnh viện thành công!')
 }
 
-function updateBio(bioUpdate) {
-  const idx = staff.value.findIndex(s => s.id === bioUpdate.id)
-  if (idx !== -1) {
-    staff.value[idx].bio = bioUpdate.bio
-    localStorage.setItem('hospitalStaff', JSON.stringify(staff.value))
-    alert(`Đã cập nhật tiểu sử cho bác sĩ ${bioUpdate.name}!`)
-  }
-}
 </script>
 
 <template>
   <div class="min-h-[calc(100vh-112px)] bg-gray-50 flex">
+    <div
+      v-if="toast.show"
+      class="fixed top-5 right-5 z-[9999] flex items-center gap-3 px-5 py-4 rounded-2xl shadow-2xl text-white font-semibold transition-all duration-300"
+      :class="toast.type === 'success' ? 'bg-emerald-600' : 'bg-red-600'"
+    >
+      <span class="text-xl">{{ toast.type === 'success' ? '✅' : '⚠️' }}</span>
+      <span>{{ toast.message }}</span>
+    </div>
+
     <!-- Left Navigation Sidebar -->
     <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 flex-shrink-0">
       <div class="space-y-6">
@@ -288,6 +474,38 @@ function updateBio(bioUpdate) {
             <i class="bi bi-journal-text text-lg"></i>
             Quản lý bio bác sĩ
           </button>
+
+          <button
+            @click="activeMenu = 'doctor-schedule'"
+            :class="[
+              'w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition',
+              activeMenu === 'doctor-schedule'
+                ? 'bg-purple-50 text-purple-700'
+                : 'text-gray-500 hover:bg-gray-50'
+            ]"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-5 h-5 flex-shrink-0"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="1.8"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M6.75 3v2.25m10.5-2.25v2.25M3.75 8.25h16.5M5.25 5.25h13.5a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H5.25a1.5 1.5 0 0 1-1.5-1.5v-12a1.5 1.5 0 0 1 1.5-1.5Z"
+              />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M8.25 12h.008v.008H8.25V12Zm3.75 0h.008v.008H12V12Zm3.75 0h.008v.008h-.008V12Zm-7.5 3.75h.008v.008H8.25v-.008Zm3.75 0h.008v.008H12v-.008Z"
+              />
+            </svg>
+
+            <span>Quản lý lịch bác sĩ</span>
+          </button>
         </nav>
       </div>
 
@@ -297,41 +515,49 @@ function updateBio(bioUpdate) {
     </aside>
 
     <!-- Main Content Area -->
-    <main class="flex-1 p-6 md:p-8 overflow-y-auto">
-      <GiamDocAnalytics 
-        v-if="activeMenu === 'analytics'" 
-        :staff="staff" 
-      />
-      <GiamDocStaff 
-        v-else-if="activeMenu === 'staff'" 
-        :staff="staff" 
-        @update-staff="updateStaff" 
-      />
-      <GiamDocClinics 
-        v-else-if="activeMenu === 'clinics'" 
-        :clinics="clinics" 
-        @update-clinics="updateClinics" 
-      />
-      <GiamDocAccounts 
-        v-else-if="activeMenu === 'accounts'" 
-        :accounts="accounts" 
-        @update-accounts="updateAccounts" 
-      />
-      <GiamDocNews 
-        v-else-if="activeMenu === 'news'" 
-        :newsList="newsList" 
-        @refresh-news="loadNews" 
-      />
-      <GiamDocConfig 
-        v-else-if="activeMenu === 'settings'" 
-        :systemConfig="systemConfig" 
-        @save-config="saveSystemConfig" 
-      />
-      <GiamDocDoctorBio 
-        v-else-if="activeMenu === 'doctor-bio'" 
-        :doctorsList="doctorsList" 
-        @update-bio="updateBio" 
-      />
-    </main>
+<main class="flex-1 p-6 md:p-8 overflow-y-auto">
+  <GiamDocAnalytics
+    v-if="activeMenu === 'analytics'"
+    :staff="staff"
+  />
+
+  <GiamDocStaff
+    v-else-if="activeMenu === 'staff'"
+    :staff="staff"
+    @reload-staff="loadStaff"
+  />
+
+  <GiamDocClinics
+    v-else-if="activeMenu === 'clinics'"
+    :clinics="clinics"
+    @update-clinics="updateClinics"
+  />
+
+  <GiamDocAccounts
+  v-else-if="activeMenu === 'accounts'"
+  :accounts="accounts"
+  @reload-accounts="loadAccounts"
+  />
+
+  <GiamDocNews
+    v-else-if="activeMenu === 'news'"
+    :newsList="newsList"
+    @refresh-news="loadNews"
+  />
+
+  <GiamDocConfig
+    v-else-if="activeMenu === 'settings'"
+    :systemConfig="systemConfig"
+    @save-config="saveSystemConfig"
+  />
+
+  <GiamDocDoctorBio
+      v-else-if="activeMenu === 'doctor-bio'"
+      :doctorsList="doctorsList"
+  />
+  <GiamDocDoctorSchedule
+  v-else-if="activeMenu === 'doctor-schedule'"
+  />
+</main>
   </div>
 </template>

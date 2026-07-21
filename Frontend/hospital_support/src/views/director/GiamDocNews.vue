@@ -1,7 +1,11 @@
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import axios from 'axios'
 import TrinhSoanThao from '../../components/TrinhSoanThao.vue'
+
+const API_NEWS = 'http://localhost:8080/api/tin-tuc'
+const API_CATEGORIES =
+  'http://localhost:8080/api/danh-muc-tin-tuc'
 
 const props = defineProps({
   newsList: {
@@ -12,155 +16,529 @@ const props = defineProps({
 
 const emit = defineEmits(['refresh-news'])
 
+// =====================================
+// QUẢN LÝ BÀI VIẾT
+// =====================================
+
 const showAddNewsModal = ref(false)
 const isEditingNews = ref(false)
+const savingNews = ref(false)
+const uploadingImage = ref(false)
+
 const newsForm = ref({
   id: null,
   title: '',
   content: '',
-  category: 'Sự kiện',
+  category: '',
   image: '',
   ghim: false,
   author: 'Phòng Ban Giám Đốc',
   date: ''
 })
 
-function openAddNewsModal() {
-  isEditingNews.value = false
+function resetNewsForm() {
   newsForm.value = {
     id: null,
     title: '',
     content: '',
-    category: 'Sự kiện',
+    category:
+      categories.value.length > 0
+        ? categories.value[0].tenDanhMuc
+        : '',
     image: '',
     ghim: false,
     author: 'Phòng Ban Giám Đốc',
     date: ''
   }
+}
+
+async function openAddNewsModal() {
+  isEditingNews.value = false
+
+  if (categories.value.length === 0) {
+    await loadCategories()
+  }
+
+  resetNewsForm()
   showAddNewsModal.value = true
 }
 
 function openEditNewsModal(item) {
   isEditingNews.value = true
-  newsForm.value = { 
+
+  newsForm.value = {
     id: item.id,
-    title: item.title,
-    content: item.content,
-    category: item.category,
-    image: item.image,
+    title: item.title || '',
+    content: item.content || '',
+    category: item.category || '',
+    image: item.image || '',
     ghim: item.ghim || false,
-    author: item.author,
-    date: item.date
+    author: item.author || 'Phòng Ban Giám Đốc',
+    date: item.date || ''
   }
+
   showAddNewsModal.value = true
 }
 
 async function handleNewsImageFile(event) {
-  const file = event.target.files[0]
-  if (file) {
-    const formData = new FormData()
-    formData.append('file', file)
-    try {
-      const response = await axios.post('http://localhost:8080/api/tin-tuc/upload', formData, {
+  const file = event.target.files?.[0]
+
+  if (!file) {
+    return
+  }
+
+  if (!file.type.startsWith('image/')) {
+    alert('Vui lòng chọn đúng định dạng ảnh.')
+    event.target.value = ''
+    return
+  }
+
+  const maxSize = 5 * 1024 * 1024
+
+  if (file.size > maxSize) {
+    alert('Ảnh không được vượt quá 5MB.')
+    event.target.value = ''
+    return
+  }
+
+  const formData = new FormData()
+  formData.append('file', file)
+
+  uploadingImage.value = true
+
+  try {
+    const response = await axios.post(
+      `${API_NEWS}/upload`,
+      formData,
+      {
         headers: {
           'Content-Type': 'multipart/form-data'
         }
-      })
-      if (response.data && response.data.url) {
-        newsForm.value.image = response.data.url
       }
-    } catch (error) {
-      console.error('Lỗi khi tải ảnh tin tức lên server:', error)
-      alert('Không thể tải ảnh tin tức lên server! Vui lòng thử lại.')
+    )
+
+    if (response.data?.url) {
+      newsForm.value.image = response.data.url
+    } else {
+      throw new Error('Server không trả về đường dẫn ảnh')
     }
+  } catch (error) {
+    console.error(
+      'Lỗi khi tải ảnh tin tức lên server:',
+      error
+    )
+
+    alert(
+      error.response?.data?.error ||
+        'Không thể tải ảnh tin tức lên server!'
+    )
+  } finally {
+    uploadingImage.value = false
+    event.target.value = ''
   }
 }
 
 async function saveNews() {
-  const f = newsForm.value
-  if (!f.title || !f.content) {
-    alert('Vui lòng điền đầy đủ tiêu đề và nội dung tin tức!')
+  const form = newsForm.value
+
+  if (!form.title.trim()) {
+    alert('Vui lòng nhập tiêu đề bài viết.')
+    return
+  }
+
+  if (!form.content || !form.content.trim()) {
+    alert('Vui lòng nhập nội dung bài viết.')
+    return
+  }
+
+  if (!form.category) {
+    alert('Vui lòng chọn chuyên mục tin tức.')
     return
   }
 
   const payload = {
-    id: f.id,
-    title: f.title,
-    content: f.content,
-    category: f.category,
-    image: f.image,
-    ghim: f.ghim || false
+    id: form.id,
+    title: form.title.trim(),
+    content: form.content,
+    category: form.category,
+    image: form.image?.trim() || '',
+    ghim: form.ghim || false
   }
 
+  savingNews.value = true
+
   try {
-    await axios.post('http://localhost:8080/api/tin-tuc', payload)
-    emit('refresh-news')
+    await axios.post(API_NEWS, payload)
+
     showAddNewsModal.value = false
-    alert(isEditingNews.value ? 'Đã cập nhật bài viết thành công!' : 'Đã tạo bài viết tin tức mới thành công!')
+    emit('refresh-news')
+
+    alert(
+      isEditingNews.value
+        ? 'Đã cập nhật bài viết thành công!'
+        : 'Đã tạo bài viết tin tức mới thành công!'
+    )
   } catch (error) {
     console.error('Lỗi khi lưu bài viết:', error)
-    alert('Lỗi khi lưu bài viết! Vui lòng thử lại.')
+
+    alert(
+      error.response?.data?.error ||
+        'Lỗi khi lưu bài viết! Vui lòng thử lại.'
+    )
+  } finally {
+    savingNews.value = false
   }
 }
 
 async function deleteNews(id) {
-  if (confirm('Bác có chắc chắn muốn xóa bài viết tin tức này không?')) {
-    try {
-      await axios.delete(`http://localhost:8080/api/tin-tuc/${id}`)
-      emit('refresh-news')
-      alert('Đã xóa bài viết thành công.')
-    } catch (error) {
-      console.error('Lỗi khi xóa bài viết:', error)
-      alert('Lỗi khi xóa bài viết! Vui lòng thử lại.')
-    }
+  const confirmed = confirm(
+    'Bạn có chắc chắn muốn xóa bài viết tin tức này không?'
+  )
+
+  if (!confirmed) {
+    return
+  }
+
+  try {
+    await axios.delete(`${API_NEWS}/${id}`)
+    emit('refresh-news')
+    alert('Đã xóa bài viết thành công.')
+  } catch (error) {
+    console.error('Lỗi khi xóa bài viết:', error)
+
+    alert(
+      error.response?.data?.error ||
+        'Lỗi khi xóa bài viết! Vui lòng thử lại.'
+    )
   }
 }
+
+// =====================================
+// QUẢN LÝ DANH MỤC
+// =====================================
+
+const categories = ref([])
+const loadingCategories = ref(false)
+const savingCategory = ref(false)
+const deletingCategoryId = ref(null)
+
+const showCategoryModal = ref(false)
+const isEditingCategory = ref(false)
+
+const categoryForm = ref({
+  id: null,
+  tenDanhMuc: ''
+})
+
+async function loadCategories() {
+  loadingCategories.value = true
+
+  try {
+    const response = await axios.get(API_CATEGORIES)
+
+    categories.value = Array.isArray(response.data)
+      ? response.data
+      : []
+
+    if (
+      !newsForm.value.category &&
+      categories.value.length > 0
+    ) {
+      newsForm.value.category =
+        categories.value[0].tenDanhMuc
+    }
+  } catch (error) {
+    console.error('Lỗi khi tải danh mục:', error)
+
+    alert(
+      error.response?.data?.error ||
+        'Không thể tải danh mục tin tức.'
+    )
+  } finally {
+    loadingCategories.value = false
+  }
+}
+
+async function openCategoryModal() {
+  resetCategoryForm()
+  showCategoryModal.value = true
+  await loadCategories()
+}
+
+function closeCategoryModal() {
+  showCategoryModal.value = false
+  resetCategoryForm()
+}
+
+function resetCategoryForm() {
+  isEditingCategory.value = false
+
+  categoryForm.value = {
+    id: null,
+    tenDanhMuc: ''
+  }
+}
+
+function editCategory(category) {
+  isEditingCategory.value = true
+
+  categoryForm.value = {
+    id: category.id,
+    tenDanhMuc: category.tenDanhMuc || ''
+  }
+}
+
+async function saveCategory() {
+  const tenDanhMuc =
+    categoryForm.value.tenDanhMuc.trim()
+
+  if (!tenDanhMuc) {
+    alert('Tên danh mục không được để trống.')
+    return
+  }
+
+  savingCategory.value = true
+
+  try {
+    if (isEditingCategory.value) {
+      await axios.put(
+        `${API_CATEGORIES}/${categoryForm.value.id}`,
+        {
+          tenDanhMuc
+        }
+      )
+
+      alert('Đã cập nhật danh mục thành công.')
+    } else {
+      await axios.post(API_CATEGORIES, {
+        tenDanhMuc
+      })
+
+      alert('Đã thêm danh mục thành công.')
+    }
+
+    resetCategoryForm()
+    await loadCategories()
+  } catch (error) {
+    console.error('Lỗi khi lưu danh mục:', error)
+
+    alert(
+      error.response?.data?.error ||
+        'Không thể lưu danh mục tin tức.'
+    )
+  } finally {
+    savingCategory.value = false
+  }
+}
+
+async function deleteCategory(category) {
+  const confirmed = confirm(
+    `Bạn có chắc chắn muốn xóa danh mục "${category.tenDanhMuc}" không?`
+  )
+
+  if (!confirmed) {
+    return
+  }
+
+  deletingCategoryId.value = category.id
+
+  try {
+    await axios.delete(
+      `${API_CATEGORIES}/${category.id}`
+    )
+
+    if (
+      newsForm.value.category ===
+      category.tenDanhMuc
+    ) {
+      newsForm.value.category = ''
+    }
+
+    await loadCategories()
+    alert('Đã xóa danh mục thành công.')
+  } catch (error) {
+    console.error('Lỗi khi xóa danh mục:', error)
+
+    alert(
+      error.response?.data?.error ||
+        'Không thể xóa danh mục. Danh mục có thể đang được bài viết sử dụng.'
+    )
+  } finally {
+    deletingCategoryId.value = null
+  }
+}
+
+onMounted(() => {
+  loadCategories()
+})
 </script>
 
 <template>
   <div class="space-y-6 animate-fade-in">
-    <div class="flex justify-between items-center">
+
+    <!-- TIÊU ĐỀ -->
+
+    <div
+      class="flex flex-col md:flex-row md:justify-between md:items-center gap-4"
+    >
       <div>
-        <h2 class="text-2xl font-black text-gray-800">Cổng thông tin báo chí & Tin tức</h2>
-        <p class="text-sm text-gray-400">Xuất bản các hoạt động y khoa, cảnh báo dịch bệnh và cẩm nang chăm sóc sức khỏe.</p>
+        <h2 class="text-2xl font-black text-gray-800">
+          Cổng thông tin báo chí & Tin tức
+        </h2>
+
+        <p class="text-sm text-gray-400">
+          Xuất bản các hoạt động y khoa, cảnh báo
+          dịch bệnh và cẩm nang chăm sóc sức khỏe.
+        </p>
       </div>
-      <button 
-        @click="openAddNewsModal"
-        class="py-2.5 px-4 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl text-xs transition-colors flex items-center gap-1 shadow-sm"
-      >
-        <i class="bi bi-pencil-square"></i> Viết tin bài mới
-      </button>
+
+      <div class="flex flex-wrap gap-2">
+        <button
+          type="button"
+          @click="openCategoryModal"
+          class="py-2.5 px-4 bg-white border border-purple-200 text-purple-700 hover:bg-purple-50 font-bold rounded-xl text-xs transition-colors flex items-center gap-2 shadow-sm"
+        >
+          <i class="bi bi-tags-fill"></i>
+          Quản lý danh mục
+        </button>
+
+        <button
+          type="button"
+          @click="openAddNewsModal"
+          class="py-2.5 px-4 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl text-xs transition-colors flex items-center gap-2 shadow-sm"
+        >
+          <i class="bi bi-pencil-square"></i>
+          Viết tin bài mới
+        </button>
+      </div>
     </div>
 
-    <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-sm">
+    <!-- BẢNG BÀI VIẾT -->
+
+    <div
+      class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden"
+    >
+      <div
+        v-if="newsList.length === 0"
+        class="py-16 text-center text-gray-400"
+      >
+        <i class="bi bi-newspaper text-4xl"></i>
+
+        <p class="font-semibold mt-3">
+          Chưa có bài viết tin tức
+        </p>
+      </div>
+
+      <div v-else class="overflow-x-auto">
+        <table
+          class="w-full min-w-[950px] text-left border-collapse text-sm"
+        >
           <thead>
-            <tr class="bg-gray-50 border-b border-gray-100 font-bold text-gray-500">
-              <th class="py-3.5 px-6">Ảnh bài viết</th>
-              <th class="py-3.5 px-6">Tiêu đề tin tức</th>
-              <th class="py-3.5 px-6">Chuyên mục</th>
-              <th class="py-3.5 px-6">Ngày đăng</th>
-              <th class="py-3.5 px-6">Tác giả</th>
-              <th class="py-3.5 px-6 text-center">Hành động</th>
+            <tr
+              class="bg-gray-50 border-b border-gray-100 font-bold text-gray-500"
+            >
+              <th class="py-3.5 px-6">
+                Ảnh bài viết
+              </th>
+
+              <th class="py-3.5 px-6">
+                Tiêu đề tin tức
+              </th>
+
+              <th class="py-3.5 px-6">
+                Chuyên mục
+              </th>
+
+              <th class="py-3.5 px-6">
+                Ngày đăng
+              </th>
+
+              <th class="py-3.5 px-6">
+                Tác giả
+              </th>
+
+              <th class="py-3.5 px-6 text-center">
+                Hành động
+              </th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-gray-100 text-gray-700">
-            <tr v-for="item in newsList" :key="item.id" class="hover:bg-gray-50/20">
+
+          <tbody
+            class="divide-y divide-gray-100 text-gray-700"
+          >
+            <tr
+              v-for="item in newsList"
+              :key="item.id"
+              class="hover:bg-purple-50/20 transition-colors"
+            >
               <td class="py-4 px-6">
-                <div class="w-16 h-12 rounded-lg overflow-hidden border bg-gray-50">
-                  <img :src="item.image" class="w-full h-full object-cover" />
+                <div
+                  class="w-16 h-12 rounded-lg overflow-hidden border bg-gray-50 flex items-center justify-center"
+                >
+                  <img
+                    v-if="item.image"
+                    :src="item.image"
+                    :alt="item.title"
+                    class="w-full h-full object-cover"
+                  />
+
+                  <i
+                    v-else
+                    class="bi bi-image text-gray-300 text-xl"
+                  ></i>
                 </div>
               </td>
-              <td class="py-4 px-6 font-bold text-gray-800 max-w-xs truncate">{{ item.title }}</td>
-              <td class="py-4 px-6 text-purple-700 font-semibold">{{ item.category }}</td>
-              <td class="py-4 px-6 font-mono text-xs">{{ item.date }}</td>
-              <td class="py-4 px-6 text-gray-550 font-semibold">{{ item.author }}</td>
+
+              <td
+                class="py-4 px-6 font-bold text-gray-800 max-w-xs"
+              >
+                <div class="line-clamp-2">
+                  {{ item.title }}
+                </div>
+
+                <span
+                  v-if="item.ghim"
+                  class="inline-flex mt-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-bold"
+                >
+                  <i class="bi bi-pin-angle-fill mr-1"></i>
+                  Đã ghim
+                </span>
+              </td>
+
+              <td
+                class="py-4 px-6 text-purple-700 font-semibold"
+              >
+                {{ item.category || 'Chưa phân loại' }}
+              </td>
+
+              <td
+                class="py-4 px-6 font-mono text-xs"
+              >
+                {{ item.date || 'Chưa cập nhật' }}
+              </td>
+
+              <td
+                class="py-4 px-6 text-gray-500 font-semibold"
+              >
+                {{ item.author || 'Ban biên tập' }}
+              </td>
+
               <td class="py-4 px-6 text-center">
-                <button @click="openEditNewsModal(item)" class="text-indigo-600 hover:bg-indigo-50 p-1.5 rounded-lg mr-1.5 transition-colors" title="Sửa bài viết">
+                <button
+                  type="button"
+                  @click="openEditNewsModal(item)"
+                  class="text-indigo-600 hover:bg-indigo-50 p-2 rounded-lg mr-1.5 transition-colors"
+                  title="Sửa bài viết"
+                >
                   <i class="bi bi-pencil-fill"></i>
                 </button>
-                <button @click="deleteNews(item.id)" class="text-rose-500 hover:bg-rose-50 p-1.5 rounded-lg transition-colors" title="Xóa bài viết">
+
+                <button
+                  type="button"
+                  @click="deleteNews(item.id)"
+                  class="text-rose-500 hover:bg-rose-50 p-2 rounded-lg transition-colors"
+                  title="Xóa bài viết"
+                >
                   <i class="bi bi-trash"></i>
                 </button>
               </td>
@@ -170,97 +548,406 @@ async function deleteNews(id) {
       </div>
     </div>
 
-    <!-- ==================== WRITE/EDIT NEWS MODAL ==================== -->
-    <div v-if="showAddNewsModal" class="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-      <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8 animate-fade-in-up space-y-6">
-        <div class="flex justify-between items-center border-b pb-4">
-          <h3 class="text-2xl font-black text-gray-800">
-            {{ isEditingNews ? 'Chỉnh Sửa Bài Viết Tin Tức' : 'Viết Bài Tin Tức Mới' }}
+    <!-- MODAL THÊM / SỬA BÀI VIẾT -->
+
+    <div
+      v-if="showAddNewsModal"
+      class="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in"
+    >
+      <div
+        class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8 animate-fade-in-up space-y-6"
+      >
+        <div
+          class="flex justify-between items-center border-b pb-4"
+        >
+          <h3
+            class="text-2xl font-black text-gray-800"
+          >
+            {{
+              isEditingNews
+                ? 'Chỉnh sửa bài viết tin tức'
+                : 'Viết bài tin tức mới'
+            }}
           </h3>
-          <button @click="showAddNewsModal = false" class="text-gray-400 hover:text-gray-600 text-2xl">
+
+          <button
+            type="button"
+            @click="showAddNewsModal = false"
+            class="text-gray-400 hover:text-gray-600 text-2xl"
+          >
             <i class="bi bi-x-lg"></i>
           </button>
         </div>
 
-        <form @submit.prevent="saveNews" class="space-y-4 text-sm">
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <form
+          @submit.prevent="saveNews"
+          class="space-y-4 text-sm"
+        >
+          <div
+            class="grid grid-cols-1 md:grid-cols-12 gap-4"
+          >
             <div class="md:col-span-8">
-              <label for="news-title" class="block text-sm font-semibold text-gray-700 mb-1.5">Tiêu đề bài viết</label>
-              <input 
+              <label
+                for="news-title"
+                class="block text-sm font-semibold text-gray-700 mb-1.5"
+              >
+                Tiêu đề bài viết
+              </label>
+
+              <input
                 id="news-title"
-                v-model="newsForm.title" 
-                type="text" 
-                required 
-                placeholder="Nhập tiêu đề tin tức..." 
-                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none"
+                v-model="newsForm.title"
+                type="text"
+                required
+                maxlength="300"
+                placeholder="Nhập tiêu đề tin tức..."
+                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-purple-600"
               />
             </div>
+
             <div class="md:col-span-4">
-              <label for="news-category" class="block text-sm font-semibold text-gray-700 mb-1.5">Chuyên mục</label>
-              <select 
-                id="news-category"
-                v-model="newsForm.category" 
-                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none"
+              <label
+                for="news-category"
+                class="block text-sm font-semibold text-gray-700 mb-1.5"
               >
-                <option value="Sự kiện">Sự kiện</option>
-                <option value="Y khoa">Y khoa</option>
-                <option value="Hướng dẫn">Hướng dẫn</option>
-                <option value="Dinh dưỡng">Dinh dưỡng</option>
+                Chuyên mục
+              </label>
+
+              <select
+                id="news-category"
+                v-model="newsForm.category"
+                required
+                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-purple-600 bg-white"
+              >
+                <option value="" disabled>
+                  Chọn chuyên mục
+                </option>
+
+                <option
+                  v-for="category in categories"
+                  :key="category.id"
+                  :value="category.tenDanhMuc"
+                >
+                  {{ category.tenDanhMuc }}
+                </option>
               </select>
+
+              <p
+                v-if="categories.length === 0"
+                class="text-xs text-rose-500 mt-1"
+              >
+                Chưa có danh mục. Hãy tạo danh mục trước.
+              </p>
             </div>
           </div>
 
           <div class="flex items-center gap-2 py-1">
-            <input 
+            <input
               id="news-ghim"
-              v-model="newsForm.ghim" 
+              v-model="newsForm.ghim"
               type="checkbox"
-              class="w-4 h-4 text-purple-650 border-gray-300 rounded focus:ring-purple-500 cursor-pointer"
+              class="w-4 h-4 text-purple-700 border-gray-300 rounded focus:ring-purple-500 cursor-pointer"
             />
-            <label for="news-ghim" class="text-sm font-semibold text-gray-700 cursor-pointer select-none">
+
+            <label
+              for="news-ghim"
+              class="text-sm font-semibold text-gray-700 cursor-pointer select-none"
+            >
               Ghim bài viết này lên Trang chủ
             </label>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+          <div
+            class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end"
+          >
             <div>
-              <label for="news-image" class="block text-sm font-semibold text-gray-700 mb-1.5">Ảnh bài viết (Nhập URL hoặc upload)</label>
-              <input 
+              <label
+                for="news-image"
+                class="block text-sm font-semibold text-gray-700 mb-1.5"
+              >
+                Ảnh bài viết
+              </label>
+
+              <input
                 id="news-image"
-                v-model="newsForm.image" 
-                type="text" 
-                placeholder="https://..." 
-                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none mb-1 text-xs"
+                v-model="newsForm.image"
+                type="text"
+                placeholder="Nhập URL ảnh hoặc upload ảnh..."
+                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-purple-600 mb-2 text-xs"
               />
-              <input type="file" @change="handleNewsImageFile" class="block w-full text-xs text-gray-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100 cursor-pointer" accept="image/*" />
+
+              <input
+                type="file"
+                @change="handleNewsImageFile"
+                class="block w-full text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100 cursor-pointer"
+                accept="image/*"
+                :disabled="uploadingImage"
+              />
+
+              <p
+                v-if="uploadingImage"
+                class="text-xs text-purple-600 font-semibold mt-2"
+              >
+                <i
+                  class="bi bi-arrow-clockwise animate-spin mr-1"
+                ></i>
+                Đang tải ảnh...
+              </p>
             </div>
-            <div v-if="newsForm.image" class="h-24 overflow-hidden border rounded-2xl bg-gray-50 flex items-center justify-center">
-              <img :src="newsForm.image" class="h-full object-cover rounded-xl" />
+
+            <div
+              v-if="newsForm.image"
+              class="h-28 overflow-hidden border rounded-2xl bg-gray-50 flex items-center justify-center"
+            >
+              <img
+                :src="newsForm.image"
+                alt="Ảnh xem trước"
+                class="w-full h-full object-cover"
+              />
             </div>
           </div>
 
           <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-2">Nội dung chi tiết bài viết (Biên tập bằng Rich Text Editor CKEditor 5)</label>
-            <TrinhSoanThao v-model="newsForm.content" />
+            <label
+              class="block text-sm font-semibold text-gray-700 mb-2"
+            >
+              Nội dung chi tiết bài viết
+            </label>
+
+            <TrinhSoanThao
+              v-model="newsForm.content"
+            />
           </div>
 
           <div class="flex gap-3 pt-4 border-t">
-            <button 
-              type="button" 
-              @click="showAddNewsModal = false" 
-              class="flex-1 py-3 border border-gray-200 rounded-xl font-bold text-gray-650 hover:bg-gray-50 text-sm"
+            <button
+              type="button"
+              @click="showAddNewsModal = false"
+              class="flex-1 py-3 border border-gray-200 rounded-xl font-bold text-gray-600 hover:bg-gray-50 text-sm"
             >
               Hủy
             </button>
-            <button 
-              type="submit" 
-              class="flex-1 py-3 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl text-sm shadow"
+
+            <button
+              type="submit"
+              :disabled="
+                savingNews ||
+                uploadingImage ||
+                categories.length === 0
+              "
+              class="flex-1 py-3 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl text-sm shadow"
             >
-              Lưu bài viết công bố
+              <i
+                v-if="savingNews"
+                class="bi bi-arrow-clockwise animate-spin mr-2"
+              ></i>
+
+              {{
+                savingNews
+                  ? 'Đang lưu...'
+                  : 'Lưu bài viết công bố'
+              }}
             </button>
           </div>
         </form>
       </div>
     </div>
+
+    <!-- MODAL QUẢN LÝ DANH MỤC -->
+
+    <div
+      v-if="showCategoryModal"
+      class="fixed inset-0 bg-black/55 backdrop-blur-sm z-[60] flex items-center justify-center p-4 animate-fade-in"
+    >
+      <div
+        class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 md:p-8 animate-fade-in-up"
+      >
+        <div
+          class="flex justify-between items-center border-b pb-4"
+        >
+          <div>
+            <h3
+              class="text-2xl font-black text-gray-800"
+            >
+              Quản lý danh mục tin tức
+            </h3>
+
+            <p class="text-sm text-gray-400 mt-1">
+              Thêm, chỉnh sửa hoặc xóa chuyên mục bài viết.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            @click="closeCategoryModal"
+            class="text-gray-400 hover:text-gray-600 text-2xl"
+          >
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+
+        <form
+          @submit.prevent="saveCategory"
+          class="mt-6 bg-purple-50/60 border border-purple-100 rounded-2xl p-4"
+        >
+          <label
+            for="category-name"
+            class="block text-sm font-bold text-gray-700 mb-2"
+          >
+            {{
+              isEditingCategory
+                ? 'Cập nhật tên danh mục'
+                : 'Tên danh mục mới'
+            }}
+          </label>
+
+          <div
+            class="flex flex-col sm:flex-row gap-3"
+          >
+            <input
+              id="category-name"
+              v-model="categoryForm.tenDanhMuc"
+              type="text"
+              maxlength="100"
+              required
+              placeholder="Ví dụ: Tin y tế"
+              class="flex-1 px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:border-purple-600 bg-white"
+            />
+
+            <button
+              type="submit"
+              :disabled="savingCategory"
+              class="px-5 py-3 rounded-xl bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white font-bold text-sm"
+            >
+              <i
+                v-if="savingCategory"
+                class="bi bi-arrow-clockwise animate-spin mr-1"
+              ></i>
+
+              {{
+                isEditingCategory
+                  ? 'Cập nhật'
+                  : 'Thêm danh mục'
+              }}
+            </button>
+
+            <button
+              v-if="isEditingCategory"
+              type="button"
+              @click="resetCategoryForm"
+              class="px-5 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold text-sm"
+            >
+              Hủy sửa
+            </button>
+          </div>
+        </form>
+
+        <div class="mt-6">
+          <div
+            class="flex items-center justify-between mb-4"
+          >
+            <h4 class="font-black text-gray-800">
+              Danh sách danh mục
+            </h4>
+
+            <span
+              class="text-xs font-bold text-purple-700 bg-purple-50 px-3 py-1.5 rounded-full"
+            >
+              {{ categories.length }} danh mục
+            </span>
+          </div>
+
+          <div
+            v-if="loadingCategories"
+            class="py-12 text-center text-gray-400"
+          >
+            <i
+              class="bi bi-arrow-clockwise animate-spin text-2xl text-purple-700"
+            ></i>
+
+            <p class="mt-2 font-semibold">
+              Đang tải danh mục...
+            </p>
+          </div>
+
+          <div
+            v-else-if="categories.length === 0"
+            class="py-12 text-center bg-gray-50 rounded-2xl text-gray-400"
+          >
+            <i class="bi bi-tags text-3xl"></i>
+
+            <p class="mt-2 font-semibold">
+              Chưa có danh mục tin tức
+            </p>
+          </div>
+
+          <div v-else class="space-y-3">
+            <div
+              v-for="category in categories"
+              :key="category.id"
+              class="flex items-center justify-between gap-4 border border-gray-100 rounded-2xl px-4 py-3 hover:border-purple-200 hover:bg-purple-50/30 transition-colors"
+            >
+              <div class="min-w-0">
+                <p
+                  class="font-bold text-gray-800 truncate"
+                >
+                  {{ category.tenDanhMuc }}
+                </p>
+
+                <p
+                  class="text-xs text-gray-400 mt-0.5 truncate"
+                >
+                  Slug: {{ category.slug }}
+                </p>
+              </div>
+
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  @click="editCategory(category)"
+                  class="p-2 rounded-lg text-indigo-600 hover:bg-indigo-50 transition-colors"
+                  title="Sửa danh mục"
+                >
+                  <i class="bi bi-pencil-fill"></i>
+                </button>
+
+                <button
+                  type="button"
+                  @click="deleteCategory(category)"
+                  :disabled="
+                    deletingCategoryId === category.id
+                  "
+                  class="p-2 rounded-lg text-rose-500 hover:bg-rose-50 disabled:opacity-50 transition-colors"
+                  title="Xóa danh mục"
+                >
+                  <i
+                    v-if="
+                      deletingCategoryId === category.id
+                    "
+                    class="bi bi-arrow-clockwise animate-spin"
+                  ></i>
+
+                  <i
+                    v-else
+                    class="bi bi-trash"
+                  ></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-4 border-t">
+          <button
+            type="button"
+            @click="closeCategoryModal"
+            class="w-full py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm"
+          >
+            Đóng
+          </button>
+        </div>
+      </div>
+    </div>
+
   </div>
 </template>
