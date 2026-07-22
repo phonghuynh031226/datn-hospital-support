@@ -76,10 +76,14 @@ public class LichHenServiceImpl implements LichHenService {
         }
 
         String deptName = "Chưa phân khoa";
-        if (lh.getBacSi() != null) {
-            List<BacSiKhoa> bsk = bacSiKhoaRepository.findByNhanVienId(lh.getBacSi().getId());
-            if (bsk != null && !bsk.isEmpty()) {
-                deptName = bsk.get(0).getKhoa().getTenKhoa();
+        if (lh.getBacSi() != null && lh.getBacSi().getId() != null) {
+            try {
+                List<BacSiKhoa> bsk = bacSiKhoaRepository.findByNhanVienId(lh.getBacSi().getId());
+                if (bsk != null && !bsk.isEmpty() && bsk.get(0).getKhoa() != null) {
+                    deptName = bsk.get(0).getKhoa().getTenKhoa();
+                }
+            } catch (Exception e) {
+                log.warn("Không lấy được chuyên khoa của bác sĩ ID {}: {}", lh.getBacSi().getId(), e.getMessage());
             }
         }
 
@@ -137,6 +141,14 @@ public class LichHenServiceImpl implements LichHenService {
                 .orElseGet(() -> nhanVienRepository.findByTaiKhoanId(request.getDoctorId())
                         .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin bác sĩ!")));
 
+        // Giới hạn tối đa 4 bệnh nhân / 1 khung giờ cho bác sĩ
+        long currentBooked = lichHenRepository.countByBacSiIdAndNgayHenAndKhungGioAndTrangThaiNot(
+                nv.getId(), request.getNgayHen(), request.getKhungGio(), "DA_HUY"
+        );
+        if (currentBooked >= 4) {
+            throw new RuntimeException("Khung giờ " + request.getKhungGio() + " của Bác sĩ đã đạt giới hạn tối đa 4 bệnh nhân!");
+        }
+
         LichHen lh = LichHen.builder()
                 .benhNhan(bn)
                 .bacSi(nv)
@@ -185,7 +197,7 @@ public class LichHenServiceImpl implements LichHenService {
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public LichHenResponse confirmPayment(Integer id) {
         LichHen lh = lichHenRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Lịch hẹn không tồn tại!"));
@@ -198,8 +210,8 @@ public class LichHenServiceImpl implements LichHenService {
             thanhToanLichHenRepository.save(tt);
         });
 
-        // Cấp số thứ tự khám ở trạng thái CHO_TIEP_NHAN (chờ checkin tại quầy)
-        allocateSoThuTu(lh, "CHO_TIEP_NHAN");
+        // Cấp số thứ tự khám ở trạng thái CHO_GOI
+        allocateSoThuTu(lh, "CHO_GOI");
 
         return mapToResponse(lh);
     }
@@ -304,27 +316,38 @@ public class LichHenServiceImpl implements LichHenService {
     }
 
     public void allocateSoThuTu(LichHen lh, String status) {
-        if (soThuTuRepository.existsByLichHenId(lh.getId())) {
-            return;
-        }
+        try {
+            if (lh == null || soThuTuRepository.existsByLichHenId(lh.getId())) {
+                return;
+            }
 
-        Integer nextStt = 1;
-        Optional<SoThuTu> maxSttOpt = soThuTuRepository.findTopByBacSiIdAndNgayKhamOrderBySoThuTuDesc(lh.getBacSi().getId(), lh.getNgayHen());
-        if (maxSttOpt.isPresent()) {
-            nextStt = maxSttOpt.get().getSoThuTu() + 1;
-        }
+            Integer nextStt = 1;
+            if (lh.getBacSi() != null && lh.getBacSi().getId() != null) {
+                Optional<SoThuTu> maxSttOpt = soThuTuRepository.findTopByBacSiIdAndNgayKhamOrderBySoThuTuDesc(lh.getBacSi().getId(), lh.getNgayHen());
+                if (maxSttOpt.isPresent()) {
+                    nextStt = maxSttOpt.get().getSoThuTu() + 1;
+                }
+            } else {
+                Optional<SoThuTu> maxSttOpt = soThuTuRepository.findTopByNgayKhamOrderBySoThuTuDesc(lh.getNgayHen());
+                if (maxSttOpt.isPresent()) {
+                    nextStt = maxSttOpt.get().getSoThuTu() + 1;
+                }
+            }
 
-        SoThuTu stt = SoThuTu.builder()
-                .lichHen(lh)
-                .benhNhan(lh.getBenhNhan())
-                .bacSi(lh.getBacSi())
-                .ngayKham(lh.getNgayHen())
-                .soThuTu(nextStt)
-                .lanKham("KHAM_MOI")
-                .trangThai(status)
-                .build();
-        soThuTuRepository.save(stt);
-        log.info("Đã cấp STT {} với trạng thái {} cho lịch hẹn ID: {}", nextStt, status, lh.getId());
+            SoThuTu stt = SoThuTu.builder()
+                    .lichHen(lh)
+                    .benhNhan(lh.getBenhNhan())
+                    .bacSi(lh.getBacSi())
+                    .ngayKham(lh.getNgayHen())
+                    .soThuTu(nextStt)
+                    .lanKham("KHAM_MOI")
+                    .trangThai(status)
+                    .build();
+            soThuTuRepository.save(stt);
+            log.info("Đã cấp STT {} với trạng thái {} cho lịch hẹn ID: {}", nextStt, status, lh.getId());
+        } catch (Exception e) {
+            log.error("Lỗi khi cấp số thứ tự: {}", e.getMessage(), e);
+        }
     }
 
     @Override
@@ -355,5 +378,25 @@ public class LichHenServiceImpl implements LichHenService {
         }
 
         return mapToResponse(lh);
+    }
+
+    @Override
+    public java.util.Map<String, Long> getBookedSlotCounts(Integer doctorId, String ngayHenStr) {
+        java.util.Map<String, Long> map = new java.util.HashMap<>();
+        if (doctorId == null || ngayHenStr == null || ngayHenStr.trim().isEmpty()) {
+            return map;
+        }
+        try {
+            LocalDate ngayHen = LocalDate.parse(ngayHenStr);
+            List<LichHen> list = lichHenRepository.findByBacSiIdAndNgayHenAndTrangThaiNot(doctorId, ngayHen, "DA_HUY");
+            for (LichHen lh : list) {
+                if (lh.getKhungGio() != null) {
+                    map.put(lh.getKhungGio(), map.getOrDefault(lh.getKhungGio(), 0L) + 1);
+                }
+            }
+        } catch (Exception e) {
+            log.error("Lỗi khi đếm lượt đặt lịch: {}", e.getMessage());
+        }
+        return map;
     }
 }

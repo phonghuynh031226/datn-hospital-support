@@ -114,14 +114,6 @@ onMounted(() => {
   loadSystemConfig()
 })
 
-<<<<<<< HEAD
-function loadStaff() {
-  const data = localStorage.getItem('hospitalStaff')
-  if (data) {
-    staff.value = JSON.parse(data)
-  } else {
-    staff.value = []
-=======
 async function loadStaff() {
   try {
     const res = await fetch(API_NHAN_VIEN)
@@ -160,14 +152,12 @@ async function loadStaff() {
   } catch (error) {
     console.error(error)
     showToast('Không thể tải danh sách nhân viên từ backend!', 'error')
->>>>>>> develop
+
   }
 }
 
 function loadClinics() {
-<<<<<<< HEAD
-  const data = localStorage.getItem('hospitalClinics')
-=======
+
   const mockClinics = [
     {
       id: 1,
@@ -219,7 +209,7 @@ function loadClinics() {
   const data =
     localStorage.getItem('hospitalClinics')
 
->>>>>>> develop
+
   if (data) {
     try {
       const parsedData = JSON.parse(data)
@@ -248,20 +238,7 @@ function loadClinics() {
       )
     }
   } else {
-<<<<<<< HEAD
-    clinics.value = []
-  }
-}
 
-function loadAccounts() {
-  const data = localStorage.getItem('hospitalAccounts')
-  if (data) {
-    accounts.value = JSON.parse(data)
-  } else {
-    accounts.value = []
-  }
-}
-=======
     clinics.value = mockClinics
 
     localStorage.setItem(
@@ -323,7 +300,7 @@ function loadAccounts() {
 
         }
       }
->>>>>>> develop
+
 
 async function loadNews() {
   try {

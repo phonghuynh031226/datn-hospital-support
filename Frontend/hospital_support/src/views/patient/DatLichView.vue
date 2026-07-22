@@ -44,16 +44,33 @@ const medicalHistory = ref([])
 const selectedMedicalRecordId = ref('')
 
 const departmentList = ref([])
+const allDoctorList = ref([])
 const doctorList = ref([])
 const doctorShifts = ref([])
 const isLoadingShifts = ref(false)
 
+const MAX_PATIENTS_PER_SLOT = 4
+
 const timeSlots = [
-  '08:00 - 08:30', '08:30 - 09:00', '09:00 - 09:30', '09:30 - 10:00',
-  '10:00 - 10:30', '10:30 - 11:00', '11:00 - 11:30',
-  '13:30 - 14:00', '14:00 - 14:30', '14:30 - 15:00', '15:00 - 15:30',
-  '15:30 - 16:00', '16:00 - 16:30'
+  '07:30 - 08:30', '08:30 - 09:30', '09:30 - 10:30', '10:30 - 11:30',
+  '13:30 - 14:30', '14:30 - 15:30', '15:30 - 16:30'
 ]
+
+const bookedCountsMap = ref({})
+
+const fetchBookedSlots = async () => {
+  if (form.value.doctor && form.value.date) {
+    try {
+      const res = await axios.get(`http://localhost:8080/api/lich-hen/booked-slots?doctorId=${form.value.doctor}&ngayHen=${form.value.date}`)
+      bookedCountsMap.value = res.data || {}
+    } catch (err) {
+      console.error('Lỗi khi tải số lượt đặt lịch:', err)
+      bookedCountsMap.value = {}
+    }
+  } else {
+    bookedCountsMap.value = {}
+  }
+}
 
 const getTodayString = () => {
   const d = new Date()
@@ -63,6 +80,18 @@ const getTodayString = () => {
   return `${year}-${month}-${day}`
 }
 const todayString = getTodayString()
+
+const availableDoctorDates = computed(() => {
+  if (!form.value.doctor || !doctorShifts.value || doctorShifts.value.length === 0) return []
+  const todayStr = getTodayString()
+  const map = new Map()
+  doctorShifts.value.forEach(s => {
+    if (s.ngayLam >= todayStr && !map.has(s.ngayLam)) {
+      map.set(s.ngayLam, s)
+    }
+  })
+  return Array.from(map.values()).sort((a, b) => a.ngayLam.localeCompare(b.ngayLam))
+})
 
 const availableTimeSlots = computed(() => {
   let baseSlots = timeSlots
@@ -134,6 +163,7 @@ onMounted(async () => {
   // Load doctors
   try {
     const res = await axios.get('http://localhost:8080/api/bac-si')
+    allDoctorList.value = res.data
     doctorList.value = res.data
   } catch (err) {
     console.error('Lỗi khi tải danh sách bác sĩ:', err)
@@ -212,26 +242,49 @@ watch(() => form.value.bookingType, (newVal) => {
   form.value.doctor = ''
   form.value.symptoms = ''
   form.value.department = ''
+  doctorList.value = [...allDoctorList.value]
+  doctorShifts.value = []
 })
+
+// Flag để tránh vòng lặp khi auto-sync department <-> doctor
+let _syncingFromDoctor = false
+let _syncingFromDept = false
 
 watch(() => form.value.doctor, async (newDocId) => {
   form.value.date = ''
   form.value.timeSlot = ''
   doctorShifts.value = []
   if (!newDocId) return
+
+  // Tự động chọn khoa của bác sĩ được chọn
+  if (!_syncingFromDept) {
+    const doc = allDoctorList.value.find(d => d.id === newDocId)
+    if (doc && doc.khoaList && doc.khoaList.length > 0) {
+      _syncingFromDoctor = true
+      form.value.department = doc.khoaList[0].id
+      // Cập nhật danh sách bác sĩ theo khoa vừa chọn
+      doctorList.value = allDoctorList.value.filter(d => 
+        d.khoaList && d.khoaList.some(k => k.id === doc.khoaList[0].id)
+      )
+      _syncingFromDoctor = false
+    }
+  }
+
   isLoadingShifts.value = true
   try {
     const res = await axios.get(`http://localhost:8080/api/ca-lam-viec/doctor/${newDocId}`)
-    doctorShifts.value = res.data
+    doctorShifts.value = res.data || []
+    // Tự động chọn ngày làm việc đầu tiên của bác sĩ
+    if (availableDoctorDates.value.length > 0) {
+      form.value.date = availableDoctorDates.value[0].ngayLam
+    }
   } catch (err) {
     console.error('Lỗi khi tải lịch làm việc của bác sĩ:', err)
   } finally {
     isLoadingShifts.value = false
-    // Nếu đã có ngày được gán trước (ví dụ khi sửa lịch hẹn), xác thực lại sau khi tải xong ca trực
     if (form.value.date) {
       const shiftOnDate = doctorShifts.value.find(s => s.ngayLam === form.value.date)
       if (!shiftOnDate) {
-        alert(`Bác sĩ không có ca trực vào ngày ${formatDate(form.value.date)}. Vui lòng chọn ngày khác bác sĩ có lịch trực.`)
         form.value.date = ''
         form.value.timeSlot = ''
       }
@@ -239,33 +292,38 @@ watch(() => form.value.doctor, async (newDocId) => {
   }
 })
 
+watch([() => form.value.doctor, () => form.value.date], () => {
+  fetchBookedSlots()
+})
+
 watch(() => form.value.date, (newDate) => {
-  if (!newDate || !form.value.doctor || isLoadingShifts.value) return
-  const shiftOnDate = doctorShifts.value.find(s => s.ngayLam === newDate)
-  if (!shiftOnDate) {
-    alert(`Bác sĩ không có ca trực vào ngày ${formatDate(newDate)}. Vui lòng chọn ngày khác bác sĩ có lịch trực.`)
-    form.value.date = ''
+  if (!newDate) {
+    form.value.timeSlot = ''
+    return
+  }
+  const firstAvailable = availableTimeSlots.value.find(s => (bookedCountsMap.value[s] || 0) < MAX_PATIENTS_PER_SLOT)
+  if (firstAvailable) {
+    form.value.timeSlot = firstAvailable
+  } else {
     form.value.timeSlot = ''
   }
 })
 
 async function onDepartmentChange() {
+  if (_syncingFromDoctor) return
+  _syncingFromDept = true
   form.value.doctor = ''
+  doctorShifts.value = []
   if (!form.value.department) {
-    try {
-      const res = await axios.get('http://localhost:8080/api/bac-si')
-      doctorList.value = res.data
-    } catch (err) {
-      console.error('Lỗi khi tải danh sách bác sĩ:', err)
-    }
+    doctorList.value = [...allDoctorList.value]
+    _syncingFromDept = false
     return
   }
-  try {
-    const res = await axios.get(`http://localhost:8080/api/bac-si?departmentId=${form.value.department}`)
-    doctorList.value = res.data
-  } catch (err) {
-    console.error('Lỗi khi tải danh sách bác sĩ:', err)
-  }
+  // Lọc bác sĩ theo khoa từ allDoctorList (không cần gọi API)
+  doctorList.value = allDoctorList.value.filter(d =>
+    d.khoaList && d.khoaList.some(k => k.id === form.value.department)
+  )
+  _syncingFromDept = false
 }
 
 function getDepartmentName(id) {
@@ -466,31 +524,31 @@ async function confirmBooking() {
       const newBooking = res.data
       
       if (form.value.paymentMethod === 'Online') {
-        // Goi MoMo API de lay payUrl
+        // Gọi VNPay API để lấy URL thanh toán
         tempBookingData.value = newBooking
         showPaymentQRModal.value = true
         isRedirectingToMomo.value = true
 
         try {
           const doctorName = getDoctorName(form.value.doctor)
-          const momoRes = await axios.post('http://localhost:8080/api/momo/create-payment', {
+          const vnpayRes = await axios.post('http://localhost:8080/api/vnpay/create-payment', {
             lichHenId: newBooking.id,
-            amount: 200000,  // Tien tam ung 200.000 VND
-            orderInfo: `Tien tam ung kham benh - ${doctorName} - Ngay ${form.value.date}`
+            amount: 200000,  // Tiền tạm ứng 200.000 VNĐ
+            orderInfo: `Thanh toan tam ung kham benh - ${doctorName} - Ngay ${form.value.date}`
           })
 
-          if (momoRes.data.resultCode === 0 && momoRes.data.payUrl) {
-            // Redirect sang trang thanh toan MoMo
-            window.location.href = momoRes.data.payUrl
+          if ((vnpayRes.data.code === '00' || vnpayRes.data.code === 0) && vnpayRes.data.paymentUrl) {
+            // Redirect sang trang thanh toán VNPay
+            window.location.href = vnpayRes.data.paymentUrl
           } else {
             isRedirectingToMomo.value = false
             showPaymentQRModal.value = false
-            alert('Không thể khởi tạo thanh toán MoMo: ' + (momoRes.data.message || 'Lỗi không xác định'))
+            alert('Không thể khởi tạo thanh toán VNPay: ' + (vnpayRes.data.message || 'Lỗi không xác định'))
           }
-        } catch (momoErr) {
+        } catch (vnpayErr) {
           isRedirectingToMomo.value = false
           showPaymentQRModal.value = false
-          alert('Lỗi kết nối MoMo: ' + (momoErr.response?.data?.message || momoErr.message))
+          alert('Lỗi kết nối cổng thanh toán VNPay: ' + (vnpayErr.response?.data?.message || vnpayErr.message))
         }
       } else {
         // Thanh toan tai quay - hoan thanh luon
@@ -797,18 +855,8 @@ function resetForm() {
                   </option>
                 </select>
 
-                <!-- Lịch trực bác sĩ -->
-                <div v-if="form.doctor && doctorShifts.length > 0" class="mt-3 text-sm text-gray-600 bg-blue-50/60 border border-blue-100 rounded-2xl p-4 space-y-1">
-                  <p class="font-bold text-blue-800 flex items-center gap-1.5"><i class="bi bi-calendar2-check-fill text-blue-600"></i>Lịch trực và phòng của bác sĩ:</p>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 max-h-36 overflow-y-auto pr-1">
-                    <div v-for="shift in doctorShifts" :key="shift.id" class="p-2 border border-blue-50 bg-white rounded-xl text-xs flex flex-col justify-between">
-                      <span class="font-bold text-gray-800">{{ formatDate(shift.ngayLam) }}</span>
-                      <span class="text-blue-600 mt-0.5">Ca {{ shift.caLam === 'SANG' ? 'Sáng (08:00 - 11:30)' : (shift.caLam === 'CHIEU' ? 'Chiều (13:30 - 16:30)' : 'Cả ngày') }}</span>
-                      <span class="text-gray-400 text-[10px] mt-0.5"><i class="bi bi-geo-alt"></i> {{ shift.phongKham }}</span>
-                    </div>
-                  </div>
-                </div>
-                <div v-else-if="form.doctor && doctorShifts.length === 0" class="mt-3 text-sm text-amber-600 bg-amber-50/50 border border-amber-100 rounded-2xl p-4 flex items-center gap-1.5">
+
+                <div v-if="form.doctor && doctorShifts.length === 0" class="mt-3 text-sm text-amber-600 bg-amber-50/50 border border-amber-100 rounded-2xl p-4 flex items-center gap-1.5">
                   <i class="bi bi-exclamation-triangle"></i> Bác sĩ chưa được phân ca trực. Vui lòng chọn ngày khám khác hoặc đổi bác sĩ.
                 </div>
               </div>
@@ -835,7 +883,29 @@ function resetForm() {
                   <label for="booking-date" class="block text-lg font-semibold text-gray-700 mb-2">
                     Chọn ngày đi khám <span class="text-red-500">*</span>
                   </label>
-                  <div class="relative">
+                  
+                  <!-- Đã chọn bác sĩ và bác sĩ có ca trực -->
+                  <select
+                    v-if="form.doctor && availableDoctorDates.length > 0"
+                    id="booking-date"
+                    v-model="form.date"
+                    required
+                    class="w-full px-4 py-3.5 text-lg rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 appearance-none bg-no-repeat bg-right text-gray-700 font-semibold"
+                    style="background-image: url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 12 12%27%3E%3Cpath fill=%27%236b7280%27 d=%27M2 4l4 4 4-4%27/%3E%3C/svg%3E'); background-position: right 16px center;"
+                  >
+                    <option value="" disabled>-- Chọn ngày trực của bác sĩ --</option>
+                    <option v-for="d in availableDoctorDates" :key="d.id || d.ngayLam" :value="d.ngayLam">
+                      {{ formatDate(d.ngayLam) }}
+                    </option>
+                  </select>
+
+                  <!-- Đã chọn bác sĩ nhưng bác sĩ chưa có ca trực -->
+                  <div v-else-if="form.doctor && availableDoctorDates.length === 0" class="px-5 py-3.5 text-sm rounded-2xl border border-amber-200 bg-amber-50 text-amber-800 font-medium">
+                    ⚠️ Bác sĩ chưa được phân ca trực nào
+                  </div>
+
+                  <!-- Chưa chọn bác sĩ cụ thể -->
+                  <div v-else class="relative">
                     <input
                       id="booking-date"
                       v-model="form.date"
@@ -864,8 +934,41 @@ function resetForm() {
                     style="background-image: url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 12 12%27%3E%3Cpath fill=%27%236b7280%27 d=%27M2 4l4 4 4-4%27/%3E%3C/svg%3E'); background-position: right 16px center;"
                   >
                     <option value="" disabled>-- Chọn khung giờ --</option>
-                    <option v-for="t in availableTimeSlots" :key="t" :value="t">{{ t }}</option>
+                    <option 
+                      v-for="t in availableTimeSlots" 
+                      :key="t" 
+                      :value="t"
+                      :disabled="(bookedCountsMap[t] || 0) >= MAX_PATIENTS_PER_SLOT"
+                      :class="(bookedCountsMap[t] || 0) >= MAX_PATIENTS_PER_SLOT ? 'text-red-500 bg-gray-100 font-bold' : ''"
+                    >
+                      {{ t }} {{ (bookedCountsMap[t] || 0) >= MAX_PATIENTS_PER_SLOT ? '— ⛔ Ca đạt giới hạn số lượng (4/4)' : ((bookedCountsMap[t] || 0) > 0 ? `(${bookedCountsMap[t]}/4 người)` : '') }}
+                    </option>
                   </select>
+
+                  <!-- Danh sách Badge khung giờ trực quan -->
+                  <div v-if="form.doctor && form.date" class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div 
+                      v-for="t in availableTimeSlots" 
+                      :key="t"
+                      @click="(bookedCountsMap[t] || 0) < MAX_PATIENTS_PER_SLOT && (form.timeSlot = t)"
+                      class="p-2.5 rounded-xl border text-sm font-semibold cursor-pointer transition-all flex items-center justify-between"
+                      :class="[
+                        (bookedCountsMap[t] || 0) >= MAX_PATIENTS_PER_SLOT 
+                          ? 'bg-gray-100 border-gray-300 text-red-500 cursor-not-allowed opacity-90' 
+                          : (form.timeSlot === t 
+                              ? 'bg-primary-50 border-primary-500 text-primary-700 ring-2 ring-primary-300 font-bold shadow-sm' 
+                              : 'bg-white border-gray-200 text-gray-700 hover:border-primary-300')
+                      ]"
+                    >
+                      <span>{{ t }}</span>
+                      <span v-if="(bookedCountsMap[t] || 0) >= MAX_PATIENTS_PER_SLOT" class="text-xs text-red-600 font-bold bg-red-100 px-2 py-0.5 rounded-md">
+                        ⛔ Đã đủ 4/4 người (Đạt giới hạn)
+                      </span>
+                      <span v-else class="text-xs text-emerald-600 font-medium bg-emerald-50 px-2 py-0.5 rounded-md">
+                        {{ (bookedCountsMap[t] || 0) }}/4 người
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -1053,26 +1156,26 @@ function resetForm() {
       </div>
     </div>
 
-    <!-- ==================== MOMO PAYMENT REDIRECT MODAL ==================== -->
+    <!-- ==================== VNPAY PAYMENT REDIRECT MODAL ==================== -->
     <div v-if="showPaymentQRModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-8 text-center space-y-6 border border-gray-100">
         
-        <!-- MoMo logo + loading -->
+        <!-- VNPay logo + loading -->
         <div class="flex flex-col items-center gap-4">
-          <div class="w-20 h-20 bg-[#ae2070] rounded-2xl flex items-center justify-center shadow-lg">
-            <span class="text-white text-4xl font-black">M</span>
+          <div class="w-20 h-20 bg-blue-600 rounded-2xl flex items-center justify-center shadow-lg">
+            <span class="text-white text-3xl font-black tracking-tighter">VNPAY</span>
           </div>
           <div>
-            <h3 class="text-xl font-extrabold text-gray-800">Đang chuyển đến MoMo</h3>
+            <h3 class="text-xl font-extrabold text-gray-800">Đang chuyển đến VNPay</h3>
             <p class="text-sm text-gray-500 mt-1">Vui lòng chờ trong giây lát...</p>
           </div>
         </div>
 
         <!-- Thong tin thanh toan -->
-        <div class="bg-pink-50 border border-pink-100 rounded-2xl p-4 text-sm text-left space-y-2">
+        <div class="bg-blue-50 border border-blue-100 rounded-2xl p-4 text-sm text-left space-y-2">
           <p class="flex justify-between">
             <span class="text-gray-500">Tiền tạm ứng:</span>
-            <strong class="text-[#ae2070] text-base">200.000 ₫</strong>
+            <strong class="text-blue-700 text-base">200.000 ₫</strong>
           </p>
           <p class="flex justify-between">
             <span class="text-gray-500">Bệnh nhân:</span>
@@ -1090,8 +1193,8 @@ function resetForm() {
 
         <!-- Spinner khi redirect -->
         <div v-if="isRedirectingToMomo" class="flex flex-col items-center gap-3">
-          <div class="w-10 h-10 border-4 border-[#ae2070] border-t-transparent rounded-full animate-spin"></div>
-          <p class="text-sm text-[#ae2070] font-semibold">Đang kết nối cổng thanh toán MoMo...</p>
+          <div class="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+          <p class="text-sm text-blue-600 font-semibold">Đang kết nối cổng thanh toán VNPay...</p>
         </div>
 
         <!-- Nut huy -->

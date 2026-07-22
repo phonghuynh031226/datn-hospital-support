@@ -85,4 +85,12 @@ public class LichHenController {
             return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
         }
     }
+
+    @GetMapping("/booked-slots")
+    public ResponseEntity<?> getBookedSlotCounts(
+            @RequestParam Integer doctorId,
+            @RequestParam String ngayHen
+    ) {
+        return ResponseEntity.ok(service.getBookedSlotCounts(doctorId, ngayHen));
+    }
 }

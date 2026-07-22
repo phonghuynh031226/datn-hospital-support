@@ -52,6 +52,12 @@ public class CaLamViecController {
         );
     }
 
+    // Xem danh sách ca làm việc theo bác sĩ
+    @GetMapping("/doctor/{doctorId}")
+    public ResponseEntity<List<CaLamViecResponse>> getByDoctorId(@PathVariable Integer doctorId) {
+        return ResponseEntity.ok(caLamViecService.getAll(doctorId, null));
+    }
+
     // Xem chi tiết
     @GetMapping("/{id}")
     public ResponseEntity<?> getById(

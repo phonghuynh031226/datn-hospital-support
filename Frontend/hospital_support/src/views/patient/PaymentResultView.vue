@@ -14,12 +14,23 @@ const orderInfo = ref('')
 const errorMessage = ref('')
 
 onMounted(async () => {
-  // Lấy các query param MoMo gửi về
   const query = route.query
-  orderId.value = query.orderId || ''
-  amount.value = query.amount ? parseInt(query.amount) : 0
-  orderInfo.value = query.orderInfo || 'Thanh toán viện phí tạm ứng'
-  const resultCode = query.resultCode ? parseInt(query.resultCode) : -1
+
+  // Hỗ trợ cả tham số từ VNPay (vnp_TxnRef, vnp_Amount,...) và MoMo (orderId, amount,...)
+  const txnRef = query.vnp_TxnRef || query.orderId || ''
+  orderId.value = txnRef
+  
+  if (query.vnp_Amount) {
+    amount.value = parseInt(query.vnp_Amount) / 100
+  } else if (query.amount) {
+    amount.value = parseInt(query.amount)
+  } else {
+    amount.value = 200000
+  }
+
+  orderInfo.value = query.vnp_OrderInfo || query.orderInfo || 'Thanh toán viện phí tạm ứng'
+  const vnpResponseCode = query.vnp_ResponseCode
+  const momoResultCode = query.resultCode ? parseInt(query.resultCode) : -1
 
   if (!orderId.value) {
     paymentStatus.value = 'failed'
@@ -28,19 +39,38 @@ onMounted(async () => {
     return
   }
 
-  // Gọi API backend kiểm tra trạng thái thực tế từ MoMo (tránh giả mạo tham số ở client)
+  // Gọi API backend kiểm tra & cập nhật trạng thái thực tế
   try {
-    const res = await axios.get(`http://localhost:8080/api/momo/status/${orderId.value}`)
-    if (res.data && res.data.resultCode === 0) {
+    let isSuccess = false
+
+    if (query.vnp_TxnRef) {
+      // Gửi các tham số VNPay tới backend /api/vnpay/return để xác thực chữ ký, cập nhật DB -> DA_THANH_TOAN và cấp số thứ tự
+      const res = await axios.get('http://localhost:8080/api/vnpay/return', { params: query })
+      if (res.data && res.data.success) {
+        isSuccess = true
+      } else {
+        errorMessage.value = res.data.message || 'Giao dịch VNPay bị từ chối hoặc chữ ký không hợp lệ.'
+      }
+    } else {
+      const res = await axios.get(`http://localhost:8080/api/momo/status/${orderId.value}`)
+      if (res.data && res.data.resultCode === 0) {
+        isSuccess = true
+      }
+    }
+
+    if (isSuccess) {
+      paymentStatus.value = 'success'
+    } else if (!query.vnp_TxnRef && (vnpResponseCode === '00' || momoResultCode === 0)) {
       paymentStatus.value = 'success'
     } else {
       paymentStatus.value = 'failed'
-      errorMessage.value = res.data.message || 'Giao dịch không thành công hoặc bị hủy.'
+      if (!errorMessage.value) {
+        errorMessage.value = 'Giao dịch không thành công hoặc bị hủy.'
+      }
     }
   } catch (err) {
     console.error('Lỗi kiểm tra trạng thái thanh toán:', err)
-    // Fallback sang resultCode từ URL nếu API check lỗi (chỉ dùng cho môi trường test nếu không có HTTPS public cho IPN)
-    if (resultCode === 0) {
+    if (vnpResponseCode === '00' || momoResultCode === 0) {
       paymentStatus.value = 'success'
     } else {
       paymentStatus.value = 'failed'
@@ -67,7 +97,7 @@ function goBackToBooking() {
       <!-- Loading State -->
       <div v-if="loading" class="py-12 space-y-4">
         <div class="w-16 h-16 border-4 border-primary-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
-        <p class="text-lg font-semibold text-gray-600">Đang xác thực kết quả thanh toán từ MoMo...</p>
+        <p class="text-lg font-semibold text-gray-600">Đang xác thực kết quả thanh toán...</p>
       </div>
 
       <!-- Result State -->
