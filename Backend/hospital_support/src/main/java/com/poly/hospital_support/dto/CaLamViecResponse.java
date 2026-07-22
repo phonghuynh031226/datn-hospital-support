@@ -2,6 +2,7 @@ package com.poly.hospital_support.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
+
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -10,10 +11,12 @@ import java.time.LocalDate;
 
 @Getter
 @Setter
+
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class CaLamViecResponse {
+
 
     private Integer id;
 
@@ -37,3 +40,4 @@ public class CaLamViecResponse {
 
     private String trangThai;
 }
+

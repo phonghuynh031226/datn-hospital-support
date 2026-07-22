@@ -9,10 +9,7 @@ const slides = ref([]);
 let slideInterval = null;
 let doctorInterval = null;
 
-// ========== WHY CHOOSE US ==========
-const whyChooseUsTitle = ref("");
-const whyChooseUsSubtitle = ref("");
-const reasons = ref([]);
+
 
 // ========== DOCTORS ==========
 const doctors = ref([]);
@@ -76,141 +73,37 @@ async function loadBanner() {
   }
 }
 
-// Load Why Choose Us
-function loadWhyChooseUs() {
-  const data = localStorage.getItem('hospitalConfig');
-  if (data) {
-    try {
-      const parsed = JSON.parse(data);
-      whyChooseUsTitle.value = parsed.whyChooseUsTitle || 'Vì Sao Chọn Bệnh Viện Đa Khoa?';
-      whyChooseUsSubtitle.value = parsed.whyChooseUsSubtitle || 'Chúng tôi cam kết mang đến dịch vụ y tế chất lượng cao nhất, vì sức khỏe của bạn và gia đình';
-      reasons.value = parsed.reasons && parsed.reasons.length > 0 ? parsed.reasons : getDefaultReasons();
-    } catch (e) {
-      console.error("Lỗi đọc cấu hình localstorage:", e);
-      setDefaultWhyChooseUs();
-    }
-  } else {
-    setDefaultWhyChooseUs();
-  }
-}
 
-function getDefaultReasons() {
-  return [
-    {
-      icon: 'bi-people-fill',
-      title: 'Đội Ngũ Chuyên Gia',
-      desc: 'Hơn 50 bác sĩ đầu ngành, giàu kinh nghiệm, được đào tạo tại các trường y khoa hàng đầu trong và ngoài nước.',
-      color: 'from-blue-500 to-blue-700'
-    },
-    {
-      icon: 'bi-gpu-card',
-      title: 'Thiết Bị Hiện Đại',
-      desc: 'Hệ thống trang thiết bị y tế tiên tiến, nhập khẩu từ Đức, Nhật Bản, đảm bảo chẩn đoán chính xác nhất.',
-      color: 'from-emerald-500 to-emerald-700'
-    },
-    {
-      icon: 'bi-cash-coin',
-      title: 'Chi Phí Hợp Lý',
-      desc: 'Cam kết chi phí minh bạch, hợp lý. Hỗ trợ bảo hiểm y tế và các chương trình ưu đãi cho bệnh nhân.',
-      color: 'from-amber-500 to-amber-700'
-    },
-    {
-      icon: 'bi-heart-pulse-fill',
-      title: 'Phục Vụ Tận Tâm',
-      desc: 'Dịch vụ chăm sóc chu đáo, tận tâm từ khâu tiếp đón đến điều trị. Luôn lấy bệnh nhân làm trung tâm.',
-      color: 'from-rose-500 to-rose-700'
-    }
-  ];
-}
-
-function setDefaultWhyChooseUs() {
-  whyChooseUsTitle.value = 'Vì Sao Chọn Bệnh Viện Đa Khoa?';
-  whyChooseUsSubtitle.value = 'Chúng tôi cam kết mang đến dịch vụ y tế chất lượng cao nhất, vì sức khỏe của bạn và gia đình';
-  reasons.value = getDefaultReasons();
-}
 
 // Load Doctors
 async function loadDoctors() {
   try {
     const response = await axios.get("http://localhost:8080/api/bac-si");
     const list = response.data || [];
-    if (list.length > 0) {
-      doctors.value = list.map(function (item, index) {
-        return {
-          name: item.hoTen,
-          specialty: item.chuyenKhoa || "",
-          experience: item.chucVu || "Bác sĩ điều trị",
-          image: item.anhNhanVien || "",
-          desc: item.bio || "Bác sĩ chuyên khoa giỏi, giàu kinh nghiệm, tận tâm phục vụ bệnh nhân.",
-        };
-      });
-    } else {
-      doctors.value = getDefaultDoctors();
-    }
+    doctors.value = list.map(function (item, index) {
+      return {
+        name: item.hoTen,
+        specialty: item.chuyenKhoa || "",
+        experience: item.chucVu || "Bác sĩ điều trị",
+        image: item.anhNhanVien || "",
+        desc: item.bio || "Bác sĩ chuyên khoa giỏi, giàu kinh nghiệm, tận tâm phục vụ bệnh nhân.",
+      };
+    });
   } catch (error) {
     console.error("Lỗi tải bác sĩ:", error);
-    doctors.value = getDefaultDoctors();
+    doctors.value = [];
   }
-}
-
-function getDefaultDoctors() {
-  return [
-    {
-      name: "PGS.TS Nguyễn Văn An",
-      specialty: "Khoa Tim Mạch",
-      experience: "Trưởng khoa - 20 năm kinh nghiệm",
-      image: "/images/doctors/bacsi1.jpg",
-      desc: "Nguyên Phó Giám dốc Bệnh viện Tim, Giáo sư thỉnh giảng Đại học Y Hà Nội. Chuyên sâu về can thiệp tim mạch, điều trị suy tim và tăng huyết áp."
-    },
-    {
-      name: "TS.BS Trần Thị Mai",
-      specialty: "Khoa Sản Phụ Khoa",
-      experience: "Phó khoa - 15 năm kinh nghiệm",
-      image: "/images/doctors/bacsi2.jpg",
-      desc: "Tốt nghiệp Tiến sĩ tại Pháp. Hơn 20 năm kinh nghiệm trong chẩn đoán trước sinh và phẫu thuật phụ khoa nội soi phức tạp."
-    },
-    {
-      name: "ThS.BS Phạm Thùy Linh",
-      specialty: "Khoa Nhi",
-      experience: "Bác sĩ điều trị - 10 năm kinh nghiệm",
-      image: "/images/doctors/bacsi3.jpg",
-      desc: "Thạc sĩ Nhi khoa Đại học Y Hà Nội. Yêu trẻ em, có kinh nghiệm chuyên sâu về dinh dưỡng, hô hấp và tiêm chủng trẻ em."
-    },
-    {
-      name: "GS.TS Lê Hoàng Minh",
-      specialty: "Khoa Ngoại Tổng Hợp",
-      experience: "Cố vấn chuyên môn - 25 năm kinh nghiệm",
-      image: "/images/doctors/bacsi4.jpg",
-      desc: "Giáo sư đầu ngành ngoại khoa Việt Nam. Đã trực tiếp phẫu thuật thành công hàng ngàn ca ngoại tiêu hóa và chấn thương nặng."
-    }
-  ];
 }
 
 // Load Departments
 async function loadDepartments() {
   try {
     const response = await axios.get("http://localhost:8080/api/khoa");
-    const list = response.data || [];
-    if (list.length > 0) {
-      departments.value = list;
-    } else {
-      departments.value = getDefaultDepartments();
-    }
+    departments.value = response.data || [];
   } catch (error) {
     console.error("Lỗi tải khoa:", error);
-    departments.value = getDefaultDepartments();
+    departments.value = [];
   }
-}
-
-function getDefaultDepartments() {
-  return [
-    { tenKhoa: "Khoa Nội Tổng Hợp", moTaNgan: "Khám và điều trị bệnh nội khoa, chăm sóc sức khỏe toàn diện." },
-    { tenKhoa: "Khoa Ngoại Tổng Hợp", moTaNgan: "Khám và thực hiện phẫu thuật ngoại khoa cho mọi lứa tuổi." },
-    { tenKhoa: "Khoa Nhi", moTaNgan: "Chăm sóc sức khỏe y tế chuyên sâu cho trẻ sơ sinh và trẻ nhỏ." },
-    { tenKhoa: "Khoa Tim Mạch", moTaNgan: "Chẩn đoán và điều trị hiệu quả các bệnh lý tim mạch phức tạp." },
-    { tenKhoa: "Khoa Da Liễu", moTaNgan: "Khám và điều trị các bệnh về da, thẩm mỹ da liễu an toàn." },
-    { tenKhoa: "Khoa Dược", moTaNgan: "Bộ phận phân tích, cấp phát thuốc chuẩn chỉnh và chất lượng." }
-  ];
 }
 
 // Load News
@@ -251,34 +144,7 @@ async function loadNews() {
   }
 }
 
-function getDefaultNews() {
-  return [
-    {
-      id: 1,
-      image: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3",
-      title: "Chương Trình Khám Sức Khỏe Miễn Phí Cho Người Cao Tuổi",
-      summary: "Nhân ngày Người cao tuổi Việt Nam, bệnh viện tổ chức chương trình khám và tư vấn sức khỏe miễn phí cho người cao tuổi trên địa bàn...",
-      date: "01/07/2026",
-      category: "Sự kiện"
-    },
-    {
-      id: 2,
-      image: "https://images.unsplash.com/photo-1504813184591-01552ff75805?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3",
-      title: "Tầm Quan Trọng Của Việc Kiểm Tra Sức Khỏe Định Kỳ",
-      summary: "Khám sức khỏe định kỳ giúp phát hiện sớm các nguy cơ bệnh lý tiềm ẩn, từ đó đưa ra phác đồ điều trị kịp thời và bảo vệ sức khỏe tốt nhất...",
-      date: "30/06/2026",
-      category: "Y khoa"
-    },
-    {
-      id: 3,
-      image: "https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3",
-      title: "Bệnh Viện Đa Khoa Đầu Tư Hệ Thống Chụp Cắt Lớp Vi Tính 128 Dãy Hiện Đại",
-      summary: "Hệ thống chụp CT 128 dãy giúp tăng tốc độ chụp, giảm lượng tia xạ và nâng cao độ chính xác trong việc chẩn đoán các tổn thương tinh vi...",
-      date: "28/06/2026",
-      category: "Tin tức"
-    }
-  ];
-}
+
 
 // ========== CAROUSEL NAVIGATION FUNCTIONS ==========
 function updateDisplayCount() {
@@ -314,7 +180,6 @@ function prevDoctor() {
 // ========== LIFECYCLE HOOKS ==========
 onMounted(() => {
   loadBanner();
-  loadWhyChooseUs();
   loadDoctors();
   loadDepartments();
   loadNews();
@@ -407,43 +272,7 @@ onUnmounted(() => {
   </div>
 </section>
 
-    <!-- mục vì sao chọn bệnh viện -->
-    <section
-      id="why-choose-us"
-      data-animate
-      class="pt-16 pb-8 md:pt-20 md:pb-10 bg-white"
-    >
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-14">
-          <span class="inline-block px-4 py-1.5 bg-primary-50 text-primary-700 text-sm font-semibold rounded-full mb-4">
-            <i class="bi bi-star-fill mr-1"></i> Vì sao chọn chúng tôi
-          </span>
-          <h2 class="section-title">{{ whyChooseUsTitle }}</h2>
-          <p class="section-subtitle">
-            {{ whyChooseUsSubtitle }}
-          </p>
-        </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
-          <div
-            v-for="(reason, index) in reasons"
-            :key="index"
-            class="card-hover group bg-white rounded-2xl border border-gray-100 p-7 text-center"
-            :class="visibleSections.has('why-choose-us') ? 'animate-fade-in-up' : 'opacity-0'"
-            :style="{ animationDelay: `${index * 0.15}s` }"
-          >
-            <div
-              class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-gradient-to-br flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300"
-              :class="reason.color"
-            >
-              <i :class="'bi ' + reason.icon" class="text-2xl text-white"></i>
-            </div>
-            <h3 class="text-lg font-bold text-gray-800 mb-3">{{ reason.title }}</h3>
-            <p class="text-sm text-gray-500 leading-relaxed">{{ reason.desc }}</p>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <!-- danh sách bác sĩ được ghim -->
     <section

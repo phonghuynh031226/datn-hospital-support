@@ -1,4 +1,4 @@
-package com.poly.hospital_support.service.impl;
+package com.poly.hospital_support.impl;
 
 import com.poly.hospital_support.dto.BaoCaoKhamBenhResponse;
 import com.poly.hospital_support.entity.LichHen;
@@ -17,156 +17,142 @@ import java.util.Map;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class BaoCaoKhamBenhServiceImpl
-        implements BaoCaoKhamBenhService {
+                implements BaoCaoKhamBenhService {
 
-    private final LichHenRepository lichHenRepository;
+        private final LichHenRepository lichHenRepository;
 
-    @Override
-    public Map<String, Object> getBaoCao(
-            LocalDate tuNgay,
-            LocalDate denNgay,
-            Integer maBacSi,
-            Integer maKhoa,
-            String trangThai
-    ) {
-        validateDateRange(tuNgay, denNgay);
+        @Override
+        public Map<String, Object> getBaoCao(
+                        LocalDate tuNgay,
+                        LocalDate denNgay,
+                        Integer maBacSi,
+                        Integer maKhoa,
+                        String trangThai) {
+                validateDateRange(tuNgay, denNgay);
 
-        String trangThaiLoc = normalizeTrangThai(trangThai);
+                String trangThaiLoc = normalizeTrangThai(trangThai);
 
-        long tongLichHen = lichHenRepository.countForReport(
-                tuNgay,
-                denNgay,
-                maBacSi,
-                trangThaiLoc
-        );
+                long tongLichHen = lichHenRepository.countForReport(
+                                tuNgay,
+                                denNgay,
+                                maBacSi,
+                                trangThaiLoc);
 
-        long choXacNhan = lichHenRepository.countForReport(
-                tuNgay,
-                denNgay,
-                maBacSi,
-                "CHO_XAC_NHAN"
-        );
+                long choXacNhan = lichHenRepository.countForReport(
+                                tuNgay,
+                                denNgay,
+                                maBacSi,
+                                "CHO_XAC_NHAN");
 
-        long daXacNhan = lichHenRepository.countForReport(
-                tuNgay,
-                denNgay,
-                maBacSi,
-                "DA_XAC_NHAN"
-        );
+                long daXacNhan = lichHenRepository.countForReport(
+                                tuNgay,
+                                denNgay,
+                                maBacSi,
+                                "DA_XAC_NHAN");
 
-        long daHuy = lichHenRepository.countForReport(
-                tuNgay,
-                denNgay,
-                maBacSi,
-                "DA_HUY"
-        );
+                long daHuy = lichHenRepository.countForReport(
+                                tuNgay,
+                                denNgay,
+                                maBacSi,
+                                "DA_HUY");
 
-        List<BaoCaoKhamBenhResponse> danhSach = getDanhSach(
-                tuNgay,
-                denNgay,
-                maBacSi,
-                maKhoa,
-                trangThaiLoc
-        );
+                List<BaoCaoKhamBenhResponse> danhSach = getDanhSach(
+                                tuNgay,
+                                denNgay,
+                                maBacSi,
+                                maKhoa,
+                                trangThaiLoc);
 
-        Map<String, Object> result = new LinkedHashMap<>();
+                Map<String, Object> result = new LinkedHashMap<>();
 
-        result.put("tongLichHen", tongLichHen);
-        result.put("choXacNhan", choXacNhan);
-        result.put("daXacNhan", daXacNhan);
-        result.put("daHuy", daHuy);
-        result.put("danhSach", danhSach);
+                result.put("tongLichHen", tongLichHen);
+                result.put("choXacNhan", choXacNhan);
+                result.put("daXacNhan", daXacNhan);
+                result.put("daHuy", daHuy);
+                result.put("danhSach", danhSach);
 
-        return result;
-    }
-
-    @Override
-    public List<BaoCaoKhamBenhResponse> getDanhSach(
-            LocalDate tuNgay,
-            LocalDate denNgay,
-            Integer maBacSi,
-            Integer maKhoa,
-            String trangThai
-    ) {
-        validateDateRange(tuNgay, denNgay);
-
-        String trangThaiLoc = normalizeTrangThai(trangThai);
-
-        List<LichHen> danhSachLichHen =
-                lichHenRepository.findForReport(
-                        tuNgay,
-                        denNgay,
-                        maBacSi,
-                        trangThaiLoc
-                );
-
-        return danhSachLichHen
-                .stream()
-                .map(this::convertToResponse)
-                .toList();
-    }
-
-    private BaoCaoKhamBenhResponse convertToResponse(
-            LichHen lichHen
-    ) {
-        String tenBenhNhan = null;
-        String tenBacSi = null;
-
-        if (lichHen.getBenhNhan() != null) {
-            tenBenhNhan = lichHen
-                    .getBenhNhan()
-                    .getHoTen();
+                return result;
         }
 
-        if (lichHen.getBacSi() != null) {
-            tenBacSi = lichHen
-                    .getBacSi()
-                    .getHoTen();
+        @Override
+        public List<BaoCaoKhamBenhResponse> getDanhSach(
+                        LocalDate tuNgay,
+                        LocalDate denNgay,
+                        Integer maBacSi,
+                        Integer maKhoa,
+                        String trangThai) {
+                validateDateRange(tuNgay, denNgay);
+
+                String trangThaiLoc = normalizeTrangThai(trangThai);
+
+                List<LichHen> danhSachLichHen = lichHenRepository.findForReport(
+                                tuNgay,
+                                denNgay,
+                                maBacSi,
+                                trangThaiLoc);
+
+                return danhSachLichHen
+                                .stream()
+                                .map(this::convertToResponse)
+                                .toList();
         }
 
-        return BaoCaoKhamBenhResponse.builder()
-                .id(lichHen.getId())
-                .tenBenhNhan(tenBenhNhan)
-                .tenBacSi(tenBacSi)
+        private BaoCaoKhamBenhResponse convertToResponse(
+                        LichHen lichHen) {
+                String tenBenhNhan = null;
+                String tenBacSi = null;
 
-                // Tạm thời chưa lấy khoa vì phần database khoa
-                // vẫn đang thiếu cột gia_kham và truong_khoa.
-                .tenKhoa("Chưa cập nhật")
+                if (lichHen.getBenhNhan() != null) {
+                        tenBenhNhan = lichHen
+                                        .getBenhNhan()
+                                        .getHoTen();
+                }
 
-                .ngayHen(
-                        lichHen.getNgayHen() != null
-                                ? lichHen.getNgayHen().toString()
-                                : null
-                )
-                .khungGio(lichHen.getKhungGio())
-                .trangThai(lichHen.getTrangThai())
-                .nguonTao(lichHen.getNguonTao())
-                .build();
-    }
+                if (lichHen.getBacSi() != null) {
+                        tenBacSi = lichHen
+                                        .getBacSi()
+                                        .getHoTen();
+                }
 
-    private String normalizeTrangThai(
-            String trangThai
-    ) {
-        if (trangThai == null || trangThai.isBlank()) {
-            return null;
+                return BaoCaoKhamBenhResponse.builder()
+                                .id(lichHen.getId())
+                                .tenBenhNhan(tenBenhNhan)
+                                .tenBacSi(tenBacSi)
+
+                                // Tạm thời chưa lấy khoa vì phần database khoa
+                                // vẫn đang thiếu cột gia_kham và truong_khoa.
+                                .tenKhoa("Chưa cập nhật")
+
+                                .ngayHen(
+                                                lichHen.getNgayHen() != null
+                                                                ? lichHen.getNgayHen().toString()
+                                                                : null)
+                                .khungGio(lichHen.getKhungGio())
+                                .trangThai(lichHen.getTrangThai())
+                                .nguonTao(lichHen.getNguonTao())
+                                .build();
         }
 
-        return trangThai
-                .trim()
-                .toUpperCase();
-    }
+        private String normalizeTrangThai(
+                        String trangThai) {
+                if (trangThai == null || trangThai.isBlank()) {
+                        return null;
+                }
 
-    private void validateDateRange(
-            LocalDate tuNgay,
-            LocalDate denNgay
-    ) {
-        if (tuNgay != null
-                && denNgay != null
-                && tuNgay.isAfter(denNgay)) {
-
-            throw new IllegalArgumentException(
-                    "Từ ngày không được lớn hơn đến ngày"
-            );
+                return trangThai
+                                .trim()
+                                .toUpperCase();
         }
-    }
+
+        private void validateDateRange(
+                        LocalDate tuNgay,
+                        LocalDate denNgay) {
+                if (tuNgay != null
+                                && denNgay != null
+                                && tuNgay.isAfter(denNgay)) {
+
+                        throw new IllegalArgumentException(
+                                        "Từ ngày không được lớn hơn đến ngày");
+                }
+        }
 }

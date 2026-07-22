@@ -113,8 +113,7 @@ function confirmLabResults(id) {
       alert(`Kết quả xét nghiệm của ${b.fullName} đã sẵn sàng! Đã chuyển sang Làn 2.`)
       return {
         ...b,
-        status: 'Làn 2',
-        testResults: generateMockResults(b.testOrdered || ['bloodTest'])
+        status: 'Làn 2'
       }
     }
     return b
@@ -122,14 +121,6 @@ function confirmLabResults(id) {
   emit('update-bookings', list)
 }
 
-function generateMockResults(tests) {
-  const results = {}
-  if (tests.includes('bloodTest')) results.bloodTest = 'Hồng cầu: 4.5 T/l (BT). Bạch cầu: 7.2 G/l (BT). Glucose: 5.6 mmol/l (BT). Creatinin: 88 µmol/l (BT).'
-  if (tests.includes('xray')) results.xray = 'X-Quang tim phổi thẳng: Không tổn thương nhu mô phổi. Bóng tim không to. Vòm hoành đều.'
-  if (tests.includes('ultrasound')) results.ultrasound = 'Siêu âm ổ bụng: Gan, mật, tụy, lách bình thường. Dạ dày tăng co bóp nhẹ. Không dịch ổ bụng.'
-  if (tests.includes('ctscan')) results.ctscan = 'CT-Scanner sọ não: Không ổ xuất huyết hay u não. Hệ thống não thất bình thường.'
-  return results
-}
 </script>
 
 <template>

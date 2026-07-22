@@ -152,10 +152,12 @@ async function loadStaff() {
   } catch (error) {
     console.error(error)
     showToast('Không thể tải danh sách nhân viên từ backend!', 'error')
+
   }
 }
 
 function loadClinics() {
+
   const mockClinics = [
     {
       id: 1,
@@ -207,6 +209,7 @@ function loadClinics() {
   const data =
     localStorage.getItem('hospitalClinics')
 
+
   if (data) {
     try {
       const parsedData = JSON.parse(data)
@@ -235,6 +238,7 @@ function loadClinics() {
       )
     }
   } else {
+
     clinics.value = mockClinics
 
     localStorage.setItem(
@@ -296,6 +300,7 @@ function loadClinics() {
 
         }
       }
+
 
 async function loadNews() {
   try {
