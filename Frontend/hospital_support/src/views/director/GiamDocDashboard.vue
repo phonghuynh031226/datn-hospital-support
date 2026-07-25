@@ -92,14 +92,17 @@ const doctorsList = computed(() => {
 })
 
 watch(activeMenu, newTab => {
-  router
-    .replace({
-      query: {
-        ...route.query,
-        tab: newTab
-      }
-    })
-    .catch(() => {})
+  router.replace({
+    query: {
+      ...route.query,
+      tab: newTab
+    }
+  }).catch(error => {
+    console.error(
+      'Không thể cập nhật tab:',
+      error
+    )
+  })
 })
 
 onMounted(() => {
@@ -155,94 +158,7 @@ async function loadStaff() {
   }
 }
 
-function loadClinics() {
-  const mockClinics = [
-    {
-      id: 1,
-      name: 'Tim mạch',
-      price: 150000,
-      headDoctor: 'PGS.TS Nguyễn Văn An',
-      description:
-        'Khám và điều trị các bệnh về tim mạch.',
-      status: 'HOAT_DONG'
-    },
-    {
-      id: 2,
-      name: 'Sản phụ khoa',
-      price: 180000,
-      headDoctor: 'TS.BS Trần Thị Mai',
-      description:
-        'Khám và chăm sóc sức khỏe sản phụ khoa.',
-      status: 'HOAT_DONG'
-    },
-    {
-      id: 3,
-      name: 'Ngoại khoa',
-      price: 200000,
-      headDoctor: 'GS.TS Lê Hoàng Minh',
-      description:
-        'Khám và điều trị các bệnh ngoại khoa.',
-      status: 'HOAT_DONG'
-    },
-    {
-      id: 4,
-      name: 'Nhi khoa',
-      price: 120000,
-      headDoctor: 'ThS.BS Phạm Thùy Linh',
-      description:
-        'Khám và điều trị bệnh cho trẻ em.',
-      status: 'HOAT_DONG'
-    },
-    {
-      id: 5,
-      name: 'Mắt',
-      price: 100000,
-      headDoctor: 'TS.BS Lê Thị Lan',
-      description:
-        'Khám và điều trị các bệnh về mắt.',
-      status: 'TAM_NGUNG'
-    }
-  ]
-
-  const data =
-    localStorage.getItem('hospitalClinics')
-
-  if (data) {
-    try {
-      const parsedData = JSON.parse(data)
-
-      clinics.value = parsedData.map(
-        (clinic, index) => ({
-          id: clinic.id || index + 1,
-          name: clinic.name || '',
-          price: Number(clinic.price || 0),
-          headDoctor: clinic.headDoctor || '',
-          description: clinic.description || '',
-          status: clinic.status || 'HOAT_DONG'
-        })
-      )
-    } catch (error) {
-      console.error(
-        'Lỗi đọc danh sách chuyên khoa:',
-        error
-      )
-
-      clinics.value = mockClinics
-
-      localStorage.setItem(
-        'hospitalClinics',
-        JSON.stringify(mockClinics)
-      )
-    }
-  } else {
-    clinics.value = mockClinics
-
-    localStorage.setItem(
-      'hospitalClinics',
-      JSON.stringify(mockClinics)
-    )
-  }
-}
+loadClinics()
 
       async function loadAccounts() {
         try {
@@ -296,6 +212,58 @@ function loadClinics() {
 
         }
       }
+
+const API_KHOA =
+  'http://localhost:8080/api/khoa'
+
+async function loadClinics() {
+  try {
+    const response = await axios.get(API_KHOA)
+
+    const data = Array.isArray(response.data)
+      ? response.data
+      : []
+
+    clinics.value = data.map(item => ({
+      id: item.id,
+
+      name: item.tenKhoa || '',
+
+      price: Number(
+        item.giaKham || 0
+      ),
+
+      headDoctor:
+        item.truongKhoa || '',
+
+      description:
+        item.moTaNgan || '',
+
+      status:
+        Number(item.trangThai) === 1
+          ? 'HOAT_DONG'
+          : 'TAM_NGUNG',
+
+      slug: item.slug || '',
+
+      introduction:
+        item.noiDungGioiThieu || '',
+
+      equipment:
+        item.trangThietBi || '',
+
+      order:
+        item.thuTu ?? 0
+    }))
+  } catch (error) {
+    console.error(
+      'Không thể tải danh sách chuyên khoa:',
+      error
+    )
+
+    clinics.value = []
+  }
+}
 
 async function loadNews() {
   try {
@@ -355,10 +323,6 @@ async function loadSystemConfig() {
 function updateClinics(newClinics) {
   clinics.value = newClinics
 
-  localStorage.setItem(
-    'hospitalClinics',
-    JSON.stringify(newClinics)
-  )
 }
 
 
@@ -377,7 +341,6 @@ async function saveSystemConfig(newConfig) {
     return
   }
   systemConfig.value = newConfig
-  localStorage.setItem('hospitalConfig', JSON.stringify(newConfig))
   alert('Đã lưu cấu hình hệ thống bệnh viện thành công!')
 }
 

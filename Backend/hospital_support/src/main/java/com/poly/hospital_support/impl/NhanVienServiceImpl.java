@@ -181,6 +181,7 @@ public class NhanVienServiceImpl implements NhanVienService {
                 )
                 .ngaySinh(request.getNgaySinh())
                 .ngayLam(request.getNgayLam())
+                .anhNhanVien(request.getAnhNhanVien())
                 .build();
 
         NhanVien savedNhanVien =
@@ -278,6 +279,10 @@ public class NhanVienServiceImpl implements NhanVienService {
 
         nhanVien.setNgayLam(
                 request.getNgayLam()
+        );
+
+        nhanVien.setAnhNhanVien(
+                request.getAnhNhanVien()
         );
 
         NhanVien savedNhanVien =
@@ -583,6 +588,9 @@ public class NhanVienServiceImpl implements NhanVienService {
                 )
                 .maKhoa(null)
                 .tenKhoa(null)
+                .anhNhanVien(
+                        nhanVien.getAnhNhanVien()
+                )
                 .build();
     }
 }

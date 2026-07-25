@@ -34,4 +34,6 @@ public class NhanVienResponse {
     private Integer maKhoa;
 
     private String tenKhoa;
+
+    private String anhNhanVien;
 }

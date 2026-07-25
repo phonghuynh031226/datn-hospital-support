@@ -14,10 +14,14 @@ const emit = defineEmits(['reload-staff'])
 const API_URL =
   'http://localhost:8080/api/bac-si/giam-doc/nhan-vien'
 
+const API_UPLOAD_URL =
+  'http://localhost:8080/api/cai-dat/upload'
+
 const showModal = ref(false)
 const isEditing = ref(false)
 const editingId = ref(null)
 const isSaving = ref(false)
+const isUploadingImage = ref(false)
 const searchText = ref('')
 
 const emptyForm = () => ({
@@ -30,7 +34,8 @@ const emptyForm = () => ({
   email: '',
   matKhau: '',
   vaiTro: 'BAC_SI',
-  trangThai: 1
+  trangThai: 1,
+  anhNhanVien: ''
 })
 
 const form = ref(emptyForm())
@@ -104,7 +109,12 @@ function openEditModal(employee) {
     matKhau: '',
     vaiTro: roleToCode(employee.role),
     trangThai:
-      employee.status === 'Đang trực' ? 1 : 0
+      employee.status === 'Đang trực' ? 1 : 0,
+    anhNhanVien:
+      employee.anhNhanVien ||
+      employee.image ||
+      employee.avatar ||
+      ''
   }
 
   showModal.value = true
@@ -172,6 +182,96 @@ function validateForm() {
   return true
 }
 
+async function handleEmployeeImage(event) {
+  const file = event.target.files?.[0]
+
+  if (!file) {
+    return
+  }
+
+  if (!file.type.startsWith('image/')) {
+    alert('Vui lòng chọn đúng định dạng hình ảnh')
+    event.target.value = ''
+    return
+  }
+
+  const maxSize = 5 * 1024 * 1024
+
+  if (file.size > maxSize) {
+    alert('Dung lượng ảnh không được vượt quá 5MB')
+    event.target.value = ''
+    return
+  }
+
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('type', 'staff')
+
+  isUploadingImage.value = true
+
+  try {
+    const response = await axios.post(
+      API_UPLOAD_URL,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      }
+    )
+
+    if (!response.data?.url) {
+      throw new Error('Server không trả về đường dẫn ảnh')
+    }
+
+    form.value.anhNhanVien = response.data.url
+    alert('Tải ảnh nhân viên thành công')
+  } catch (error) {
+    console.error('Lỗi tải ảnh nhân viên:', error)
+
+    alert(
+      error.response?.data?.error ||
+      'Không thể tải ảnh nhân viên lên server'
+    )
+  } finally {
+    isUploadingImage.value = false
+    event.target.value = ''
+  }
+}
+
+function removeEmployeeImage() {
+  form.value.anhNhanVien = ''
+}
+
+function getEmployeeImage(employee) {
+  const image =
+    employee.anhNhanVien ||
+    employee.image ||
+    employee.avatar
+
+  if (!image) return ''
+
+  if (image.startsWith('http')) {
+    return image
+  }
+
+  return `http://localhost:8080${image}`
+}
+
+function formatDate(value) {
+  if (!value) {
+    return 'Chưa cập nhật'
+  }
+
+  const date = new Date(value)
+
+  if (Number.isNaN(date.getTime())) {
+    return value
+  }
+
+  return date.toLocaleDateString('vi-VN')
+}
+
 async function saveEmployee() {
   if (!validateForm()) {
     return
@@ -190,7 +290,8 @@ async function saveEmployee() {
     email: form.value.email.trim(),
     matKhau: form.value.matKhau,
     vaiTro: form.value.vaiTro,
-    trangThai: Number(form.value.trangThai)
+    trangThai: Number(form.value.trangThai),
+    anhNhanVien: form.value.anhNhanVien || null
   }
 
   try {
@@ -305,11 +406,11 @@ function getStatusClass(status) {
               class="bg-gray-50 border-b border-gray-100 text-gray-500"
             >
               <th class="py-4 px-5">ID</th>
-              <th class="py-4 px-5">Họ tên</th>
-              <th class="py-4 px-5">Email</th>
-              <th class="py-4 px-5">Số điện thoại</th>
+              <th class="py-4 px-5">Nhân viên</th>
+              <th class="py-4 px-5">Liên hệ</th>
               <th class="py-4 px-5">Vai trò</th>
-              <th class="py-4 px-5">Giới tính</th>
+              <th class="py-4 px-5">Thông tin cá nhân</th>
+              <th class="py-4 px-5">Ngày vào làm</th>
               <th class="py-4 px-5">Trạng thái</th>
               <th class="py-4 px-5 text-center">Hành động</th>
             </tr>
@@ -325,16 +426,48 @@ function getStatusClass(status) {
                 {{ employee.id }}
               </td>
 
-              <td class="py-4 px-5 font-bold text-gray-800">
-                {{ employee.name }}
+              <td class="py-4 px-5">
+                <div class="flex items-center gap-3 min-w-[220px]">
+                  <div
+                    class="w-12 h-12 rounded-xl overflow-hidden bg-purple-50 border border-purple-100 flex items-center justify-center flex-shrink-0"
+                  >
+                    <img
+                      v-if="getEmployeeImage(employee)"
+                      :src="getEmployeeImage(employee)"
+                      :alt="employee.name"
+                      class="w-full h-full object-cover"
+                    />
+
+                    <i
+                      v-else
+                      class="bi bi-person-fill text-xl text-purple-400"
+                    ></i>
+                  </div>
+
+                  <div>
+                    <p class="font-bold text-gray-800">
+                      {{ employee.name }}
+                    </p>
+
+                    <p class="text-xs text-gray-400 mt-1">
+                      {{ employee.gender || 'Chưa cập nhật giới tính' }}
+                    </p>
+                  </div>
+                </div>
               </td>
 
               <td class="py-4 px-5">
-                {{ employee.email || 'Chưa cập nhật' }}
-              </td>
+                <div class="space-y-1 min-w-[190px]">
+                  <p class="text-gray-700">
+                    <i class="bi bi-envelope-fill text-purple-500 mr-2"></i>
+                    {{ employee.email || 'Chưa cập nhật' }}
+                  </p>
 
-              <td class="py-4 px-5">
-                {{ employee.phone }}
+                  <p class="text-gray-500">
+                    <i class="bi bi-telephone-fill text-purple-500 mr-2"></i>
+                    {{ employee.phone || 'Chưa cập nhật' }}
+                  </p>
+                </div>
               </td>
 
               <td class="py-4 px-5">
@@ -342,7 +475,21 @@ function getStatusClass(status) {
               </td>
 
               <td class="py-4 px-5">
-                {{ employee.gender || 'Chưa cập nhật' }}
+                <div class="space-y-1 min-w-[180px]">
+                  <p class="text-gray-700">
+                    <i class="bi bi-calendar-heart-fill text-purple-500 mr-2"></i>
+                    {{ formatDate(employee.ngaySinh) }}
+                  </p>
+
+                  <p class="text-gray-500 line-clamp-2">
+                    <i class="bi bi-geo-alt-fill text-purple-500 mr-2"></i>
+                    {{ employee.address || 'Chưa cập nhật địa chỉ' }}
+                  </p>
+                </div>
+              </td>
+
+              <td class="py-4 px-5">
+                {{ formatDate(employee.ngayLam) }}
               </td>
 
               <td class="py-4 px-5">
@@ -584,6 +731,86 @@ function getStatusClass(status) {
             </div>
           </div>
 
+          <div class="border border-gray-100 rounded-2xl p-4 bg-gray-50/60">
+            <div class="flex items-start gap-4">
+              <div
+                class="w-24 h-24 rounded-2xl overflow-hidden bg-white border border-gray-200 flex items-center justify-center flex-shrink-0"
+              >
+                <img
+                  v-if="form.anhNhanVien"
+                  :src="form.anhNhanVien"
+                  alt="Ảnh nhân viên"
+                  class="w-full h-full object-cover"
+                />
+
+                <i
+                  v-else
+                  class="bi bi-person-bounding-box text-3xl text-gray-300"
+                ></i>
+              </div>
+
+              <div class="flex-1">
+                <label class="block font-semibold mb-2">
+                  <i class="bi bi-camera-fill text-purple-600 mr-1"></i>
+                  Ảnh nhân viên
+                </label>
+
+                <input
+                  v-model="form.anhNhanVien"
+                  type="text"
+                  class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-purple-500 text-sm"
+                  placeholder="Nhập đường dẫn ảnh hoặc tải ảnh lên"
+                />
+
+                <div class="flex flex-wrap gap-2 mt-3">
+                  <label
+                    class="inline-flex items-center gap-2 px-4 py-2.5 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl cursor-pointer transition-colors"
+                    :class="{
+                      'opacity-50 pointer-events-none':
+                        isUploadingImage
+                    }"
+                  >
+                    <i
+                      :class="
+                        isUploadingImage
+                          ? 'bi bi-arrow-clockwise animate-spin'
+                          : 'bi bi-cloud-arrow-up-fill'
+                      "
+                    ></i>
+
+                    {{
+                      isUploadingImage
+                        ? 'Đang tải ảnh...'
+                        : 'Chọn ảnh'
+                    }}
+
+                    <input
+                      type="file"
+                      accept="image/*"
+                      class="hidden"
+                      :disabled="isUploadingImage"
+                      @change="handleEmployeeImage"
+                    />
+                  </label>
+
+                  <button
+                    v-if="form.anhNhanVien"
+                    type="button"
+                    @click="removeEmployeeImage"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 font-bold rounded-xl transition-colors"
+                  >
+                    <i class="bi bi-trash"></i>
+                    Xóa ảnh
+                  </button>
+                </div>
+
+                <p class="text-xs text-gray-400 mt-2">
+                  Hỗ trợ JPG, PNG, WEBP và dung lượng tối đa 5MB.
+                </p>
+              </div>
+            </div>
+          </div>
+
           <div>
             <label class="block font-semibold mb-2">
               Địa chỉ
@@ -603,14 +830,25 @@ function getStatusClass(status) {
               @click="closeModal"
               class="px-6 py-3 border border-gray-200 rounded-xl font-bold text-gray-600"
             >
+              <i class="bi bi-x-circle mr-1"></i>
               Hủy
             </button>
 
             <button
               type="submit"
-              :disabled="isSaving"
+              :disabled="isSaving || isUploadingImage"
               class="px-6 py-3 bg-purple-700 hover:bg-purple-800 disabled:bg-gray-400 text-white rounded-xl font-bold"
             >
+              <i
+                :class="
+                  isSaving
+                    ? 'bi bi-arrow-clockwise animate-spin mr-1'
+                    : isEditing
+                      ? 'bi bi-floppy-fill mr-1'
+                      : 'bi bi-person-plus-fill mr-1'
+                "
+              ></i>
+
               {{
                 isSaving
                   ? 'Đang lưu...'

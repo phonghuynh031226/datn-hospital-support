@@ -40,8 +40,29 @@ public class CaiDatHeThongController {
                 return ResponseEntity.badRequest().body(response);
             }
 
-            String subFolder = "logo".equals(type) ? "logo" :
-                               "banner".equals(type) ? "banners" : "doctors";
+            String subFolder;
+
+            switch (type) {
+                case "logo":
+                    subFolder = "logo";
+                    break;
+
+                case "banner":
+                    subFolder = "banners";
+                    break;
+
+                case "doctor":
+                case "staff":
+                    subFolder = "doctors";
+                    break;
+
+                case "news":
+                    subFolder = "news";
+                    break;
+
+                default:
+                    subFolder = "uploads";
+            }
             
             // Resolve the path to Frontend public folder by checking parent directory presence
             File parentDir = new File(System.getProperty("user.dir"), "../../Frontend/hospital_support/public/images");
