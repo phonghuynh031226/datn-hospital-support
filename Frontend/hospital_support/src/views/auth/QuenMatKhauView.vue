@@ -12,17 +12,22 @@ const confirmPassword = ref('')
 const showPassword = ref(false)
 const showConfirmPassword = ref(false)
 
+const loading = ref(false)
+
 async function handleSendOTP() {
   if (!info.value) {
-    alert('Vui lòng nhập số điện thoại hoặc email của bác!')
+    alert('Vui lòng nhập số điện thoại hoặc email của bạn!')
     return
   }
+  loading.value = true
   try {
     await axios.post('http://localhost:8080/api/auth/forgot-password', { username: info.value })
     alert(`Mã OTP đã được gửi về email liên kết với tài khoản: ${info.value}.`)
     step.value = 2
   } catch (err) {
     alert(err.response?.data?.message || 'Không tìm thấy tài khoản hoặc lỗi gửi mã OTP!')
+  } finally {
+    loading.value = false
   }
 }
 
@@ -87,9 +92,11 @@ async function handleResetPassword() {
 
         <button
           type="submit"
-          class="w-full btn-primary !py-4.5 !text-xl !rounded-2xl shadow-lg"
+          :disabled="loading"
+          class="w-full btn-primary !py-4.5 !text-xl !rounded-2xl shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
-          Nhận Mã Xác Thực (OTP)
+          <span v-if="loading" class="animate-spin inline-block w-5 h-5 border-2 border-t-transparent border-white rounded-full"></span>
+          {{ loading ? 'Đang gửi mã...' : 'Nhận Mã Xác Thực (OTP)' }}
         </button>
 
         <div class="text-center mt-4">

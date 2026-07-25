@@ -1,10 +1,13 @@
 package com.poly.hospital_support.controller;
 
+
 import com.poly.hospital_support.dto.CaLamViecRequest;
 import com.poly.hospital_support.dto.CaLamViecResponse;
+
 import com.poly.hospital_support.service.CaLamViecService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindingResult;
@@ -14,6 +17,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
 
 @RestController
 @RequestMapping("/api/ca-lam-viec")
@@ -28,6 +32,7 @@ import java.util.Map;
 public class CaLamViecController {
 
     private final CaLamViecService caLamViecService;
+
 
     // Xem danh sách
     @GetMapping
@@ -45,6 +50,12 @@ public class CaLamViecController {
                         ngayLam
                 )
         );
+    }
+
+    // Xem danh sách ca làm việc theo bác sĩ
+    @GetMapping("/doctor/{doctorId}")
+    public ResponseEntity<List<CaLamViecResponse>> getByDoctorId(@PathVariable Integer doctorId) {
+        return ResponseEntity.ok(caLamViecService.getAll(doctorId, null));
     }
 
     // Xem chi tiết
@@ -188,3 +199,4 @@ public class CaLamViecController {
                 .body(result);
     }
 }
+

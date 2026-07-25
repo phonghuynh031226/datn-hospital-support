@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
+import axios from 'axios'
 
 const props = defineProps({
   bookings: {
@@ -70,69 +71,100 @@ function getRoomByDept(dept) {
   }
 }
 
-function collectPayment(id) {
-  const list = props.bookings.map(b => {
-    if (b.id === id) {
-      alert(`✅ Đã thu viện phí cho: ${b.fullName}.`)
-      return { ...b, paymentStatus: 'Đã thanh toán' }
-    }
-    return b
-  })
-  emit('update-bookings', list)
-}
+async function refreshAndEmitBookings() {
+  try {
+    const res = await axios.get('http://localhost:8080/api/lich-hen/today')
+    const mapped = res.data.map(lh => {
+      const isPaid = lh.soThuTu != null || lh.trangThai === 'DA_XAC_NHAN';
+      const paymentStatus = isPaid ? 'Đã thanh toán' : 'Chưa thanh toán';
 
-function checkInOnlinePatient(id) {
-  const list = props.bookings.map(b => {
-    if (b.id === id) {
-      if (b.paymentStatus !== 'Đã thanh toán') {
-        alert('Bệnh nhân chưa thanh toán viện phí! Hãy thu phí trước.')
-        return b
+      let status = 'Đặt lịch';
+      if (lh.trangThai === 'DA_HUY') {
+        status = 'Đã hủy';
+      } else if (lh.soThuTuTrangThai === 'CHO_GOI') {
+        const localMatch = props.bookings.find(b => b.id === lh.id)
+        if (localMatch && ['Làn 1', 'Làn 2', 'Chờ khám'].includes(localMatch.status)) {
+          status = localMatch.status;
+        } else {
+          status = 'Chờ khám';
+        }
+      } else if (lh.soThuTuTrangThai === 'DANG_KHAM') {
+        status = 'Đang khám';
+      } else if (lh.soThuTuTrangThai === 'HOAN_THANH') {
+        status = 'Đã khám';
+      } else {
+        status = 'Đặt lịch';
       }
-      const room = getRoomByDept(b.department)
-      const deptBookings = props.bookings.filter(bk => bk.department === b.department && bk.status !== 'Đặt lịch' && bk.status !== 'Đã hủy')
-      const maxSTT = deptBookings.reduce((max, bk) => bk.stt > max ? bk.stt : max, 0)
-      const stt = maxSTT + 1
-      alert(`✅ Tiếp nhận thành công! BN: ${b.fullName} - STT: ${stt} - Phòng: ${room}`)
+
       return {
-        ...b,
-        room: room,
-        stt: stt,
-        status: 'Chờ khám'
+        id: lh.id,
+        code: 'BV-' + (30000 + lh.id),
+        stt: lh.soThuTu || 0,
+        fullName: lh.patientName,
+        gender: lh.gender || 'Nam',
+        phone: lh.phone || '',
+        email: lh.email || '',
+        address: lh.address || '',
+        department: lh.departmentName || 'Nội tổng quát',
+        doctor: lh.doctorName,
+        date: lh.ngayHen,
+        timeSlot: lh.khungGio,
+        symptoms: lh.trieuChung,
+        bookingType: lh.trieuChung?.includes('Tái khám') ? 'Tái khám' : 'Khám mới',
+        paymentMethod: lh.phuongThucThanhToan === 'ONLINE' ? 'Online' : 'Tại quầy',
+        paymentStatus: paymentStatus,
+        status: status,
+        room: lh.phongKham || 'Chờ xếp phòng',
+        testOrdered: props.bookings.find(b => b.id === lh.id)?.testOrdered || [],
+        testSentAt: props.bookings.find(b => b.id === lh.id)?.testSentAt || null,
+        testResults: props.bookings.find(b => b.id === lh.id)?.testResults || null
       }
-    }
-    return b
-  })
-  emit('update-bookings', list)
-}
-
-function collectPaymentAndCheckIn(id) {
-  const list = props.bookings.map(b => {
-    if (b.id === id) {
-      const room = getRoomByDept(b.department)
-      const deptBookings = props.bookings.filter(bk => bk.department === b.department && bk.status !== 'Đặt lịch' && bk.status !== 'Đã hủy')
-      const maxSTT = deptBookings.reduce((max, bk) => bk.stt > max ? bk.stt : max, 0)
-      const stt = maxSTT + 1
-      alert(`✅ Thu phí & Tiếp nhận thành công! BN: ${b.fullName} - STT: ${stt} - Phòng: ${room}`)
-      return {
-        ...b,
-        paymentStatus: 'Đã thanh toán',
-        room: room,
-        stt: stt,
-        status: 'Chờ khám'
-      }
-    }
-    return b
-  })
-  emit('update-bookings', list)
-}
-
-function cancelAppointment(id) {
-  if (confirm('Bạn có chắc chắn muốn hủy lịch khám này?')) {
-    const list = props.bookings.map(b => {
-      if (b.id === id) return { ...b, status: 'Đã hủy' }
-      return b
     })
-    emit('update-bookings', list)
+    emit('update-bookings', mapped)
+  } catch (err) {
+    console.error('Lỗi khi tải lại dữ liệu tiếp đón:', err)
+  }
+}
+
+async function collectPayment(id) {
+  try {
+    await axios.put(`http://localhost:8080/api/lich-hen/${id}/pay`)
+    alert('✅ Đã thu viện phí thành công!')
+    await refreshAndEmitBookings()
+  } catch (err) {
+    alert(err.response?.data?.message || 'Có lỗi khi thực hiện thu phí!')
+  }
+}
+
+async function checkInOnlinePatient(id) {
+  try {
+    const res = await axios.put(`http://localhost:8080/api/lich-hen/${id}/checkin`)
+    alert(`✅ Tiếp nhận thành công! BN: ${res.data.patientName} - STT: ${res.data.soThuTu} - Phòng: ${res.data.phongKham}`)
+    await refreshAndEmitBookings()
+  } catch (err) {
+    alert(err.response?.data?.message || 'Có lỗi khi tiếp nhận bệnh nhân!')
+  }
+}
+
+async function collectPaymentAndCheckIn(id) {
+  try {
+    const res = await axios.put(`http://localhost:8080/api/lich-hen/${id}/checkin`)
+    alert(`✅ Thu phí & Tiếp nhận thành công! BN: ${res.data.patientName} - STT: ${res.data.soThuTu} - Phòng: ${res.data.phongKham}`)
+    await refreshAndEmitBookings()
+  } catch (err) {
+    alert(err.response?.data?.message || 'Có lỗi khi thu phí và tiếp nhận!')
+  }
+}
+
+async function cancelAppointment(id) {
+  if (confirm('Bạn có chắc chắn muốn hủy lịch khám này?')) {
+    try {
+      await axios.put(`http://localhost:8080/api/lich-hen/${id}/cancel`)
+      alert('Đã hủy lịch khám thành công!')
+      await refreshAndEmitBookings()
+    } catch (err) {
+      alert(err.response?.data?.message || 'Có lỗi khi hủy lịch khám!')
+    }
   }
 }
 

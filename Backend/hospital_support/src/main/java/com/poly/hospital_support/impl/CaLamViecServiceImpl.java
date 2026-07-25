@@ -1,5 +1,6 @@
 package com.poly.hospital_support.impl;
 
+
 import com.poly.hospital_support.dto.CaLamViecRequest;
 import com.poly.hospital_support.dto.CaLamViecResponse;
 import com.poly.hospital_support.entity.CaLamViec;
@@ -7,18 +8,27 @@ import com.poly.hospital_support.entity.NhanVien;
 import com.poly.hospital_support.entity.TaiKhoan;
 import com.poly.hospital_support.repository.CaLamViecRepository;
 import com.poly.hospital_support.repository.NhanVienRepository;
+
 import com.poly.hospital_support.service.CaLamViecService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+@Slf4j
 @Service
 @RequiredArgsConstructor
+
 public class CaLamViecServiceImpl
         implements CaLamViecService {
 
@@ -525,3 +535,4 @@ public class CaLamViecServiceImpl
                 .build();
     }
 }
+

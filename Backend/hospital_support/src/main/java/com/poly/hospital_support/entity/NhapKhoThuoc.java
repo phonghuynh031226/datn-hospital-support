@@ -1,10 +1,12 @@
 package com.poly.hospital_support.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name = "nhap_kho_thuoc")
@@ -14,6 +16,10 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 public class NhapKhoThuoc {
+
+    @JsonIgnore
+    @OneToMany(mappedBy = "loThuoc")
+    private List<XuatKhoThuoc> dsPhieuXuat;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -25,6 +25,14 @@ public interface LichHenRepository
             LocalDate ngayHen
     );
 
+    long countByBacSiIdAndNgayHenAndKhungGioAndTrangThaiNot(
+            Integer doctorId, LocalDate ngayHen, String khungGio, String trangThai
+    );
+
+    List<LichHen> findByBacSiIdAndNgayHenAndTrangThaiNot(
+            Integer doctorId, LocalDate ngayHen, String trangThai
+    );
+
     @Query("""
         SELECT lh
         FROM LichHen lh

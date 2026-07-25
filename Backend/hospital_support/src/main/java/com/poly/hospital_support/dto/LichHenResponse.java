@@ -23,4 +23,13 @@ public class LichHenResponse {
     private String trangThai;
     private String nguonTao;
     private LocalDateTime ngayTao;
+    private String phuongThucThanhToan;
+    private Integer soThuTu;
+    private String phongKham;
+    private String phone;
+    private String gender;
+    private String address;
+    private String email;
+    private String departmentName;
+    private String soThuTuTrangThai;
 }

@@ -1,12 +1,15 @@
 package com.poly.hospital_support.service;
 
+
 import com.poly.hospital_support.dto.CaLamViecRequest;
 import com.poly.hospital_support.dto.CaLamViecResponse;
+
 
 import java.time.LocalDate;
 import java.util.List;
 
 public interface CaLamViecService {
+
 
     List<CaLamViecResponse> getAll(
             Integer maBacSi,
@@ -30,3 +33,4 @@ public interface CaLamViecService {
             Integer id
     );
 }
+

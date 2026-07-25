@@ -72,37 +72,19 @@ function loadUser() {
 }
 
 function loadStock() {
+
   const mockStock = [
-    { name: 'Panadol Extra 500mg', qty: 120, heldQty: 0, unit: 'Viên', expiryDate: '2027-06-30', minStock: 20, price: 2000 },
-    { name: 'Concor 2.5mg (Bisoprolol fumarate)', qty: 85, heldQty: 0, unit: 'Viên', expiryDate: '2026-09-15', minStock: 25, price: 8000 },
-    { name: 'Nexium mups 20mg', qty: 15, heldQty: 0, unit: 'Viên', expiryDate: '2027-11-20', minStock: 30, price: 15000 },
-    { name: 'Phosphalugel (Thuốc chữ P)', qty: 60, heldQty: 0, unit: 'Gói', expiryDate: '2026-08-01', minStock: 15, price: 6000 },
-    { name: 'Pharmaton Essential', qty: 45, heldQty: 0, unit: 'Viên', expiryDate: '2027-04-10', minStock: 20, price: 5000 },
-    { name: 'Amoxicillin 500mg', qty: 9, heldQty: 0, unit: 'Viên', expiryDate: '2027-09-30', minStock: 25, price: 3000 },
-    { name: 'Siro ho Prospan (Chai)', qty: 30, heldQty: 0, unit: 'Chai', expiryDate: '2027-10-15', minStock: 5, price: 75000 }
   ]
+
   const data = localStorage.getItem('warehouseStock')
   if (data) {
-    const parsed = JSON.parse(data)
-    stock.value = parsed.map(item => {
-      const match = mockStock.find(m => m.name.toLowerCase() === item.name.toLowerCase())
-      return {
-        heldQty: 0,
-        price: 5000,
-        ...match,
-        ...item
-      }
-    })
-    if (!stock.value.some(s => s.name.toLowerCase().includes('siro ho'))) {
-      const siro = mockStock.find(m => m.name.includes('Siro ho'))
-      if (siro) {
-        stock.value.push(siro)
-        localStorage.setItem('warehouseStock', JSON.stringify(stock.value))
-      }
-    }
+    stock.value = JSON.parse(data).map(item => ({
+      heldQty: 0,
+      price: 5000,
+      ...item
+    }))
   } else {
-    stock.value = mockStock
-    localStorage.setItem('warehouseStock', JSON.stringify(mockStock))
+    stock.value = []
   }
 }
 
@@ -111,60 +93,6 @@ function loadPrescriptions() {
   let list = []
   if (data) {
     list = JSON.parse(data)
-  } else {
-    list = [
-      {
-        id: 201,
-        code: 'DT-88271',
-        date: new Date().toLocaleDateString('vi-VN'),
-        doctor: 'PGS.TS Nguyễn Văn An',
-        diagnose: 'Suy nhược cơ thể, Rối loạn nhịp tim nhẹ',
-        status: 'Chờ gọi tên',
-        patientName: 'Lê Hoàng Long',
-        patientAge: 45,
-        patientGender: 'Nam',
-        medicines: [
-          { name: 'Panadol Extra 500mg', qty: 10, unit: 'Viên', use: 'Uống sáng 1 viên, chiều 1 viên sau ăn' },
-          { name: 'Concor 2.5mg (Bisoprolol fumarate)', qty: 30, unit: 'Viên', use: 'Uống sáng 1 viên trước ăn' }
-        ],
-        extraMedicines: [],
-        replacementRequests: []
-      },
-      {
-        id: 202,
-        code: 'DT-44281',
-        date: new Date().toLocaleDateString('vi-VN'),
-        doctor: 'TS.BS Trần Thị Mai',
-        diagnose: 'Đau dạ dày cấp tính, viêm loét hang vị',
-        status: 'Chờ gọi tên',
-        patientName: 'Nguyễn Thị Hoa',
-        patientAge: 32,
-        patientGender: 'Nữ',
-        medicines: [
-          { name: 'Nexium mups 20mg', qty: 25, unit: 'Viên', use: 'Uống sáng 1 viên trước ăn 30 phút' },
-          { name: 'Phosphalugel (Thuốc chữ P)', qty: 15, unit: 'Gói', use: 'Uống 1 gói khi đau hoặc sau ăn 2 tiếng' }
-        ],
-        extraMedicines: [],
-        replacementRequests: []
-      },
-      {
-        id: 203,
-        code: 'DT-11029',
-        date: new Date().toLocaleDateString('vi-VN'),
-        doctor: 'BSCKII. Lê Văn Dũng',
-        diagnose: 'Viêm họng cấp tính, sốt siêu vi',
-        status: 'Chờ gọi tên',
-        patientName: 'Trần Văn Tú',
-        patientAge: 28,
-        patientGender: 'Nam',
-        medicines: [
-          { name: 'Amoxicillin 500mg', qty: 15, unit: 'Viên', use: 'Uống sáng 1 viên, tối 1 viên sau ăn' }
-        ],
-        extraMedicines: [],
-        replacementRequests: []
-      }
-    ]
-    localStorage.setItem('patientPrescriptions', JSON.stringify(list))
   }
 
   prescriptions.value = list.map(p => ({

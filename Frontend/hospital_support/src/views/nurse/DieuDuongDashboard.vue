@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
+import axios from 'axios'
 
 // Import components
 import DieuDuongQueue from './DieuDuongQueue.vue'
@@ -60,32 +61,66 @@ function handleSaveProfile(updatedProfile) {
   alert('✅ Đã lưu thông tin cá nhân thành công!')
 }
 
-function loadBookings() {
-  const data = localStorage.getItem('patientBookings')
-  if (data && JSON.parse(data).length >= 4) {
-    bookings.value = JSON.parse(data)
-    checkLabResults()
-  } else {
-    seedMockData()
-  }
-}
+async function loadBookings() {
+  try {
+    const res = await axios.get('http://localhost:8080/api/lich-hen/today')
+    const mapped = res.data.map(lh => {
+      const isPaid = lh.soThuTu != null || lh.trangThai === 'DA_XAC_NHAN';
+      const paymentStatus = isPaid ? 'Đã thanh toán' : 'Chưa thanh toán';
 
-function seedMockData() {
-  const today = new Date().toISOString().split('T')[0]
-  const mock = [
-    { id: 2001, code: 'BV-30001', stt: 1, fullName: 'Nguyễn Minh Tuấn', gender: 'Nam', phone: '0901234567', email: 'tuan@email.com', address: 'Quận 1, TP.HCM', department: 'Tim mạch', doctor: 'PGS.TS Nguyễn Văn An', date: today, timeSlot: '08:00 - 08:30', symptoms: 'Đau tức ngực trái khi gắng sức, khó thở leo cầu thang', bookingType: 'Khám mới', paymentMethod: 'Online', paymentStatus: 'Đã thanh toán', status: 'Làn 1', room: 'Phòng 101' },
-    { id: 2002, code: 'BV-30002', stt: 2, fullName: 'Phạm Thị Hoa', gender: 'Nữ', phone: '0912345678', email: 'hoa@email.com', address: 'Bình Thạnh, TP.HCM', department: 'Nội tổng quát', doctor: 'ThS.BS Trần Văn Bình', date: today, timeSlot: '08:30 - 09:00', symptoms: 'Đau đầu dữ dội 3 ngày, buồn nôn, chóng mặt liên tục', bookingType: 'Khám mới', paymentMethod: 'Tại quầy', paymentStatus: 'Đã thanh toán', status: 'Làn 1', room: 'Phòng 201' },
-    { id: 2003, code: 'BV-30003', stt: 3, fullName: 'Võ Văn Đức', gender: 'Nam', phone: '0923456789', email: 'duc@email.com', address: 'Quận 12, TP.HCM', department: 'Tim mạch', doctor: 'PGS.TS Nguyễn Văn An', date: today, timeSlot: '09:00 - 09:30', symptoms: 'Tái khám tim mạch — đã có kết quả xét nghiệm máu và điện tim', bookingType: 'Tái khám', paymentMethod: 'Online', paymentStatus: 'Đã thanh toán', status: 'Làn 2', room: 'Phòng 101', testResults: { bloodTest: 'Cholesterol tổng: 6.2 mmol/l (Cao). LDL: 4.1 mmol/l (Cao). HDL: 1.0 mmol/l (Thấp). Triglyceride: 2.8 mmol/l (Cao nhẹ).', xray: 'Điện tâm đồ: Nhịp xoang đều 78 lần/phút. Trục QRS bình thường. Không ST chênh.' } },
-    { id: 2004, code: 'BV-30004', stt: 4, fullName: 'Trần Văn Hoàng', gender: 'Nam', phone: '0934567890', email: 'hoang@email.com', address: 'Hóc Môn, TP.HCM', department: 'Tim mạch', doctor: 'PGS.TS Nguyễn Văn An', date: today, timeSlot: '09:30 - 10:00', symptoms: 'Nhức mỏi toàn thân, sốt nhẹ 37.5°C kéo dài 5 ngày', bookingType: 'Khám mới', paymentMethod: 'Tại quầy', paymentStatus: 'Đã thanh toán', status: 'Chờ khám', room: 'Phòng 101' },
-    { id: 2005, code: 'BV-30005', stt: 5, fullName: 'Lê Thị Thu', gender: 'Nữ', phone: '0945678901', email: 'thu@email.com', address: 'Thủ Đức, TP.HCM', department: 'Mắt', doctor: 'TS.BS Lê Thị Lan', date: today, timeSlot: '10:00 - 10:30', symptoms: 'Mắt phải nhìn mờ dần, mỏi mắt nhiều khi đọc sách', bookingType: 'Khám mới', paymentMethod: 'Online', paymentStatus: 'Đã thanh toán', status: 'Chờ khám', room: 'Phòng 204' },
-    { id: 2006, code: 'BV-30006', stt: 6, fullName: 'Trần Thị Lan', gender: 'Nữ', phone: '0956789012', email: 'lan@email.com', address: 'Gò Vấp, TP.HCM', department: 'Nội tổng quát', doctor: 'ThS.BS Trần Văn Bình', date: today, timeSlot: '08:00 - 08:30', symptoms: 'Đau bụng âm ỉ vùng thượng vị, ợ chua, chướng bụng sau ăn', bookingType: 'Khám mới', paymentMethod: 'Tại quầy', paymentStatus: 'Đã thanh toán', status: 'Đi xét nghiệm', room: 'Phòng 201', testOrdered: ['bloodTest', 'ultrasound'], testSentAt: Date.now() - 3000 },
-    // Mock pending online checkins
-    { id: 2007, code: 'BV-30007', stt: 0, fullName: 'Nguyễn Văn Hùng', gender: 'Nam', phone: '0967890123', email: 'hung.nguyen@email.com', address: 'Quận 3, TP.HCM', department: 'Ngoại khoa', doctor: 'GS.TS Lê Hoàng Minh', date: today, timeSlot: '11:00 - 11:30', symptoms: 'Đau khớp gối trái âm ỉ sau khi chơi thể thao', bookingType: 'Khám mới', paymentMethod: 'Online', paymentStatus: 'Đã thanh toán', status: 'Đặt lịch', room: '' },
-    { id: 2008, code: 'BV-30008', stt: 0, fullName: 'Trần Thị Hương', gender: 'Nữ', phone: '0978901234', email: 'huong.tran@email.com', address: 'Quận 10, TP.HCM', department: 'Sản phụ khoa', doctor: 'TS.BS Trần Thị Mai', date: today, timeSlot: '13:30 - 14:00', symptoms: 'Khám thai định kỳ tuần thứ 24', bookingType: 'Tái khám', paymentMethod: 'Tại quầy', paymentStatus: 'Chưa thanh toán', status: 'Đặt lịch', room: '' },
-    { id: 2009, code: 'BV-30009', stt: 0, fullName: 'Lê Hoàng Nam', gender: 'Nam', phone: '0989012345', email: 'nam.le@email.com', address: 'Tân Bình, TP.HCM', department: 'Nhi khoa', doctor: 'ThS.BS Phạm Thùy Linh', date: today, timeSlot: '14:00 - 14:30', symptoms: 'Sốt cao 38.5 độ kèm ho khan', bookingType: 'Khám mới', paymentMethod: 'Online', paymentStatus: 'Chưa thanh toán', status: 'Đặt lịch', room: '' }
-  ]
-  bookings.value = mock
-  localStorage.setItem('patientBookings', JSON.stringify(mock))
+      let status = 'Đặt lịch';
+      if (lh.trangThai === 'DA_HUY') {
+        status = 'Đã hủy';
+      } else if (lh.soThuTuTrangThai === 'CHO_GOI') {
+        const localList = JSON.parse(localStorage.getItem('patientBookings') || '[]')
+        const localMatch = localList.find(b => b.id === lh.id)
+        if (localMatch && ['Làn 1', 'Làn 2', 'Chờ khám'].includes(localMatch.status)) {
+          status = localMatch.status;
+        } else {
+          status = 'Chờ khám';
+        }
+      } else if (lh.soThuTuTrangThai === 'DANG_KHAM') {
+        status = 'Đang khám';
+      } else if (lh.soThuTuTrangThai === 'HOAN_THANH') {
+        status = 'Đã khám';
+      } else {
+        status = 'Đặt lịch';
+      }
+
+      const localList = JSON.parse(localStorage.getItem('patientBookings') || '[]')
+      const localMatch = localList.find(b => b.id === lh.id)
+
+      return {
+        id: lh.id,
+        code: 'BV-' + (30000 + lh.id),
+        stt: lh.soThuTu || 0,
+        fullName: lh.patientName,
+        gender: lh.gender || 'Nam',
+        phone: lh.phone || '',
+        email: lh.email || '',
+        address: lh.address || '',
+        department: lh.departmentName || 'Nội tổng quát',
+        doctor: lh.doctorName,
+        date: lh.ngayHen,
+        timeSlot: lh.khungGio,
+        symptoms: lh.trieuChung,
+        bookingType: lh.trieuChung?.includes('Tái khám') ? 'Tái khám' : 'Khám mới',
+        paymentMethod: lh.phuongThucThanhToan === 'ONLINE' ? 'Online' : 'Tại quầy',
+        paymentStatus: paymentStatus,
+        status: status,
+        room: lh.phongKham || 'Chờ xếp phòng',
+        testOrdered: localMatch?.testOrdered || [],
+        testSentAt: localMatch?.testSentAt || null,
+        testResults: localMatch?.testResults || null
+      }
+    })
+
+    bookings.value = mapped
+    localStorage.setItem('patientBookings', JSON.stringify(mapped))
+    checkLabResults()
+  } catch (err) {
+    console.error('Lỗi tải danh sách lịch khám từ backend:', err)
+  }
 }
 
 function checkLabResults() {
@@ -94,28 +129,48 @@ function checkLabResults() {
   list.forEach((b, idx) => {
     if (b.status === 'Đi xét nghiệm' && b.testSentAt && (Date.now() - b.testSentAt > 15000)) {
       list[idx].status = 'Làn 2'
-      list[idx].testResults = generateMockResults(b.testOrdered || ['bloodTest'])
       changed = true
     }
   })
   if (changed) {
     bookings.value = list
     localStorage.setItem('patientBookings', JSON.stringify(list))
+    // Đồng bộ trạng thái Làn 2 lên backend
+    list.forEach(b => {
+      if (b.status === 'Làn 2') {
+        axios.put(`http://localhost:8080/api/lich-hen/${b.id}/status?status=CHO_GOI`).catch(err => {
+          console.error('Lỗi khi đồng bộ Làn 2 lên backend:', err)
+        })
+      }
+    })
   }
 }
 
-function generateMockResults(tests) {
-  const results = {}
-  if (tests.includes('bloodTest')) results.bloodTest = 'Hồng cầu: 4.5 T/l (BT). Bạch cầu: 7.2 G/l (BT). Glucose: 5.6 mmol/l (BT). Creatinin: 88 µmol/l (BT).'
-  if (tests.includes('xray')) results.xray = 'X-Quang tim phổi thẳng: Không tổn thương nhu mô phổi. Bóng tim không to. Vòm hoành đều.'
-  if (tests.includes('ultrasound')) results.ultrasound = 'Siêu âm ổ bụng: Gan, mật, tụy, lách bình thường. Dạ dày tăng co bóp nhẹ. Không dịch ổ bụng.'
-  if (tests.includes('ctscan')) results.ctscan = 'CT-Scanner sọ não: Không ổ xuất huyết hay u não. Hệ thống não thất bình thường.'
-  return results
-}
-
-function updateBookings(newBookings) {
+async function updateBookings(newBookings) {
+  const oldBookings = bookings.value
   bookings.value = newBookings
   localStorage.setItem('patientBookings', JSON.stringify(newBookings))
+
+  for (const newB of newBookings) {
+    const oldB = oldBookings.find(o => o.id === newB.id)
+    if (oldB && oldB.status !== newB.status) {
+      try {
+        let beStatus = newB.status
+        if (newB.status === 'Đang khám' || newB.status === 'Đang đọc KQ') {
+          beStatus = 'DANG_KHAM'
+        } else if (newB.status === 'Đã khám' || newB.status === 'Hoàn thành') {
+          beStatus = 'HOAN_THANH'
+        } else if (newB.status === 'Làn 1' || newB.status === 'Làn 2' || newB.status === 'Chờ khám') {
+          beStatus = 'CHO_GOI'
+        } else if (newB.status === 'Đã hủy') {
+          beStatus = 'DA_HUY'
+        }
+        await axios.put(`http://localhost:8080/api/lich-hen/${newB.id}/status?status=${beStatus}`)
+      } catch (err) {
+        console.error(`Lỗi đồng bộ trạng thái bệnh nhân ${newB.id} lên backend:`, err)
+      }
+    }
+  }
 }
 
 function updateLastCalledLane(lane) {
