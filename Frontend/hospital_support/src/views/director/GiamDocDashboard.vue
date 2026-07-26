@@ -113,6 +113,27 @@ function handleDirectorProfileUpdated(profile) {
   applyDirectorProfile(profile)
 }
 
+function getBackendImageUrl(imagePath) {
+  if (!imagePath) {
+    return ''
+  }
+
+  if (
+    imagePath.startsWith('http://') ||
+    imagePath.startsWith('https://') ||
+    imagePath.startsWith('blob:') ||
+    imagePath.startsWith('data:')
+  ) {
+    return imagePath
+  }
+
+  const normalizedPath = imagePath.startsWith('/')
+    ? imagePath
+    : `/${imagePath}`
+
+  return `http://localhost:8080${normalizedPath}`
+}
+
 const toast = ref({
   show: false,
   message: '',
@@ -181,100 +202,144 @@ onMounted(() => {
 
 async function loadStaff() {
   try {
-    const res = await fetch(API_NHAN_VIEN)
+    const response = await fetch(API_NHAN_VIEN)
 
-    if (!res.ok) {
-      throw new Error('Không tải được danh sách nhân viên')
+    if (!response.ok) {
+      throw new Error(
+        'Không tải được danh sách nhân viên'
+      )
     }
 
-    const data = await res.json()
+    const data = await response.json()
 
     staff.value = data.map(item => ({
       id: item.id,
       maTaiKhoan: item.maTaiKhoan,
-      name: item.hoTen,
-      role: item.vaiTro === 'BAC_SI'
-        ? 'Bác sĩ chuyên khoa'
-        : item.vaiTro === 'DIEU_DUONG'
-          ? 'Điều dưỡng hành chính'
-          : item.vaiTro === 'DUOC_SI'
-            ? 'Dược sĩ cấp phát'
-            : item.vaiTro === 'THU_KHO'
-              ? 'Thủ kho dược phẩm'
-              : item.vaiTro,
-      specialty: item.tenKhoa || 'Chưa phân khoa',
+
+      name: item.hoTen || '',
+
+      role:
+        item.vaiTro === 'BAC_SI'
+          ? 'Bác sĩ chuyên khoa'
+          : item.vaiTro === 'DIEU_DUONG'
+            ? 'Điều dưỡng hành chính'
+            : item.vaiTro === 'DUOC_SI'
+              ? 'Dược sĩ cấp phát'
+              : item.vaiTro === 'THU_KHO'
+                ? 'Thủ kho dược phẩm'
+                : item.vaiTro,
+
+      specialty:
+        item.tenKhoa || 'Chưa phân khoa',
+
       phone: item.soDienThoai || '',
       email: item.email || '',
       gender: item.gioiTinh || '',
       address: item.diaChi || '',
+
       ngaySinh: item.ngaySinh || '',
       ngayLam: item.ngayLam || '',
+
+      anhNhanVien:
+        item.anhNhanVien || '',
+
       schedule: 'Chưa phân công lịch',
       room: 'Chưa phân phòng',
-      status: item.trangThai === 1 ? 'Đang trực' : 'Ngoại tuyến',
+
+      status:
+        Number(item.trangThai) === 1
+          ? 'Đang trực'
+          : 'Ngoại tuyến',
+
       bio: ''
     }))
   } catch (error) {
-    console.error(error)
-    showToast('Không thể tải danh sách nhân viên từ backend!', 'error')
+    console.error(
+      'Không thể tải danh sách nhân viên:',
+      error
+    )
 
+    staff.value = []
+
+    showToast(
+      'Không thể tải danh sách nhân viên từ backend!',
+      'error'
+    )
   }
 }
 
-loadClinics()
 
-      async function loadAccounts() {
-        try {
+async function loadAccounts() {
+  try {
+    const response = await fetch(API_TAI_KHOAN)
 
-          const response = await fetch(API_TAI_KHOAN)
+    if (!response.ok) {
+      throw new Error(
+        'Không tải được danh sách tài khoản'
+      )
+    }
 
-          if (!response.ok) {
-            throw new Error('Không tải được tài khoản')
-          }
+    const responseData = await response.json()
 
-          const data = await response.json()
+    const data = Array.isArray(responseData)
+      ? responseData
+      : Array.isArray(responseData?.content)
+        ? responseData.content
+        : []
 
-          accounts.value = data.map(item => ({
+    accounts.value = data.map(item => ({
+      id: item.id,
 
-            id: item.id,
+      username:
+        item.email ||
+        item.soDienThoai ||
+        `Tài khoản #${item.id}`,
 
-            username: item.email,
+      role:
+        item.vaiTro === 'GIAM_DOC'
+          ? 'Giám đốc'
+          : item.vaiTro === 'BAC_SI'
+            ? 'Bác sĩ'
+            : item.vaiTro === 'DIEU_DUONG'
+              ? 'Điều dưỡng'
+              : item.vaiTro === 'DUOC_SI'
+                ? 'Dược sĩ'
+                : item.vaiTro === 'THU_KHO'
+                  ? 'Thủ kho'
+                  : item.vaiTro === 'BENH_NHAN'
+                    ? 'Bệnh nhân'
+                    : item.vaiTro || 'Chưa xác định',
 
-            role:
-              item.vaiTro === 'GIAM_DOC'
-                ? 'Giám đốc'
-                : item.vaiTro === 'BAC_SI'
-                  ? 'Bác sĩ'
-                  : item.vaiTro === 'DIEU_DUONG'
-                    ? 'Điều dưỡng'
-                    : item.vaiTro === 'DUOC_SI'
-                      ? 'Dược sĩ'
-                      : item.vaiTro === 'THU_KHO'
-                        ? 'Thủ kho'
-                        : item.vaiTro === 'BENH_NHAN'
-                          ? 'Bệnh nhân'
-                          : item.vaiTro,
+      name:
+        item.hoTen ||
+        item.tenBenhNhan ||
+        item.tenNhanVien ||
+        item.email ||
+        item.soDienThoai ||
+        `Tài khoản #${item.id}`,
 
-            name: item.email,
+      email: item.email || '',
+      phone: item.soDienThoai || '',
 
-            status:
-              item.trangThai === 1
-                ? 'Hoạt động'
-                : 'Bị Khóa'
+      status:
+        Number(item.trangThai) === 1
+          ? 'Hoạt động'
+          : 'Bị Khóa'
+    }))
+  } catch (error) {
+    console.error(
+      'Không thể tải danh sách tài khoản:',
+      error
+    )
 
-          }))
+    accounts.value = []
 
-        } catch (e) {
-
-          console.error(e)
-
-          showToast(
-            'Không tải được danh sách tài khoản',
-            'error'
-          )
-
-        }
-      }
+    showToast(
+      'Không tải được danh sách tài khoản',
+      'error'
+    )
+  }
+}
 
 const API_KHOA =
   'http://localhost:8080/api/khoa'
@@ -384,8 +449,9 @@ async function loadSystemConfig() {
 }
 
 function updateClinics(newClinics) {
-  clinics.value = newClinics
-
+  clinics.value = Array.isArray(newClinics)
+    ? newClinics
+    : []
 }
 
 
@@ -430,7 +496,7 @@ async function saveSystemConfig(newConfig) {
           >
             <img
               v-if="directorProfile.anhNhanVien"
-              :src="directorProfile.anhNhanVien"
+              :src="getBackendImageUrl(directorProfile.anhNhanVien)"
               alt="Ảnh giám đốc"
               class="w-full h-full object-cover"
             />

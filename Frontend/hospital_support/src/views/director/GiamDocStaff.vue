@@ -738,7 +738,7 @@ function getStatusClass(status) {
               >
                 <img
                   v-if="form.anhNhanVien"
-                  :src="form.anhNhanVien"
+                  :src="getEmployeeImage(form)"
                   alt="Ảnh nhân viên"
                   class="w-full h-full object-cover"
                 />

@@ -87,24 +87,6 @@ function mapRole(backendRole) {
 }
 
 async function handleLogin() {
-  // --- ĐOẠN CODE BYPASS CHO GIÁM ĐỐC (THÊM VÀO ĐÂY) ---
-  if (!loginForm.value.usePhone && loginForm.value.username === 'giamdoc@gmail.com' && loginForm.value.password === '123456') {
-    const fakeDirector = {
-      id: 999,
-      fullName: 'Giám Đốc Hệ Thống',
-      gender: 'Nam',
-      phone: '0900000000',
-      email: 'giamdoc@gmail.com',
-      address: 'Bệnh Viện Đa Khoa',
-      role: 'director', // Khớp với route điều hướng phía dưới
-      ngaySinh: '1980-01-01'
-    }
-    localStorage.setItem('currentUser', JSON.stringify(fakeDirector))
-    alert(`Chào mừng ${fakeDirector.fullName} quay trở lại! (Chế độ Bypass)`)
-    router.push('/giam-doc')
-    return
-  }
-  // --- KẾT THÚC ĐOẠN CODE BYPASS ---
 
   if (loginForm.value.usePhone) {
     if (!loginForm.value.phone || !loginForm.value.otp) {
@@ -122,17 +104,35 @@ async function handleLogin() {
         password: '123456'
       })
       const user = res.data
+      const backendRole = user.role || user.vaiTro
+
       const mappedUser = {
-        id: user.id,
-        fullName: user.fullName,
-        gender: user.gender,
-        phone: user.phone,
-        email: user.email,
-        address: user.address,
-        role: mapRole(user.role),
-        ngaySinh: user.ngaySinh
+        id: user.id || user.maTaiKhoan,
+        maTaiKhoan: user.maTaiKhoan || user.id,
+        fullName: user.fullName || user.hoTen || user.name || '',
+        hoTen: user.hoTen || user.fullName || user.name || '',
+        gender: user.gender || user.gioiTinh || '',
+        gioiTinh: user.gioiTinh || user.gender || '',
+        phone: user.phone || user.soDienThoai || '',
+        soDienThoai: user.soDienThoai || user.phone || '',
+        email: user.email || '',
+        address: user.address || user.diaChi || '',
+        diaChi: user.diaChi || user.address || '',
+        role: mapRole(backendRole),
+        vaiTro: backendRole,
+        ngaySinh: user.ngaySinh || '',
+        ngayLam: user.ngayLam || '',
+        avatar: user.anhNhanVien || user.avatar || '',
+        anhNhanVien: user.anhNhanVien || user.avatar || ''
       }
-      localStorage.setItem('currentUser', JSON.stringify(mappedUser))
+      if (!mappedUser.id) {
+        throw new Error('Backend không trả về ID tài khoản')
+      }
+
+      localStorage.setItem(
+        'currentUser',
+        JSON.stringify(mappedUser)
+      )
       alert('Đăng nhập thành công bằng số điện thoại!')
       router.push('/')
     } catch (err) {
@@ -150,17 +150,35 @@ async function handleLogin() {
         password: loginForm.value.password
       })
       const user = res.data
+      const backendRole = user.role || user.vaiTro
+
       const mappedUser = {
-        id: user.id,
-        fullName: user.fullName,
-        gender: user.gender,
-        phone: user.phone,
-        email: user.email,
-        address: user.address,
-        role: mapRole(user.role),
-        ngaySinh: user.ngaySinh
+        id: user.id || user.maTaiKhoan,
+        maTaiKhoan: user.maTaiKhoan || user.id,
+        fullName: user.fullName || user.hoTen || user.name || '',
+        hoTen: user.hoTen || user.fullName || user.name || '',
+        gender: user.gender || user.gioiTinh || '',
+        gioiTinh: user.gioiTinh || user.gender || '',
+        phone: user.phone || user.soDienThoai || '',
+        soDienThoai: user.soDienThoai || user.phone || '',
+        email: user.email || '',
+        address: user.address || user.diaChi || '',
+        diaChi: user.diaChi || user.address || '',
+        role: mapRole(backendRole),
+        vaiTro: backendRole,
+        ngaySinh: user.ngaySinh || '',
+        ngayLam: user.ngayLam || '',
+        avatar: user.anhNhanVien || user.avatar || '',
+        anhNhanVien: user.anhNhanVien || user.avatar || ''
       }
-      localStorage.setItem('currentUser', JSON.stringify(mappedUser))
+      if (!mappedUser.id) {
+        throw new Error('Backend không trả về ID tài khoản')
+      }
+
+      localStorage.setItem(
+        'currentUser',
+        JSON.stringify(mappedUser)
+      )
       alert(`Chào mừng ${mappedUser.fullName} quay trở lại!`)
       
       // Redirect accordingly
