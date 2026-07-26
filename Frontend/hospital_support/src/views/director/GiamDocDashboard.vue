@@ -29,6 +29,8 @@ import GiamDocDoctorBio
   from './GiamDocDoctorBio.vue'
 import GiamDocDoctorSchedule
   from './GiamDocDoctorSchedule.vue'
+import GiamDocProfile
+  from './GiamDocProfile.vue'
 
 
 const route = useRoute()
@@ -51,6 +53,65 @@ const staff = ref([])
 const clinics = ref([])
 const accounts = ref([])
 const newsList = ref([])
+
+const directorProfile = ref({
+  hoTen: '',
+  email: '',
+  anhNhanVien: ''
+})
+
+function getCurrentUser() {
+  try {
+    return JSON.parse(
+      localStorage.getItem('currentUser') || 'null'
+    )
+  } catch {
+    return null
+  }
+}
+
+function applyDirectorProfile(profile = {}) {
+  directorProfile.value = {
+    hoTen:
+      profile.hoTen ||
+      profile.fullName ||
+      profile.name ||
+      'Giám đốc',
+    email: profile.email || '',
+    anhNhanVien:
+      profile.anhNhanVien ||
+      profile.avatar ||
+      ''
+  }
+}
+
+async function loadDirectorProfile() {
+  const currentUser = getCurrentUser()
+
+  if (!currentUser?.id) {
+    applyDirectorProfile(currentUser || {})
+    return
+  }
+
+  try {
+    const response = await axios.get(
+      `http://localhost:8080/api/bac-si/giam-doc/thong-tin-ca-nhan/${currentUser.id}`
+    )
+
+    applyDirectorProfile(response.data)
+  } catch (error) {
+    console.error(
+      'Không thể tải thông tin giám đốc:',
+      error
+    )
+
+    applyDirectorProfile(currentUser)
+  }
+}
+
+function handleDirectorProfileUpdated(profile) {
+  applyDirectorProfile(profile)
+}
 
 const toast = ref({
   show: false,
@@ -115,6 +176,7 @@ onMounted(() => {
   loadAccounts()
   loadNews()
   loadSystemConfig()
+  loadDirectorProfile()
 })
 
 async function loadStaff() {
@@ -363,14 +425,32 @@ async function saveSystemConfig(newConfig) {
       <div class="space-y-6">
         <!-- Brand/User Header -->
         <div class="flex items-center gap-3 p-2 pb-4 border-b border-gray-100">
-          <img 
-            src="https://i.ibb.co/4gXZ9qs4/z7939748517288-6fea6e7a88629fd0c0ef6ce9326fd25f.png" 
-            alt="Logo" 
-            class="w-10 h-10 object-contain rounded-lg bg-gray-50 p-0.5 shadow-sm"
-          />
-          <div>
-            <h4 class="text-sm font-bold text-gray-800">Ban Điều Hành</h4>
-            <span class="text-xs text-purple-650 font-semibold">Giám đốc Lê Hoàng Minh</span>
+          <div
+            class="w-11 h-11 rounded-xl overflow-hidden bg-purple-100 flex items-center justify-center shadow-sm flex-shrink-0"
+          >
+            <img
+              v-if="directorProfile.anhNhanVien"
+              :src="directorProfile.anhNhanVien"
+              alt="Ảnh giám đốc"
+              class="w-full h-full object-cover"
+            />
+
+            <i
+              v-else
+              class="bi bi-person-circle text-3xl text-purple-700"
+            ></i>
+          </div>
+
+          <div class="min-w-0">
+            <h4 class="text-sm font-bold text-gray-800">
+              Ban Điều Hành
+            </h4>
+
+            <span
+              class="block text-xs text-purple-650 font-semibold truncate"
+            >
+              Giám đốc {{ directorProfile.hoTen || 'Chưa cập nhật' }}
+            </span>
           </div>
         </div>
 
@@ -385,6 +465,16 @@ async function saveSystemConfig(newConfig) {
             Báo cáo thống kê
           </button>
           
+
+          <button
+            @click="activeMenu = 'profile'"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
+            :class="activeMenu === 'profile' ? 'bg-purple-50 text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+          >
+            <i class="bi bi-person-vcard text-lg"></i>
+            Thông tin cá nhân
+          </button>
+
           <button 
             @click="activeMenu = 'staff'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
@@ -483,6 +573,11 @@ async function saveSystemConfig(newConfig) {
   <GiamDocAnalytics
     v-if="activeMenu === 'analytics'"
     :staff="staff"
+  />
+
+  <GiamDocProfile
+    v-else-if="activeMenu === 'profile'"
+    @profile-updated="handleDirectorProfileUpdated"
   />
 
   <GiamDocStaff

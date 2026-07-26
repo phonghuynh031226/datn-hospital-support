@@ -1,5 +1,9 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import axios from 'axios'
+
+const API_KHOA = 'http://localhost:8080/api/khoa'
+const API_NHAN_VIEN = 'http://localhost:8080/api/bac-si'
 
 const props = defineProps({
   clinics: {
@@ -15,6 +19,10 @@ const searchText = ref('')
 const showModal = ref(false)
 const isEditing = ref(false)
 const editingId = ref(null)
+const isSaving = ref(false)
+const deletingId = ref(null)
+const employees = ref([])
+const isLoadingEmployees = ref(false)
 
 const toast = ref({
   show: false,
@@ -30,10 +38,86 @@ const emptyForm = () => ({
   price: '',
   headDoctor: '',
   description: '',
+  introduction: '',
+  equipment: '',
   status: 'HOAT_DONG'
 })
 
 const form = ref(emptyForm())
+
+
+const employeeOptions = computed(() => {
+  const options = employees.value
+    .filter(employee => {
+      const status = employee.trangThai
+
+      return (
+        status === undefined ||
+        status === null ||
+        Number(status) === 1
+      )
+    })
+    .map(employee => ({
+      id: employee.id,
+      name: employee.hoTen || employee.name || '',
+      role: employee.vaiTro || employee.role || ''
+    }))
+    .filter(employee => employee.name)
+
+  const currentHeadDoctor = form.value.headDoctor?.trim()
+
+  // Giữ lại trưởng khoa cũ trong trường hợp nhân viên đó
+  // không còn nằm trong danh sách API hiện tại.
+  if (
+    currentHeadDoctor &&
+    !options.some(
+      employee =>
+        employee.name.toLowerCase() ===
+        currentHeadDoctor.toLowerCase()
+    )
+  ) {
+    options.unshift({
+      id: `current-${currentHeadDoctor}`,
+      name: currentHeadDoctor,
+      role: 'Hiện tại'
+    })
+  }
+
+  return options
+})
+
+async function loadEmployees() {
+  isLoadingEmployees.value = true
+
+  try {
+    const response = await axios.get(API_NHAN_VIEN)
+
+    const data = Array.isArray(response.data)
+      ? response.data
+      : Array.isArray(response.data?.content)
+        ? response.data.content
+        : []
+
+    employees.value = data
+  } catch (error) {
+    console.error('Lỗi tải danh sách nhân viên:', error)
+    employees.value = []
+
+    showToast(
+      getErrorMessage(
+        error,
+        'Không thể tải danh sách nhân viên'
+      ),
+      'error'
+    )
+  } finally {
+    isLoadingEmployees.value = false
+  }
+}
+
+onMounted(() => {
+  loadEmployees()
+})
 
 const filteredClinics = computed(() => {
   const keyword = searchText.value.trim().toLowerCase()
@@ -44,15 +128,9 @@ const filteredClinics = computed(() => {
 
   return props.clinics.filter(clinic => {
     return (
-      String(clinic.name || '')
-        .toLowerCase()
-        .includes(keyword) ||
-      String(clinic.headDoctor || '')
-        .toLowerCase()
-        .includes(keyword) ||
-      String(clinic.description || '')
-        .toLowerCase()
-        .includes(keyword)
+      String(clinic.name || '').toLowerCase().includes(keyword) ||
+      String(clinic.headDoctor || '').toLowerCase().includes(keyword) ||
+      String(clinic.description || '').toLowerCase().includes(keyword)
     )
   })
 })
@@ -74,6 +152,7 @@ function showToast(message, type = 'success') {
 }
 
 function openAddModal() {
+  loadEmployees()
   isEditing.value = false
   editingId.value = null
   form.value = emptyForm()
@@ -81,15 +160,24 @@ function openAddModal() {
 }
 
 function openEditModal(clinic) {
+  loadEmployees()
   isEditing.value = true
   editingId.value = clinic.id
 
   form.value = {
     id: clinic.id,
     name: clinic.name || '',
-    price: clinic.price || '',
-    headDoctor: clinic.headDoctor || '',
-    description: clinic.description || '',
+    price: clinic.price ?? '',
+    headDoctor:
+      clinic.headDoctor === 'Chưa cập nhật'
+        ? ''
+        : clinic.headDoctor || '',
+    description:
+      clinic.description === 'Chưa có mô tả'
+        ? ''
+        : clinic.description || '',
+    introduction: clinic.introduction || '',
+    equipment: clinic.equipment || '',
     status: clinic.status || 'HOAT_DONG'
   }
 
@@ -97,6 +185,10 @@ function openEditModal(clinic) {
 }
 
 function closeModal() {
+  if (isSaving.value) {
+    return
+  }
+
   showModal.value = false
   isEditing.value = false
   editingId.value = null
@@ -117,6 +209,7 @@ function validateForm() {
   if (
     form.value.price === '' ||
     form.value.price === null ||
+    Number.isNaN(Number(form.value.price)) ||
     Number(form.value.price) < 0
   ) {
     showToast('Giá khám phải lớn hơn hoặc bằng 0', 'error')
@@ -129,7 +222,7 @@ function validateForm() {
       form.value.name.trim().toLowerCase()
 
     const differentClinic =
-      !isEditing.value || clinic.id !== editingId.value
+      !isEditing.value || Number(clinic.id) !== Number(editingId.value)
 
     return sameName && differentClinic
   })
@@ -142,60 +235,128 @@ function validateForm() {
   return true
 }
 
-function generateId() {
-  if (props.clinics.length === 0) {
-    return 1
+function toClinic(responseData) {
+  return {
+    id: responseData.id,
+    name: responseData.tenKhoa || '',
+    price: Number(responseData.giaKham || 0),
+    headDoctor: responseData.truongKhoa || 'Chưa cập nhật',
+    description: responseData.moTaNgan || 'Chưa có mô tả',
+    introduction: responseData.noiDungGioiThieu || '',
+    equipment: responseData.trangThietBi || '',
+    thuTu: responseData.thuTu ?? 0,
+    status:
+      Number(responseData.trangThai) === 0
+        ? 'TAM_NGUNG'
+        : 'HOAT_DONG'
   }
-
-  const ids = props.clinics.map(clinic =>
-    Number(clinic.id || 0)
-  )
-
-  return Math.max(...ids) + 1
 }
 
-function saveClinic() {
-  if (!validateForm()) {
+function getErrorMessage(error, fallbackMessage) {
+  const responseData = error?.response?.data
+
+  if (typeof responseData === 'string' && responseData.trim()) {
+    return responseData
+  }
+
+  if (responseData?.message) {
+    return responseData.message
+  }
+
+  if (error?.message) {
+    return error.message
+  }
+
+  return fallbackMessage
+}
+
+async function saveClinic() {
+  if (!validateForm() || isSaving.value) {
     return
   }
 
-  const clinicData = {
-    id: isEditing.value
-      ? editingId.value
-      : generateId(),
-    name: form.value.name.trim(),
-    price: Number(form.value.price),
-    headDoctor: form.value.headDoctor.trim(),
-    description: form.value.description.trim(),
-    status: form.value.status
+  isSaving.value = true
+
+  const payload = {
+    tenKhoa: form.value.name.trim(),
+    giaKham: Number(form.value.price),
+    truongKhoa: form.value.headDoctor.trim(),
+    moTaNgan: form.value.description.trim() || null,
+    noiDungGioiThieu: form.value.introduction.trim() || null,
+    trangThietBi: form.value.equipment.trim() || null,
+    thuTu: isEditing.value
+      ? (
+          props.clinics.find(
+            clinic => Number(clinic.id) === Number(editingId.value)
+          )?.thuTu ?? 0
+        )
+      : props.clinics.length + 1,
+    trangThai: form.value.status === 'TAM_NGUNG' ? 0 : 1
   }
 
-  let newClinics = []
+  try {
+    let response
 
-  if (isEditing.value) {
-    newClinics = props.clinics.map(clinic => {
-      if (clinic.id === editingId.value) {
-        return clinicData
-      }
+    if (isEditing.value) {
+      response = await axios.put(
+        `${API_KHOA}/${editingId.value}`,
+        payload
+      )
 
-      return clinic
-    })
+      const updatedClinic = toClinic(response.data)
 
-    showToast('Cập nhật chuyên khoa thành công')
-  } else {
-    newClinics = [
-      ...props.clinics,
-      clinicData
-    ]
+      const newClinics = props.clinics.map(clinic =>
+        Number(clinic.id) === Number(editingId.value)
+          ? {
+              ...clinic,
+              ...updatedClinic
+            }
+          : clinic
+      )
 
-    showToast('Thêm chuyên khoa thành công')
+      emit('update-clinics', newClinics)
+      showToast('Cập nhật chuyên khoa thành công')
+    } else {
+      response = await axios.post(API_KHOA, payload)
+
+      const createdClinic = toClinic(response.data)
+
+      emit('update-clinics', [
+        ...props.clinics,
+        createdClinic
+      ])
+
+      showToast('Thêm chuyên khoa thành công')
+    }
+
+    closeModal()
+  } catch (error) {
+    console.error(
+      isEditing.value
+        ? 'Lỗi cập nhật chuyên khoa:'
+        : 'Lỗi thêm chuyên khoa:',
+      error
+    )
+
+    showToast(
+      getErrorMessage(
+        error,
+        isEditing.value
+          ? 'Không thể cập nhật chuyên khoa'
+          : 'Không thể thêm chuyên khoa'
+      ),
+      'error'
+    )
+  } finally {
+    isSaving.value = false
   }
-
-  emit('update-clinics', newClinics)
-  closeModal()
 }
 
-function deleteClinic(clinic) {
+async function deleteClinic(clinic) {
+  if (deletingId.value !== null) {
+    return
+  }
+
   const result = confirm(
     `Bạn có chắc muốn xóa chuyên khoa "${clinic.name}" không?`
   )
@@ -204,12 +365,30 @@ function deleteClinic(clinic) {
     return
   }
 
-  const newClinics = props.clinics.filter(
-    item => item.id !== clinic.id
-  )
+  deletingId.value = clinic.id
 
-  emit('update-clinics', newClinics)
-  showToast('Xóa chuyên khoa thành công')
+  try {
+    await axios.delete(`${API_KHOA}/${clinic.id}`)
+
+    const newClinics = props.clinics.filter(
+      item => Number(item.id) !== Number(clinic.id)
+    )
+
+    emit('update-clinics', newClinics)
+    showToast('Xóa chuyên khoa thành công')
+  } catch (error) {
+    console.error('Lỗi xóa chuyên khoa:', error)
+
+    showToast(
+      getErrorMessage(
+        error,
+        'Không thể xóa chuyên khoa'
+      ),
+      'error'
+    )
+  } finally {
+    deletingId.value = null
+  }
 }
 
 function formatPrice(price) {
@@ -424,10 +603,18 @@ function getStatusClass(status) {
                   <button
                     type="button"
                     @click="deleteClinic(clinic)"
-                    class="w-9 h-9 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition"
+                    :disabled="deletingId === clinic.id"
+                    class="w-9 h-9 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition disabled:opacity-50 disabled:cursor-not-allowed"
                     title="Xóa chuyên khoa"
                   >
-                    <i class="bi bi-trash"></i>
+                    <i
+                      class="bi"
+                      :class="
+                        deletingId === clinic.id
+                          ? 'bi-arrow-repeat animate-spin'
+                          : 'bi-trash'
+                      "
+                    ></i>
                   </button>
                 </div>
               </td>
@@ -509,12 +696,35 @@ function getStatusClass(status) {
                 <span class="text-red-500">*</span>
               </label>
 
-              <input
+              <select
                 v-model="form.headDoctor"
-                type="text"
-                placeholder="Nhập tên trưởng khoa"
-                class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500"
-              />
+                :disabled="isLoadingEmployees"
+                class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+              >
+                <option value="" disabled>
+                  {{
+                    isLoadingEmployees
+                      ? 'Đang tải danh sách nhân viên...'
+                      : 'Chọn trưởng khoa'
+                  }}
+                </option>
+
+                <option
+                  v-for="employee in employeeOptions"
+                  :key="employee.id"
+                  :value="employee.name"
+                >
+                  {{ employee.name }}
+                  {{ employee.role ? ` - ${employee.role}` : '' }}
+                </option>
+              </select>
+
+              <p
+                v-if="!isLoadingEmployees && employeeOptions.length === 0"
+                class="text-xs text-red-500 mt-2"
+              >
+                Không có nhân viên đang hoạt động để chọn.
+              </p>
             </div>
 
             <div>
@@ -566,6 +776,32 @@ function getStatusClass(status) {
             ></textarea>
           </div>
 
+          <div>
+            <label class="block font-semibold mb-2">
+              Nội dung giới thiệu
+            </label>
+
+            <textarea
+              v-model="form.introduction"
+              rows="5"
+              placeholder="Nhập nội dung giới thiệu chi tiết về chuyên khoa..."
+              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 resize-y"
+            ></textarea>
+          </div>
+
+          <div>
+            <label class="block font-semibold mb-2">
+              Trang thiết bị
+            </label>
+
+            <textarea
+              v-model="form.equipment"
+              rows="4"
+              placeholder="Nhập danh sách hoặc mô tả trang thiết bị của chuyên khoa..."
+              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 resize-y"
+            ></textarea>
+          </div>
+
           <div
             class="flex justify-end gap-3 pt-4 border-t border-gray-100"
           >
@@ -579,21 +815,26 @@ function getStatusClass(status) {
 
             <button
               type="submit"
-              class="px-6 py-3 bg-purple-700 hover:bg-purple-800 text-white rounded-xl font-bold"
+              :disabled="isSaving"
+              class="px-6 py-3 bg-purple-700 hover:bg-purple-800 text-white rounded-xl font-bold disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <i
                 class="bi mr-2"
                 :class="
-                  isEditing
-                    ? 'bi-check-circle'
-                    : 'bi-plus-circle'
+                  isSaving
+                    ? 'bi-arrow-repeat animate-spin'
+                    : isEditing
+                      ? 'bi-check-circle'
+                      : 'bi-plus-circle'
                 "
               ></i>
 
               {{
-                isEditing
-                  ? 'Cập nhật'
-                  : 'Thêm chuyên khoa'
+                isSaving
+                  ? 'Đang lưu...'
+                  : isEditing
+                    ? 'Cập nhật'
+                    : 'Thêm chuyên khoa'
               }}
             </button>
           </div>

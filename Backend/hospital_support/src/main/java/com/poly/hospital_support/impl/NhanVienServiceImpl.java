@@ -291,6 +291,91 @@ public class NhanVienServiceImpl implements NhanVienService {
         return convertToResponse(savedNhanVien);
     }
 
+
+    @Override
+    @Transactional(readOnly = true)
+    public NhanVienResponse getGiamDocProfile(Integer taiKhoanId) {
+        NhanVien nhanVien = findGiamDocByTaiKhoanId(taiKhoanId);
+        return convertToResponse(nhanVien);
+    }
+
+    @Override
+    @Transactional
+    public NhanVienResponse updateGiamDocProfile(
+            Integer taiKhoanId,
+            NhanVienRequest request
+    ) {
+        NhanVien nhanVien = findGiamDocByTaiKhoanId(taiKhoanId);
+        TaiKhoan taiKhoan = nhanVien.getTaiKhoan();
+
+        validateGiamDocProfile(request, taiKhoan.getId());
+
+        taiKhoan.setEmail(normalizeEmail(request.getEmail()));
+        taiKhoan.setSoDienThoai(normalizePhone(request.getSoDienThoai()));
+
+        if (request.getMatKhau() != null && !request.getMatKhau().isBlank()) {
+            if (request.getMatKhau().length() < 6) {
+                throw new RuntimeException("Mật khẩu phải có ít nhất 6 ký tự");
+            }
+            taiKhoan.setMatKhau(BCrypt.hashpw(request.getMatKhau(), BCrypt.gensalt()));
+        }
+
+        taiKhoanRepository.save(taiKhoan);
+
+        nhanVien.setHoTen(request.getHoTen().trim());
+        nhanVien.setGioiTinh(normalizeText(request.getGioiTinh()));
+        nhanVien.setDiaChi(normalizeText(request.getDiaChi()));
+        nhanVien.setNgaySinh(request.getNgaySinh());
+        nhanVien.setNgayLam(request.getNgayLam());
+        nhanVien.setAnhNhanVien(normalizeText(request.getAnhNhanVien()));
+
+        return convertToResponse(nhanVienRepository.save(nhanVien));
+    }
+
+    private NhanVien findGiamDocByTaiKhoanId(Integer taiKhoanId) {
+        if (taiKhoanId == null) {
+            throw new RuntimeException("ID tài khoản giám đốc không hợp lệ");
+        }
+
+        NhanVien nhanVien = nhanVienRepository.findByTaiKhoanId(taiKhoanId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin giám đốc"));
+
+        if (nhanVien.getTaiKhoan() == null
+                || !"GIAM_DOC".equalsIgnoreCase(nhanVien.getTaiKhoan().getVaiTro())) {
+            throw new RuntimeException("Tài khoản này không phải giám đốc");
+        }
+
+        return nhanVien;
+    }
+
+    private void validateGiamDocProfile(NhanVienRequest request, Integer currentAccountId) {
+        if (request == null || request.getHoTen() == null || request.getHoTen().isBlank()) {
+            throw new RuntimeException("Họ tên không được để trống");
+        }
+
+        String phone = normalizePhone(request.getSoDienThoai());
+        if (phone == null || !phone.matches("^(0|\\+84)[0-9]{9,10}$")) {
+            throw new RuntimeException("Số điện thoại không đúng định dạng");
+        }
+
+        String email = normalizeEmail(request.getEmail());
+        if (email == null || !email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
+            throw new RuntimeException("Email không đúng định dạng");
+        }
+
+        taiKhoanRepository.findBySoDienThoai(phone).ifPresent(account -> {
+            if (!account.getId().equals(currentAccountId)) {
+                throw new RuntimeException("Số điện thoại đã được sử dụng");
+            }
+        });
+
+        taiKhoanRepository.findByEmail(email).ifPresent(account -> {
+            if (!account.getId().equals(currentAccountId)) {
+                throw new RuntimeException("Email đã được sử dụng");
+            }
+        });
+    }
+
     // =========================================================
     // XÓA NHÂN VIÊN
     // =========================================================

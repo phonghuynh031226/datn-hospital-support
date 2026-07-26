@@ -33,7 +33,7 @@ public class NhanVienController {
     ) {
         List<NhanVien> nhanViens = nhanVienService.getAllDoctors(departmentId, search);
         List<Map<String, Object>> result = new ArrayList<>();
-        
+
         for (NhanVien nv : nhanViens) {
             Map<String, Object> map = new HashMap<>();
             map.put("id", nv.getId());
@@ -50,7 +50,7 @@ public class NhanVienController {
             String primaryDept = "";
             String position = "Bác sĩ điều trị";
             List<Map<String, Object>> depts = new ArrayList<>();
-            
+
             if (bskList != null && !bskList.isEmpty()) {
                 primaryDept = bskList.get(0).getKhoa().getTenKhoa();
                 if (bskList.get(0).getChucVu() != null) {
@@ -65,7 +65,7 @@ public class NhanVienController {
                     depts.add(dMap);
                 }
             }
-            
+
             map.put("chuyenKhoa", primaryDept);
             map.put("chucVu", position);
             map.put("khoaList", depts);
@@ -76,7 +76,7 @@ public class NhanVienController {
                 bioOpt = bioBacSiRepository.findByTaiKhoanId(nv.getTaiKhoan().getId());
             }
             map.put("bio", bioOpt.map(BioBacSi::getNoiDung).orElse(""));
-            
+
             result.add(map);
         }
         return ResponseEntity.ok(result);
@@ -91,7 +91,7 @@ public class NhanVienController {
                 bioOpt = bioBacSiRepository.findByTaiKhoanId(nv.getTaiKhoan().getId());
             }
             String bioContent = bioOpt.map(BioBacSi::getNoiDung).orElse("");
-            
+
             Map<String, Object> map = new HashMap<>();
             map.put("id", nv.getId());
             map.put("hoTen", nv.getHoTen());
@@ -101,12 +101,12 @@ public class NhanVienController {
             map.put("ngayLam", nv.getNgayLam());
             map.put("anhNhanVien", nv.getAnhNhanVien());
             map.put("taiKhoan", nv.getTaiKhoan());
-            
+
             List<BacSiKhoa> bskList = bacSiKhoaRepository.findByNhanVien_Id(nv.getId());
             String primaryDept = "";
             String position = "Bác sĩ điều trị";
             List<Map<String, Object>> depts = new ArrayList<>();
-            
+
             if (bskList != null && !bskList.isEmpty()) {
                 primaryDept = bskList.get(0).getKhoa().getTenKhoa();
                 if (bskList.get(0).getChucVu() != null) {
@@ -121,7 +121,7 @@ public class NhanVienController {
                     depts.add(dMap);
                 }
             }
-            
+
             map.put("chuyenKhoa", primaryDept);
             map.put("chucVu", position);
             map.put("khoaList", depts);
@@ -136,6 +136,28 @@ public class NhanVienController {
         }
     }
 
+
+
+    @GetMapping("/giam-doc/thong-tin-ca-nhan/{taiKhoanId}")
+    public ResponseEntity<?> getGiamDocProfile(@PathVariable Integer taiKhoanId) {
+        try {
+            return ResponseEntity.ok(nhanVienService.getGiamDocProfile(taiKhoanId));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PutMapping("/giam-doc/thong-tin-ca-nhan/{taiKhoanId}")
+    public ResponseEntity<?> updateGiamDocProfile(
+            @PathVariable Integer taiKhoanId,
+            @RequestBody com.poly.hospital_support.dto.NhanVienRequest request
+    ) {
+        try {
+            return ResponseEntity.ok(nhanVienService.updateGiamDocProfile(taiKhoanId, request));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
 
     @GetMapping("/giam-doc/nhan-vien")
     public ResponseEntity<?> getAllNhanVien() {
