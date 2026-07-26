@@ -7,6 +7,7 @@ import java.util.Optional;
 
 @Repository
 public interface ThanhToanLichHenRepository extends JpaRepository<ThanhToanLichHen, Integer> {
-    Optional<ThanhToanLichHen> findByMomoOrderId(String momoOrderId);
+    // Xóa bỏ dòng findByVnpayTransactionId gây lỗi ở đây
+    Optional<ThanhToanLichHen> findByMaGiaoDich(String maGiaoDich);
     Optional<ThanhToanLichHen> findByLichHen_Id(Integer lichHenId);
 }

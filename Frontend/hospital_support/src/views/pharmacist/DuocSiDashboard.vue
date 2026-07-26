@@ -1,75 +1,62 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+//import { ref, computed, onMounted, watch,  } from 'vue';
+//import { ref, nextTick } from 'vue';
+import axios from 'axios'
+import { ref, computed, onMounted, watch, nextTick } from 'vue';
 
-// Import components
-import DuocSiPrescriptions from './DuocSiPrescriptions.vue'
 import DuocSiQueue from './DuocSiQueue.vue'
 import DuocSiSchedule from './DuocSiSchedule.vue'
 import DuocSiProfile from './DuocSiProfile.vue'
 import DuocSiReports from './DuocSiReports.vue'
-
 import apiClient from '../../services/api';
 
 
-
-const activeMenu = ref('prescriptions') // prescriptions, queue, schedule, profile, reports
+const activeMenu = ref('prescriptions')
 const prescriptions = ref([])
-<<<<<<< HEAD
-//const activePrescription = ref(null)
-//thay thế nè 
-// Đảm bảo mảng này nằm trong reactive object hoặc ref
 
-//giá thuốc mu 
 const activePrescription = ref({
   medicines: [],
-  extraMedicines: [] // Mảng này phải tồn tại
+  extraMedicines: []
 })
-// const extraMedSelection = ref({
-//   name: '',
-//   selectedQty: 1
-// })
 
-
-const stock = ref([])
-
-// Step-by-step dispensing flow state for active prescription
 const currentDispenseStep = ref('detail') // 'detail', 'verify', 'payment', 'complete'
-const verifiedMedicines = ref([]) // copy of medicines with verifiedQty
+const verifiedMedicines = ref([])
 
-// Search & filter states
 const searchPrescriptionQuery = ref('')
 const selectedDateFilter = ref('')
 
-// Replacement modal states
 const showReplaceModal = ref(false)
-const replaceTargetMed = ref(null) // the medicine that needs replacement
-const selectedReplaceWith = ref('') // name of replacement medicine from stock
+const replaceTargetMed = ref(null)
+const selectedReplaceWith = ref('')
 const replaceQty = ref(1)
 const replaceNote = ref('')
 
-// Add extra medicine states // ok rồi cái này hiện tên thuốc với sl lên 
 const showAddExtraForm = ref(false)
-
-////phong lỏ
-// const extraMedicinesList = ref([]);
-
 const selectedExtraMed = ref('')
-
-//
-
-
 const extraQty = ref(1)
 
-// Payment details
-const paymentMethod = ref('cash') // 'cash', 'online'
+const paymentMethod = ref('cash')
 const cashAmountGiven = ref(0)
-const onlinePaymentStatus = ref('waiting') // 'waiting', 'processing', 'success'
-const showVietQRModal = ref(false)
+const onlinePaymentStatus = ref('waiting')
 
-// Queue states
-=======
+const showVietQRModal = ref(false)
+const counterNumber = ref(1)
+const isEditingProfile = ref(false)
+const editForm = ref({
+  fullName: '',
+  phone: '',
+  email: '',
+  specialty: '',
+  department: ''
+})
+const receiptPrescription = ref(null)
+
+const showReceiptModal = ref(false)
+const showPocketLabelsModal = ref(false)
+
+
 const stock = ref([])
->>>>>>> f07543689e793519442686ba7221a43534f407d2
+
 const currentCallingPatient = ref(null)
 const queueList = ref([])
 
@@ -85,6 +72,44 @@ const currentUser = ref({
   joinDate: '12/04/2021',
   avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=200'
 })
+
+/// hàm thêm hóa đơn
+//const showReceiptModal = ref(false);
+//const receiptPrescription = ref(null);
+
+const vnpayConfig = ref({
+  returnUrl: 'http://localhost:5173/pharmacist/dispense/callback',
+})
+
+
+//VNpay 
+
+
+// Hàm kiểm tra và xử lý kết quả trả về từ VNPay (gắn ở trang callback hoặc onMounted)
+const handleVNPayCallback = async () => {
+  const urlParams = new URLSearchParams(window.location.search)
+  const vnp_ResponseCode = urlParams.get('vnp_ResponseCode')
+  const orderId = urlParams.get('vnp_TxnRef') // Hoặc lấy mã đơn hàng bạn truyền qua vnp_TxnRef
+  
+  if (vnp_ResponseCode) {
+    if (vnp_ResponseCode === '00') {
+      // Giao dịch thành công -> Gọi API cập nhật trạng thái đơn thuốc thành ĐÃ THANH TOÁN / ĐÃ PHÁT THUỐC
+      try {
+        // Tùy theo API backend của bạn, ví dụ gọi xác nhận thanh toán/phát thuốc:
+        await apiClient.post(`/don-thuoc/${orderId}/xac-nhan`, {
+          paymentMethod: 'vnpay'
+        })
+        currentDispenseStep.value = 'complete'
+        alert('Thanh toán VNPay thành công!')
+      } catch (error) {
+        console.error("Lỗi cập nhật trạng thái đơn sau khi thanh toán:", error)
+      }
+    } else {
+      alert('Thanh toán VNPay không thành công. Mã lỗi: ' + vnp_ResponseCode)
+      currentDispenseStep.value = 'payment'
+    }
+  }
+}
 
 const summaryStats = ref({
   totalDispensed: 0,
@@ -112,6 +137,122 @@ const weeklySchedule = ref([
   { day: 'Chủ Nhật', date: 'Tuần này', shift: 'Nghỉ', time: '-', location: '-', role: '-', status: 'Nghỉ trực' }
 ])
 
+// ============ MAPPING TRẠNG THÁI: DB (enum) <-> UI (tiếng Việt) ============
+// Backend lưu enum, UI hiển thị/so sánh tiếng Việt -> map 2 chiều ở đây
+const STATUS_DB_TO_UI = {
+  'CHO_PHAT_THUOC': 'Chờ gọi tên',
+  'DANG_SOAN_THUOC': 'Đang soạn thuốc',
+  'DA_PHAT_THUOC': 'Đã nhận thuốc',
+  'YEU_CAU_SUA_DON': 'Yêu cầu sửa đơn'
+}
+const STATUS_UI_TO_DB = Object.fromEntries(
+  Object.entries(STATUS_DB_TO_UI).map(([db, ui]) => [ui, db])
+)
+
+// hóa đơn
+// const printInvoice = () => {
+//   window.print();
+// };
+
+///VNpay nè
+// const confirmPaymentAndComplete = async () => {
+//   if (paymentMethod.value === 'online') {
+//     try {
+//       const payload = {
+//         prescriptionId: activePrescription.value.id,
+//         amount: activePrescriptionCosts.value.total, // sửa lại đúng biến tính tiền của bạn
+//         orderDescription: `Thanh toan don thuoc ${activePrescription.value.code}`
+//       };
+      
+//       const response = await axios.post('/api/payment/create-url', payload);
+//       if (response.data && response.data.payUrl) {
+//         window.location.href = response.data.payUrl;
+//       } else {
+//         alert('Không thể tạo liên kết thanh toán. Vui lòng thử lại.');
+//       }
+//     } catch (error) {
+//       console.error('Payment error:', error);
+//       alert('Đã xảy ra lỗi kết nối đến cổng thanh toán.');
+//     }
+//   } else {
+//     // Luồng thanh toán tiền mặt
+//     if (changeAmountDue.value < 0) {
+//       alert('Số tiền khách đưa chưa đủ.');
+//       return;
+//     }
+//     currentDispenseStep.value = 'complete';
+//   }
+// };
+const confirmPaymentAndComplete = async () => {
+  // Kiểm tra nếu chọn thanh toán trực tuyến hoặc VNPay
+  if (paymentMethod.value === 'online' || paymentMethod.value === 'vnpay') {
+    await handleVNPayPayment();
+  } else {
+    // Luồng thanh toán tiền mặt
+    if (changeAmountDue.value < 0) {
+      alert('Số tiền khách đưa chưa đủ.');
+      return;
+    }
+    currentDispenseStep.value = 'complete';
+  }
+};
+
+
+
+
+const printInvoice = () => {
+  const printContent = document.getElementById('printable-receipt');
+  if (!printContent) {
+    alert("Không tìm thấy nội dung hóa đơn để in!");
+    return;
+  }
+  
+  // Mở một cửa sổ ẩn để in, giúp không bị vướng giao diện website chính
+  const winPrint = window.open('', '', 'width=900,height=650');
+  winPrint.document.write(`
+    <html>
+      <head>
+        <title>Hóa đơn biên lai</title>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 20px; color: #333; }
+          table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+          th, td { border: 1px solid #ccc; padding: 8px 12px; text-align: left; font-size: 13px; }
+          th { background-color: #f8fafc; }
+          h2 { text-align: center; color: #1e3a8a; margin-bottom: 20px; }
+          .flex, button { display: none !important; } /* Ẩn nút Đóng và In trên bản giấy */
+        </style>
+      </head>
+      <body>
+        ${printContent.innerHTML}
+      </body>
+    </html>
+  `);
+  
+  winPrint.document.close();
+  winPrint.focus();
+  
+  // Đợi load xong thì gọi lệnh in và tự đóng cửa sổ tạm
+  setTimeout(() => {
+    winPrint.print();
+    winPrint.close();
+  }, 400);
+};
+
+
+
+
+
+
+
+
+
+function mapStatusToUi(dbStatus) {
+  return STATUS_DB_TO_UI[dbStatus] || dbStatus
+}
+function mapStatusToDb(uiStatus) {
+  return STATUS_UI_TO_DB[uiStatus] || uiStatus
+}
+
 onMounted(() => {
   loadUser()
   loadStock()
@@ -129,15 +270,13 @@ function loadUser() {
     }
   }
 }
-/// cái kho nè 
 
 async function loadStock() {
   try {
-    const response = await apiClient.get('/kho-duoc/ton-kho'); 
-    // Map dữ liệu từ DB (Entity Thuoc) sang định dạng Frontend đang dùng
+    const response = await apiClient.get('/kho-duoc/ton-kho');
     stock.value = response.data.map(item => ({
       name: item.tenThuoc,
-      qty: item.soLuongKhaDung, // Hoặc soLuongTon tùy bạn chọn
+      qty: item.soLuongKhaDung,
       unit: item.donViTinh,
       price: item.donGia,
       minStock: item.soLuongToiThieu
@@ -147,61 +286,77 @@ async function loadStock() {
   }
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/// code cũ vào  đây
-
-
-
-
-
-
-// Sử dụng async/await để lấy dữ liệu thật từ database
-
-
-
 async function loadPrescriptions() {
   try {
-    // Gọi API đã tạo ở Bước 2
     const response = await apiClient.get('/don-thuoc/pending');
-    
-    // Map dữ liệu từ Backend vào cấu trúc mà component của bạn cần
-    prescriptions.value = response.data.map(item => ({
+
+    console.log("Response:", response);
+    console.log("Response Data:", response.data);
+    console.log("Type:", typeof response.data);
+    console.log("Is Array:", Array.isArray(response.data));
+
+    let data = response.data;
+
+    // Nếu Backend trả về String thì thử parse
+    if (typeof data === "string") {
+      try {
+        data = JSON.parse(data);
+      } catch (e) {
+        console.error("Không thể parse JSON:", e);
+        console.error("Chuỗi nhận được:", data);
+        prescriptions.value = [];
+        return;
+      }
+    }
+
+    if (!Array.isArray(data)) {
+      console.error("API không trả về mảng:", data);
+      prescriptions.value = [];
+      return;
+    }
+
+    prescriptions.value = data.map(item => ({
       id: item.id,
-      code: 'DT-' + item.id, // Tạo mã đơn thuốc hiển thị
-      date: new Date(item.ngayTao).toLocaleDateString('vi-VN'),
-      doctor: item.bacSi?.hoTen || 'Chưa rõ',
-      diagnose: item.benhAn?.chanDoan || 'Chưa có chẩn đoán',
-      status: item.trangThai === 'CHO_PHAT_THUOC' ? 'Chờ gọi tên' : item.trangThai,
-      patientName: item.benhNhan?.hoTen || 'Ẩn danh',
-      patientAge: 2026 - new Date(item.benhNhan?.ngaySinh).getFullYear(), // Tính tuổi tạm
-      patientGender: item.benhNhan?.gioiTinh || 'Chưa rõ',
-      medicines: [] // Lưu ý: Nếu Backend chưa gửi danh sách thuốc, bạn cần API khác để lấy chi tiết đơn
+      code: `DT-${item.id}`,
+
+      // Nếu có ngày tạo thì mới format
+      date: item.ngayTao
+        ? new Date(item.ngayTao).toLocaleDateString("vi-VN")
+        : "",
+
+      doctor: item.nhanVien?.hoTen || "Chưa rõ",
+
+      diagnose: item.benhAn?.chanDoan || "Chưa có chẩn đoán",
+
+      status: mapStatusToUi(item.trangThai),
+
+      patientName: item.benhNhan?.hoTen || "Ẩn danh",
+
+      patientAge: item.benhNhan?.ngaySinh
+        ? new Date().getFullYear() -
+          new Date(item.benhNhan.ngaySinh).getFullYear()
+        : 0,
+
+      medicines: item.ctDonThuocList || [],
+
+      extraMedicines: []
     }));
-    
+
+    console.log("Đã tải", prescriptions.value.length, "đơn thuốc");
+
     calculateStats();
+
   } catch (error) {
-    console.error("Lỗi kết nối:", error);
+    console.error("Lỗi khi gọi API /pending:", error);
+
+    if (error.response) {
+      console.error("Status:", error.response.status);
+      console.error("Data:", error.response.data);
+    }
+
+    prescriptions.value = [];
   }
 }
-
-
 
 function calculateStats() {
   const list = prescriptions.value
@@ -227,64 +382,70 @@ function calculateStats() {
   summaryStats.value.replacedRequests = replacementCount
 }
 
-<<<<<<< HEAD
-// mới thêm 
+
 async function selectPrescription(p) {
-  activePrescription.value = p
-  currentDispenseStep.value = 'detail'
-  showAddExtraForm.value = false
-  
+  activePrescription.value = p;
   try {
-    // Gọi API lấy danh sách thuốc chi tiết từ Backend
     const response = await apiClient.get(`/don-thuoc/${p.id}/chi-tiet`);
+    const allItems = response.data; 
     
-    // Gán danh sách thuốc vào activePrescription (để hiển thị lên bảng)
-    activePrescription.value.medicines = response.data;
+    // Tách dữ liệu tại đây
+    activePrescription.value.medicines = allItems.filter(item => item.loai !== 'MUA_THEM');
+    activePrescription.value.extraMedicines = allItems.filter(item => item.loai === 'MUA_THEM').map(item => ({
+        name: item.medicine.tenThuoc,
+        qty: item.soLuong,
+        price: item.medicine.donGia // Đảm bảo lấy giá từ DB
+    }));
   } catch (err) {
-    console.error("Lỗi khi tải chi tiết thuốc:", err);
-    alert("Không thể tải chi tiết đơn thuốc này!");
+    console.error("Lỗi:", err);
   }
 }
+// async function selectPrescription(p) {
+//   activePrescription.value = p
+//   console.log("Sau khi gán P:", activePrescription.value);
+//   currentDispenseStep.value = 'detail'
+//   showAddExtraForm.value = false
+
+//   try {
+//     const response = await apiClient.get(`/don-thuoc/${p.id}/chi-tiet`);
+//     // response.data là List<CTDonThuoc>, mỗi phần tử có field "medicine" (không phải "thuoc")
+//     activePrescription.value.medicines = response.data;
+//   } catch (err) {
+//     console.error("Lỗi khi tải chi tiết thuốc:", err);
+//     alert("Không thể tải chi tiết đơn thuốc này!");
+//   }
+// }
 
 
-// Step 1: Start Dispensing process - initializes verified medicines copy
-/// đayyaaaaa
 
-
-
-
-
-
-//chuyển trang
 async function startDispenseFlow() {
   if (!activePrescription.value) return;
 
   try {
-    // 1. Cập nhật trạng thái trong dữ liệu cục bộ để UI phản ứng
     activePrescription.value.status = 'Đang soạn thuốc';
 
-    // 2. Map dữ liệu sang biến dùng cho trang 2
+    // ĐÃ SỬA: m.thuoc -> m.medicine (đúng tên field trong entity CTDonThuoc)
     verifiedMedicines.value = activePrescription.value.medicines.map(m => ({
-      name: m.thuoc?.tenThuoc || 'Thuốc không xác định',
+      name: m.medicine?.tenThuoc || 'Thuốc không xác định',
       use: m.huongDanSuDung || '',
       qty: m.soLuong || 0,
-      unit: m.thuoc?.donViTinh || '',
+      unit: m.medicine?.donViTinh || '',
       verifiedQty: m.soLuong || 0
     }));
 
-    // 3. Đổi bước để kích hoạt v-else-if
     currentDispenseStep.value = 'verify';
-    
+
+    // Gọi API cập nhật trạng thái "Đang soạn thuốc" ngay khi bắt đầu soạn
+    await apiClient.put(`/don-thuoc/${activePrescription.value.id}/trang-thai`, {
+      trangThai: mapStatusToDb('Đang soạn thuốc')
+    });
+
     console.log("Đã chuyển thành công sang Bước 2");
   } catch (error) {
     console.error("Lỗi khi chuyển trang:", error);
   }
 }
 
-
-
-
-// Check stock status for a drug line
 function getStockItem(medName) {
   return stock.value.find(s => s.name.toLowerCase() === medName.toLowerCase())
 }
@@ -299,23 +460,20 @@ function checkStockSufficiency(medName, neededQty) {
   }
 }
 
-// Alternative medicines available in stock
 const availableAlternatives = computed(() => {
   if (!replaceTargetMed.value) return []
   const original = replaceTargetMed.value.name
-  const suggestedNames = alternativeSuggestions[original] || []
   return stock.value.filter(s => s.qty > 0 && s.name !== original)
 })
 
-// Filtered prescriptions list
 const filteredPrescriptions = computed(() => {
   let list = prescriptions.value
 
   if (searchPrescriptionQuery.value.trim() !== '') {
     const q = searchPrescriptionQuery.value.toLowerCase()
-    list = list.filter(p => 
-      p.code.toLowerCase().includes(q) || 
-      p.patientName.toLowerCase().includes(q) || 
+    list = list.filter(p =>
+      p.code.toLowerCase().includes(q) ||
+      p.patientName.toLowerCase().includes(q) ||
       p.doctor.toLowerCase().includes(q)
     )
   }
@@ -327,65 +485,84 @@ const filteredPrescriptions = computed(() => {
   return list
 })
 
-
-
-
-// Add Extra Medicine logic
 const availableExtraMedicines = computed(() => {
   return stock.value.filter(s => s.qty > 0)
 })
 
 
-/////////////////////////////////////////////////////////////
 function addExtraMedicine(medicine) {
-  // 1. Tìm giá từ kho
-  const stockItem = stock.value.find(s => s.name.toLowerCase() === medicine.name.toLowerCase())
+
+  console.log("ĐÃ VÀO addExtraMedicine", medicine);
+
+const stockItem = stock.value.find(s => s.name.toLowerCase() === medicine.name.toLowerCase())
   const price = stockItem ? stockItem.price : 0
 
-  // 2. Ép Vue nhận diện thay đổi bằng cách tạo mảng mới
+  // 2. Ép Vue nhận diện thay đổi bằng cách tạo mảng mới (Immutability)
+  // Thay vì dùng push(), ta gán lại bằng spread operator [...]
   const newItem = {
     name: medicine.name,
     qty: medicine.selectedQty,
     price: price
   };
 
-  // Cập nhật lại mảng bằng cách gán lại (thay vì push trực tiếp)
+  // Cập nhật lại mảng bằng cách gán lại, giúp Vue trigger re-render giao diện
   activePrescription.value.extraMedicines = [...activePrescription.value.extraMedicines, newItem];
   
   console.log("Mảng mua thêm sau khi add:", activePrescription.value.extraMedicines);
+
+
 }
 
+  // Tìm thuốc trong kho để lấy giá chính xác
+  // const stockItem = stock.value.find(s => s.name.toLowerCase() === medicine.name.toLowerCase());
+  // const currentPrice = stockItem ? stockItem.price : 0;
+
+  // const newItem = {
+  //   name: medicine.name,
+  //   qty: medicine.selectedQty || 1,
+  //   price: currentPrice // Đảm bảo gán giá vào đây
+  // };
+
+  // // Nếu extraMedicines chưa được khởi tạo, hãy khởi tạo nó
+  // if (!activePrescription.value.extraMedicines) {
+  //   activePrescription.value.extraMedicines = [];
+  // }
+
+  // activePrescription.value.extraMedicines = [...activePrescription.value.extraMedicines, newItem];
+  // console.log("Mảng mua thêm sau khi add:", activePrescription.value.extraMedicines);
 
 
 
+// function addExtraMedicine(medicine) {
+//   const stockItem = stock.value.find(s => s.name.toLowerCase() === medicine.name.toLowerCase())
+//   const price = stockItem ? stockItem.price : 0
+
+//   const newItem = {
+//     name: medicine.name,
+//     qty: medicine.selectedQty,
+//     price: price
+//   };
+
+//   activePrescription.value.extraMedicines = [...activePrescription.value.extraMedicines, newItem];
+
+//   console.log("Mảng mua thêm sau khi add:", activePrescription.value.extraMedicines);
+  
+// }
 
 
 
-
-
-
-
-
-
-
-
-
-///
 function removeExtraMedicine(index) {
   activePrescription.value.extraMedicines.splice(index, 1)
-  savePrescriptionsToStorage()
-=======
+}
+
 function updatePrescriptions(newPres) {
   prescriptions.value = newPres
-  localStorage.setItem('patientPrescriptions', JSON.stringify(newPres))
   calculateStats()
   syncQueueList()
 }
 
 function updateStock(newStock) {
   stock.value = newStock
-  localStorage.setItem('warehouseStock', JSON.stringify(newStock))
->>>>>>> f07543689e793519442686ba7221a43534f407d2
   calculateStats()
 }
 
@@ -396,22 +573,9 @@ function updateCallingPatient(patient) {
 function handleSaveProfile(updatedProfile) {
   currentUser.value = updatedProfile
   localStorage.setItem('currentUser', JSON.stringify(updatedProfile))
-  
-  // Update staff in hospitalStaff if exists
-  const staffData = localStorage.getItem('hospitalStaff')
-  if (staffData) {
-    let staffList = JSON.parse(staffData)
-    const idx = staffList.findIndex(s => s.name.includes(updatedProfile.fullName) || updatedProfile.fullName.includes(s.name))
-    if (idx !== -1) {
-      staffList[idx].phone = updatedProfile.phone
-      localStorage.setItem('hospitalStaff', JSON.stringify(staffList))
-    }
-  }
-  
   alert('✅ Đã lưu thông tin cá nhân thành công!')
 }
 
-<<<<<<< HEAD
 function submitReplacementRequest() {
   if (!selectedReplaceWith.value) {
     alert('Vui lòng chọn thuốc thay thế tương đương!')
@@ -424,7 +588,7 @@ function submitReplacementRequest() {
     replacementMed: selectedReplaceWith.value,
     qty: replaceQty.value,
     note: replaceNote.value,
-    status: 'Chờ duyệt' // Chờ duyệt, Đã duyệt, Từ chối
+    status: 'Chờ duyệt'
   }
 
   if (!activePrescription.value.replacementRequests) {
@@ -432,14 +596,12 @@ function submitReplacementRequest() {
   }
 
   activePrescription.value.replacementRequests.push(request)
-  savePrescriptionsToStorage()
   calculateStats()
-  
+
   showReplaceModal.value = false
   alert('Đã gửi yêu cầu đổi thuốc lên Bác sĩ kê đơn! Vui lòng chờ phản hồi.')
 }
 
-// Simulation of doctor approval to make the flow fully functional
 function simulateDoctorApproval(reqId) {
   const reqIdx = activePrescription.value.replacementRequests.findIndex(r => r.id === reqId)
   if (reqIdx === -1) return
@@ -447,19 +609,17 @@ function simulateDoctorApproval(reqId) {
   const req = activePrescription.value.replacementRequests[reqIdx]
   req.status = 'Đã duyệt'
 
-  // Update prescription medicines list
-  const medIdx = activePrescription.value.medicines.findIndex(m => m.name === req.originalMed)
+  const medIdx = activePrescription.value.medicines.findIndex(m => (m.medicine?.tenThuoc || m.name) === req.originalMed)
   if (medIdx !== -1) {
     const replaceStock = stock.value.find(s => s.name === req.replacementMed)
     activePrescription.value.medicines[medIdx] = {
-      name: req.replacementMed,
-      qty: req.qty,
-      unit: replaceStock ? replaceStock.unit : 'Viên',
-      use: `[ĐỔI THEO BÁC SĨ] ` + activePrescription.value.medicines[medIdx].use
+      ...activePrescription.value.medicines[medIdx],
+      medicine: { tenThuoc: req.replacementMed, donViTinh: replaceStock ? replaceStock.unit : 'Viên' },
+      soLuong: req.qty,
+      huongDanSuDung: `[ĐỔI THEO BÁC SĨ] ` + (activePrescription.value.medicines[medIdx].huongDanSuDung || '')
     }
   }
 
-  // Update verifiedMedicines copy as well if we are in verification step
   if (currentDispenseStep.value === 'verify') {
     const verIdx = verifiedMedicines.value.findIndex(m => m.name === req.originalMed)
     if (verIdx !== -1) {
@@ -474,97 +634,48 @@ function simulateDoctorApproval(reqId) {
     }
   }
 
-  savePrescriptionsToStorage()
   calculateStats()
   alert('📢 MÔ PHỎNG BÁC SĨ: Bác sĩ kê đơn đã PHÊ DUYỆT yêu cầu đổi thuốc thành công!')
 }
 
-// Verification checks before moving to checkout payment step chuyển qua trang 3
-// function proceedToPaymentStep() {
-//   console.log("Đang bắt đầu quy trình chuyển sang thanh toán...");
-
-//   // 1. Vòng lặp kiểm tra từng loại thuốc
-//   for (let m of verifiedMedicines.value) {
-//     // Kiểm tra số lượng phải > 0
-//     if (m.verifiedQty <= 0) {
-//       alert(`Số lượng thực tế lấy của thuốc ${m.name} phải lớn hơn 0!`);
-//       return; // Dừng lại tại đây
-//     }
-
-//     // Kiểm tra tồn kho
-//     const check = checkStockSufficiency(m.name, m.verifiedQty);
-//     if (!check.ok) {
-//       console.error(`Lỗi tồn kho ở thuốc: ${m.name}`, check.text);
-//       alert(`Không thể tiếp tục! Thuốc ${m.name} đang thiếu hàng tồn kho. Vui lòng chọn tác vụ Đổi thuốc thay thế.`);
-//       return; // Dừng lại tại đây
-//     }
-//   }
-
-//   // 2. Cập nhật dữ liệu nếu tất cả điều kiện đã thỏa mãn
-//   activePrescription.value.medicines = verifiedMedicines.value.map(m => ({
-//     name: m.name,
-//     qty: m.verifiedQty,
-//     unit: m.unit,
-//     use: m.use
-//   }));
-  
-//   // Lưu vào storage
-//   savePrescriptionsToStorage();
-  
-//   // 3. Thực hiện lệnh chuyển trang
-//   currentDispenseStep.value = 'payment';
-  
-//   console.log("Chuyển trang thành công sang: payment");
-// }
 function proceedToPaymentStep() {
   console.log("--- Bắt đầu quy trình kiểm tra ---");
 
-  // Kiểm tra nếu danh sách trống
   if (!verifiedMedicines.value || verifiedMedicines.value.length === 0) {
     console.warn("Danh sách thuốc trống!");
     alert("Không có thuốc nào để xác nhận!");
     return;
   }
 
-  // 1. Kiểm tra từng loại thuốc
   for (let i = 0; i < verifiedMedicines.value.length; i++) {
     let m = verifiedMedicines.value[i];
-    
+
     console.log(`Đang kiểm tra [${i}]: ${m.name}, SL: ${m.verifiedQty}`);
 
-    // Kiểm tra số lượng
     if (!m.verifiedQty || m.verifiedQty <= 0) {
       alert(`Số lượng thực tế của thuốc ${m.name} phải lớn hơn 0!`);
       return;
     }
 
-    // Kiểm tra tồn kho
     const check = checkStockSufficiency(m.name, m.verifiedQty);
-    
-    // Nếu check bị lỗi hoặc trả về không ok
+
     if (!check || !check.ok) {
       console.error(`Lỗi tại thuốc ${m.name}:`, check);
       alert(`Thuốc ${m.name} không đủ tồn kho hoặc dữ liệu sai. (Chi tiết: ${check?.text || 'Lỗi không xác định'})`);
-      return; 
+      return;
     }
   }
 
-  // 2. Cập nhật dữ liệu
   try {
     activePrescription.value.medicines = verifiedMedicines.value.map(m => ({
-      name: m.name,
-      qty: m.verifiedQty,
-      unit: m.unit,
-      use: m.use
+      medicine: { tenThuoc: m.name, donViTinh: m.unit },
+      soLuong: m.verifiedQty,
+      huongDanSuDung: m.use
     }));
 
-    savePrescriptionsToStorage();
-    
-    // 3. CHUYỂN TRANG
     console.log("Đang gán giá trị payment...");
     currentDispenseStep.value = 'payment';
-    
-    // Cưỡng bức Vue cập nhật (nếu cần)
+
     console.log("Chuyển trang hoàn tất!");
   } catch (err) {
     console.error("Lỗi nghiêm trọng khi cập nhật dữ liệu:", err);
@@ -572,42 +683,6 @@ function proceedToPaymentStep() {
   }
 }
 
-
-
-
-// function proceedToPaymentStep() {
-//   // Check if any verified item exceeds stock or is empty
-//   for (let m of verifiedMedicines.value) {
-//     if (m.verifiedQty <= 0) {
-//       alert(`Số lượng thực tế lấy của thuốc ${m.name} phải lớn hơn 0!`)
-//       return
-//     }
-   
-  
-
-//   // Sync back verified quantities to activePrescription medicines list
-//   activePrescription.value.medicines = verifiedMedicines.value.map(m => ({
-//     name: m.name,
-//     qty: m.verifiedQty,
-//     unit: m.unit,
-//     use: m.use
-//   }))
-//   savePrescriptionsToStorage()
-
-//   // Reset payment calculator values
-//   cashAmountGiven.value = activePrescriptionCosts.value.total
-//   onlinePaymentStatus.value = 'waiting'
-  
-//   currentDispenseStep.value = 'payment'
-// }
-
-
-
-
-
-
-
-// Simulated QR code scanning animation
 function triggerOnlinePaymentScan() {
   onlinePaymentStatus.value = 'processing'
   setTimeout(() => {
@@ -616,104 +691,171 @@ function triggerOnlinePaymentScan() {
   }, 2200)
 }
 
-// Confirm checkout, deduct quantities and move to Complete step
-////
+// ============ ĐÃ SỬA: gửi kèm extraMedicines lên Backend để trừ kho + lưu vào CTDonThuoc ============
+// async function confirmDispenseAndCheckout() {
+//   try {
+//     const extraMedicinesPayload = (activePrescription.value.extraMedicines || []).map(em => ({
+//       name: em.name,
+//       qty: em.qty
+//     }))
+
+//     await apiClient.post(`/don-thuoc/${activePrescription.value.id}/xac-nhan`, {
+//       paymentMethod: paymentMethod.value,
+//       extraMedicines: extraMedicinesPayload
+//     });
+
+//     alert('Đã cập nhật trạng thái đơn thuốc và trừ tồn kho thành công!');
+
+//     receiptPrescription.value = activePrescription.value
+
+//     await loadPrescriptions();
+//     await loadStock(); // đồng bộ lại tồn kho sau khi Backend đã trừ
+//     currentDispenseStep.value = 'complete';
+//   } catch (error) {
+//     //alert("Có lỗi xảy ra: " + (error.response?.data || "Không thể thực hiện phát thuốc"));
+//     console.error("Chi tiết lỗi phát thuốc:", error);
+    
+//     let errorMsg = "Không thể thực hiện phát thuốc";
+//     if (error.response?.data) {
+//       if (typeof error.response.data === 'string') {
+//         errorMsg = error.response.data;
+//       } else if (error.response.data.message) {
+//         errorMsg = error.response.data.message;
+//       } else {
+//         errorMsg = JSON.stringify(error.response.data);
+//       }
+//     }
+    
+//     alert("Có lỗi xảy ra: " + errorMsg);
+//   }
+// }
 
 async function confirmDispenseAndCheckout() {
   try {
-    // 1. Gửi request lên Backend để trừ kho và cập nhật đơn thuốc
-    await apiClient.post(`/don-thuoc/${activePrescription.value.id}/xac-nhan`, {
-      paymentMethod: paymentMethod.value,
-      // Gửi thêm thông tin cần thiết nếu có
-    });
+    // Đảm bảo chỉ gửi danh sách thuốc mua thêm hợp lệ và đúng định dạng
+    const extraMedicinesPayload = (activePrescription.value.extraMedicines || []).map(em => ({
+      name: em.name,
+      qty: em.qty,
+      price: em.price // Gửi kèm theo giá để backend dễ xử lý hóa đơn
+    }))
 
-    // 2. Nếu thành công, cập nhật UI
+    const payload = {
+      paymentMethod: paymentMethod.value,
+      extraMedicines: extraMedicinesPayload,
+      totalAmount: activePrescriptionCosts.value.total // Gửi kèm tổng tiền nếu cần thiết
+    };
+
+    console.log("Payload gửi lên backend:", payload);
+
+    await apiClient.post(`/don-thuoc/${activePrescription.value.id}/xac-nhan`, payload);
+
     alert('Đã cập nhật trạng thái đơn thuốc và trừ tồn kho thành công!');
-    
-    // 3. Tải lại danh sách từ DB để đảm bảo dữ liệu mới nhất
+
+    receiptPrescription.value = activePrescription.value;
+
     await loadPrescriptions();
+    await loadStock(); 
     currentDispenseStep.value = 'complete';
   } catch (error) {
-    alert("Có lỗi xảy ra: " + (error.response?.data || "Không thể thực hiện phát thuốc"));
-  }
-}
-//// kho hàng tồn 
-async function deductStock(medicines) {
-  try {
-    // Gửi danh sách thuốc cần trừ kho về Backend
-    await apiClient.post('/kho-duoc/tru-kho', {
-      medicines: medicines // Mảng các thuốc và số lượng đã phát
-    });
+    console.error("Chi tiết lỗi phát thuốc:", error);
     
-    // Sau khi trừ kho thành công trên server, tải lại kho để cập nhật con số mới nhất
-    await loadStock();
-  } catch (error) {
-    console.error("Lỗi trừ kho:", error);
-    alert("Có lỗi xảy ra khi cập nhật tồn kho trên hệ thống!");
+    let errorMsg = "Không thể thực hiện phát thuốc";
+    if (error.response?.data) {
+      if (typeof error.response.data === 'string') {
+        errorMsg = error.response.data;
+      } else if (error.response.data.message) {
+        errorMsg = error.response.data.message;
+      }
+    }
+    
+    alert("Có lỗi xảy ra: " + errorMsg);
   }
 }
 
+
+
+//đoạn này
+// Ví dụ hàm xử lý khi bấm nút Xác nhận thanh toán
+// Hàm xử lý thanh toán MoMo
+// async function handlePayment() {
+//   if (paymentMethod.value === 'momo') {
+//     try {
+//       const payload = {
+//         lichHenId: activePrescription.value?.id, // Lấy ID của đơn thuốc hiện tại
+//         amount: activePrescriptionCosts.value.total, // Lấy tổng tiền đã tính toán tự động
+//         orderInfo: `Thanh toan don thuoc #${activePrescription.value?.code || activePrescription.value?.id}`
+//       };
+
+//       // Sử dụng apiClient (có cấu hình sẵn baseURL) thay vì axios thuần
+//       const response = await apiClient.post('/momo/create-payment', payload);
+      
+//       // Kiểm tra nếu có trả về link payUrl thì chuyển hướng người dùng sang MoMo
+//       if (response.data && response.data.payUrl) {
+//         window.location.href = response.data.payUrl;
+//       } else {
+//         alert('Không lấy được đường dẫn thanh toán MoMo!');
+//       }
+//     } catch (error) {
+//       console.error('Lỗi khi tạo thanh toán MoMo:', error);
+//       alert('Có lỗi xảy ra khi kết nối cổng thanh toán MoMo.');
+//     }
+//   } else {
+//     // Xử lý thanh toán tiền mặt (hoặc các hình thức khác)
+//     console.log('Thanh toán bằng tiền mặt');
+//   }
+// }
+  
+//thanh toán VNpay
+async function handleVNPayPayment() {
+  try {
+    // Chuẩn bị payload khớp với VNPayRequest ở backend của bạn
+    const payload = {
+      lichHenId: activePrescription.value?.id, // Hoặc mã đơn thuốc tương ứng
+      amount: activePrescriptionCosts.value.total, // Tổng tiền cần thanh toán
+      orderInfo: `Thanh toan don thuoc #${activePrescription.value?.code || activePrescription.value?.id}`
+    };
+
+    // Gọi API tạo URL thanh toán VNPay
+    const response = await apiClient.post('/api/vnpay/create-payment', payload);
+    
+    // Backend trả về VNPayResponse chứa payUrl
+    if (response.data && response.data.payUrl) {
+      // Chuyển hướng người dùng sang trang thanh toán VNPay
+      window.location.href = response.data.payUrl;
+    } else {
+      alert('Không lấy được đường dẫn thanh toán VNPay!');
+    }
+  } catch (error) {
+    console.error('Lỗi khi tạo thanh toán VNPay:', error);
+    alert('Có lỗi xảy ra khi kết nối cổng thanh toán VNPay.');
+  }
+}
 
 
 
 
 function requestPrescriptionEdit(reason) {
   if (!activePrescription.value) return
-  
+
   const p = activePrescription.value
-  
-  // 1. Release held stock quantities for all prescribed medicines
-  const stockData = localStorage.getItem('warehouseStock')
-  if (stockData) {
-    let warehouseStock = JSON.parse(stockData)
-    p.medicines.forEach(med => {
-      const stockItem = warehouseStock.find(s => s.name.toLowerCase() === med.name.toLowerCase())
-      if (stockItem) {
-        stockItem.heldQty = Math.max(0, (stockItem.heldQty || 0) - med.qty)
-      }
-    })
-    localStorage.setItem('warehouseStock', JSON.stringify(warehouseStock))
-    // Sync local stock value
-    stock.value = warehouseStock.map(item => {
-      const match = stock.value.find(s => s.name.toLowerCase() === item.name.toLowerCase())
-      return { ...match, ...item }
-    })
-  }
 
-  // 2. Set patient booking status to 'Yêu cầu sửa đơn'
-  const bookingsData = localStorage.getItem('patientBookings')
-  if (bookingsData) {
-    let bookingsList = JSON.parse(bookingsData)
-    // Find booking matching patientName or prescriptionCode
-    const bIdx = bookingsList.findIndex(b => b.prescriptionCode === p.code || b.fullName === p.patientName)
-    if (bIdx !== -1) {
-      bookingsList[bIdx].status = 'Yêu cầu sửa đơn'
-      bookingsList[bIdx].needEditReason = reason || 'Thiếu thuốc thực tế tại quầy'
-      localStorage.setItem('patientBookings', JSON.stringify(bookingsList))
-    }
-  }
+  // Gọi API cập nhật trạng thái "Yêu cầu sửa đơn" trên Backend
+  apiClient.put(`/don-thuoc/${p.id}/trang-thai`, {
+    trangThai: mapStatusToDb('Yêu cầu sửa đơn')
+  }).catch(err => console.error("Lỗi cập nhật trạng thái yêu cầu sửa đơn:", err))
 
-  // 3. Set prescription status to 'Yêu cầu sửa đơn'
   const list = [...prescriptions.value]
   const idx = list.findIndex(pr => pr.code === p.code)
   if (idx !== -1) {
     list[idx].status = 'Yêu cầu sửa đơn'
     list[idx].needEditReason = reason || 'Thiếu thuốc thực tế tại quầy'
     prescriptions.value = list
-    savePrescriptionsToStorage()
   }
 
   alert(`📢 Đã gửi yêu cầu sửa đơn thuốc cho Bác sĩ!\nLý do: ${reason}\nHàng giữ tạm thời đã được giải phóng.`)
   resetDispenseFlow()
 }
 
-function savePrescriptionsToStorage() {
-  localStorage.setItem('patientPrescriptions', JSON.stringify(prescriptions.value))
-}
-
-// Queue system sync
-=======
->>>>>>> f07543689e793519442686ba7221a43534f407d2
 function syncQueueList() {
   queueList.value = prescriptions.value
     .filter(p => p.status === 'Chờ gọi tên' || p.status === 'Đang soạn thuốc')
@@ -724,16 +866,10 @@ function syncQueueList() {
       stt: 100 + idx
     }))
 }
-<<<<<<< HEAD
-
-// Call out loud patient name using Web Speech API (Vietnamese TTS) cái này nèkkkkkkkkkk gọi khách
-
-
-
 
 function callPatientName() {
   if (!activePrescription.value) return
-  
+
   const p = activePrescription.value
   currentCallingPatient.value = {
     code: p.code,
@@ -743,16 +879,15 @@ function callPatientName() {
 
   if (p.status === 'Chờ gọi tên') {
     p.status = 'Đang soạn thuốc'
-    savePrescriptionsToStorage()
     syncQueueList()
   }
 
   if ('speechSynthesis' in window) {
-    window.speechSynthesis.cancel() 
+    window.speechSynthesis.cancel()
     const speechText = `Xin mời bệnh nhân ${p.patientName}, sở hữu mã số đơn thuốc ${p.code.replace('DT-', 'Đê Tê ')}, đến quầy số ${counterNumber.value} để nhận thuốc.`
     const utterance = new SpeechSynthesisUtterance(speechText)
     utterance.lang = 'vi-VN'
-    utterance.rate = 0.85 
+    utterance.rate = 0.85
     utterance.volume = 1.0
 
     const voices = window.speechSynthesis.getVoices()
@@ -764,13 +899,24 @@ function callPatientName() {
   }
 }
 
-// Reset workspace dispensing steps to initial
+function handleRequestEdit() {
+  const reason = prompt('Nhập lý do thiếu thuốc / yêu cầu sửa đơn:', 'Thiếu thuốc thực tế tại quầy')
+  if (reason) requestPrescriptionEdit(reason)
+}
+
+function openReplaceModal(medicine) {
+  replaceTargetMed.value = medicine
+  selectedReplaceWith.value=''
+  replaceQty.value = medicine.verifiedQty || 1
+  replaceNote.value=''
+  showReplaceModal.value = true
+}
+
 function resetDispenseFlow() {
   activePrescription.value = null
   currentDispenseStep.value = 'detail'
 }
 
-// Edit Profile function
 function startEditProfile() {
   editForm.value = {
     fullName: currentUser.value.fullName,
@@ -795,37 +941,32 @@ function saveProfile() {
   isEditingProfile.value = false
   alert('Thông tin cá nhân đã được cập nhật thành công!')
 }
-//// giá tiền đayaaaaa
-
-// Calculations for billing details
+///thanh toán 
 const activePrescriptionCosts = computed(() => {
   if (!activePrescription.value) return { base: 0, extra: 0, total: 0 }
   
-  // 1. Tính tiền thuốc trong toa
+  // Tính tiền thuốc trong đơn
   let baseCost = 0
   activePrescription.value.medicines.forEach(m => {
-    // Dữ liệu từ API trả về có thể là m.thuoc.tenThuoc, hãy dùng tên đúng
-    const nameToMatch = m.thuoc?.tenThuoc || m.name 
-    const stockItem = stock.value.find(s => s.name === nameToMatch)
+    const nameToMatch = m.medicine?.tenThuoc || m.name
+    const stockItem = stock.value.find(s => s.name.toLowerCase() === nameToMatch.toLowerCase())
     const price = stockItem ? stockItem.price : 0
-    baseCost += (m.soLuong || m.qty || 0) * price 
+    baseCost += (m.soLuong || m.qty || 0) * price
   })
 
-  // 2. TÍNH TIỀN MUA THÊM
-// 2. TÍNH TIỀN MUA THÊM
-  let extraCost = 0;
-  
-  // Kiểm tra xem người dùng đã chọn thuốc chưa
-  if (selectedExtraMed.value) {
-    // Tìm thông tin thuốc trong kho dựa trên tên đang được chọn (selectedExtraMed)
-    const stockItem = stock.value.find(s => s.name === selectedExtraMed.value);
-    
-    if (stockItem) {
-      // Nhân số lượng đang nhập (extraQty) với đơn giá
-      extraCost = (Number(extraQty.value) || 0) * stockItem.price;
-    }
+   console.log("extraMedicines:", activePrescription.value.extraMedicines)
+
+
+  // Tính tiền mua thêm
+  let extraCost = 0
+  if (activePrescription.value.extraMedicines && activePrescription.value.extraMedicines.length > 0) {
+    activePrescription.value.extraMedicines.forEach(em => {
+      // Dùng || 0 để tránh lỗi NaN nếu price bị undefined
+      const price = em.price || 0;
+      const qty = em.qty || 0;
+      extraCost += qty * price;
+    })
   }
- 
 
   return {
     base: baseCost,
@@ -835,30 +976,57 @@ const activePrescriptionCosts = computed(() => {
 })
 
 
+///in hóa đơn
+const openReceipt = (p) => {
+  if (!p) {
+    console.error("Lỗi: Không tìm thấy dữ liệu đơn thuốc để in!");
+    return;
+  }
 
+
+  console.log("Dữ liệu đơn thuốc thực tế:", JSON.parse(JSON.stringify(p)));
+  
+  receiptPrescription.value = p;
+  showReceiptModal.value = true;
+  
+  nextTick(() => {
+    console.log("Đã sẵn sàng in hóa đơn cho mã:", p.code);
+  });
+};
+
+// const openReceipt = (prescription) => {
+//   if (!prescription) return;
+//   receiptPrescription.value = { ...prescription }; 
+//   showReceiptModal.value = true; 
+// };
 
 
 
 
 // const activePrescriptionCosts = computed(() => {
+//  // console.log("Dữ liệu đơn hiện tại:", activePrescription.value);
 //   if (!activePrescription.value) return { base: 0, extra: 0, total: 0 }
-  
+// //theo đơn đang đúng
 //   let baseCost = 0
-//   // use either verifiedMedicines or raw prescription medicines depending on step
-//   const targetMeds = currentDispenseStep.value === 'verify' ? verifiedMedicines.value : activePrescription.value.medicines
-//   targetMeds.forEach(m => {
-//     // prescribed medicines under insurance co-pay (mocked at 1500đ average or custom price)
-//     const price = getStockPrice(m.name)
-//     // base patient co-pay is 20% of medicine value
-//     baseCost += Math.round(m.qty * price * 0.20)
+//   activePrescription.value.medicines.forEach(m => {
+//     // ĐÃ SỬA: m.thuoc -> m.medicine (đúng tên field entity CTDonThuoc)
+//     const nameToMatch = m.medicine?.tenThuoc || m.name
+//     const stockItem = stock.value.find(s => s.name === nameToMatch)
+//     const price = stockItem ? stockItem.price : 0
+//     baseCost += (m.soLuong || m.qty || 0) * price
 //   })
 
+
+// // mua thêm
 //   let extraCost = 0
+//   console.log("Dữ liệu mua thêm:", activePrescription.value.extraMedicines);
 //   if (activePrescription.value.extraMedicines) {
 //     activePrescription.value.extraMedicines.forEach(em => {
 //       extraCost += em.qty * em.price
 //     })
 //   }
+
+
 
 //   return {
 //     base: baseCost,
@@ -867,26 +1035,58 @@ const activePrescriptionCosts = computed(() => {
 //   }
 // })
 
-// Change calculator
+
+
+
+
+////
 const changeAmountDue = computed(() => {
   return cashAmountGiven.value - activePrescriptionCosts.value.total
 })
 
-
-// giá 
 function getStockPrice(medName) {
-  // Tìm thuốc trong mảng stock (đã chứa dữ liệu từ API)
   const item = stock.value.find(s => s.name.toLowerCase() === medName.toLowerCase())
-  return item ? item.price : 0 // Trả về 0 nếu không tìm thấy thay vì 5000 mặc định
+  return item ? item.price : 0
 }
-
 
 watch(prescriptions, () => {
   syncQueueList()
 }, { deep: true })
-=======
->>>>>>> f07543689e793519442686ba7221a43534f407d2
+
+const totalAmount = computed(() => {
+  return activePrescriptionCosts.value.total
+})
+
+const createVNPayPayment = async () => {
+  const payload = {
+    lichHenId: Number(activePrescription.value.id), // Đảm bảo ép kiểu số nguyên
+    amount: Number(totalAmount.value),             // Đảm bảo ép kiểu số
+    orderInfo: `Thanh toan don thuoc ${activePrescription.value.code || ''}`,
+    bankCode: "",
+    language: "vn"
+  };
+
+  console.log("Payload gửi lên VNPay:", payload); // Mở F12 xem dòng này log ra gì
+
+  try {
+    const response = await axios.post('http://localhost:8080/api/vnpay/create-payment', payload);
+    const paymentUrl = response.data.paymentUrl || response.data.url;
+    if (paymentUrl) {
+      window.location.href = paymentUrl;
+    } else {
+      alert('Không thể tạo liên kết thanh toán VNPay.');
+    }
+  } catch (error) {
+    console.error('Lỗi chi tiết từ Server:', error.response?.data);
+    alert('Lỗi tạo giao dịch: ' + (error.response?.data?.message || error.message));
+  }
+}
+
+
 </script>
+
+
+
 
 <template>
   <div class="min-h-[calc(100vh-112px)] bg-gray-50 flex">
@@ -902,7 +1102,7 @@ watch(prescriptions, () => {
           />
           <div>
             <h4 class="text-sm font-bold text-gray-800">Dược Sĩ Cấp Phát</h4>
-            <span class="text-xs text-blue-600 font-semibold">{{ currentUser.fullName }}</span>
+            <span class="text-xs text-blue-600 font-semibold"><p>{{ currentUser.fullName }}</p></span>
           </div>
         </div>
 
@@ -961,9 +1161,7 @@ watch(prescriptions, () => {
     </aside>
 
     <!-- Main Content Area -->
-<<<<<<< HEAD
     <main class="flex-1 p-4 md:p-8 overflow-y-auto bg-blue-50/40">
-      
       <!-- Counters/Widgets top bar -->
       <div v-if="activeMenu !== 'queue'" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 animate-fade-in">
         <div class="bg-white p-4.5 rounded-2xl border border-blue-100 shadow-sm flex items-center justify-between">
@@ -1048,7 +1246,7 @@ watch(prescriptions, () => {
                 </span>
               </div>
               <div class="flex justify-between text-[11px] text-slate-600">
-                <span class="font-semibold text-slate-800">{{ p.patientName }} ({{ p.patientAge }}t - {{ p.patientGender }})</span>
+                <span class="font-semibold text-slate-800">{{ p.patientName }} ({{ p.patientAge }}t)</span>
                 <span class="font-mono text-[9px] text-slate-450">{{ p.date }}</span>
               </div>
               <p class="text-[10px] text-slate-500 mt-1 italic truncate">Chẩn đoán: {{ p.diagnose }}</p>
@@ -1063,7 +1261,7 @@ watch(prescriptions, () => {
 
         <!-- Dispensing Workspace (Right Col) -->
         <div class="lg:col-span-8 bg-white p-6 rounded-3xl border border-blue-100 shadow-sm min-h-[500px] flex flex-col justify-between">
-          <div v-if="activePrescription" class="space-y-6 flex-1 flex flex-col justify-between animate-fade-in">
+          <div v-if="activePrescription && activePrescription.id" class="space-y-6 flex-1 flex flex-col justify-between animate-fade-in">
             
             <!-- STEP-BY-STEP PROGRESS BAR -->
             <div class="flex items-center justify-between border-b border-blue-50 pb-4">
@@ -1123,9 +1321,6 @@ watch(prescriptions, () => {
                 </div>
 
                 <!-- Prescription Medicines summary -->
-
-
-
                 <div class="space-y-3">
                   <h4 class="text-xs font-bold text-blue-700 uppercase tracking-wider">Danh mục thuốc BHYT chỉ định:</h4>
                   <div class="border border-blue-100 rounded-2xl overflow-hidden shadow-sm">
@@ -1138,29 +1333,20 @@ watch(prescriptions, () => {
                           <th class="py-2.5 px-4">Hướng dẫn sử dụng chi tiết</th>
                         </tr>
                       </thead>
-                      <tbody>
-  <tr 
-    v-for="item in activePrescription?.medicines" 
-    :key="item.id" 
-    class="border-b border-blue-50"
-  >
-    <td class="py-3 px-4 text-xs font-semibold">{{ item.thuoc?.tenThuoc }}</td>
-    <td class="py-3 px-4 text-xs">{{ item.soLuong }}</td>
-    <td class="py-3 px-4 text-xs">{{ item.thuoc?.donViTinh }}</td>
-    <td class="py-3 px-4 text-xs italic text-slate-500">{{ item.huongDanSuDung }}</td>
-  </tr>
-</tbody>
-
-
-
-                      <!-- <tbody class="divide-y divide-blue-50 text-slate-700 bg-white">
-                        <tr v-for="m in activePrescription.medicines" :key="m.name">
-                          <td class="py-3 px-4 font-bold text-slate-800">{{ m.name }}</td>
-                          <td class="py-3 px-4 text-center font-mono font-bold text-blue-600">{{ m.qty }}</td>
-                          <td class="py-3 px-4 text-slate-550">{{ m.unit }}</td>
-                          <td class="py-3 px-4 text-slate-500 font-medium italic">{{ m.use }}</td>
+                      <tbody class="divide-y divide-blue-50 text-slate-700 bg-white">
+                        <tr 
+                          v-for="item in activePrescription?.medicines" 
+                          :key="item.id"
+                        >
+                          <td class="py-3 px-4 text-xs font-semibold">{{ item.medicine?.tenThuoc }}</td>
+                          <td class="py-3 px-4 text-xs text-center font-mono font-bold text-blue-600">{{ item.soLuong }}</td>
+                          <td class="py-3 px-4 text-xs">{{ item.medicine?.donViTinh }}</td>
+                          <td class="py-3 px-4 text-xs italic text-slate-500">{{ item.huongDanSuDung }}</td>
                         </tr>
-                      </tbody> -->
+                        <tr v-if="!activePrescription?.medicines || activePrescription.medicines.length === 0">
+                          <td colspan="4" class="py-6 text-center text-slate-400 text-xs">Đang tải danh sách thuốc...</td>
+                        </tr>
+                      </tbody>
                     </table>
                   </div>
                 </div>
@@ -1175,39 +1361,29 @@ watch(prescriptions, () => {
                   <i class="bi bi-megaphone"></i> Gọi tên bệnh nhân nhận thuốc
                 </button>
 
-
                 <button 
-  v-if="activePrescription.status !== 'Đã nhận thuốc'"
-  @click="startDispenseFlow"
-  :disabled="activePrescription.status !== 'Đang soạn thuốc'"
-  :class="activePrescription.status === 'Đang soạn thuốc' 
-    ? 'bg-blue-600 hover:bg-blue-700' 
-    : 'bg-slate-300 cursor-not-allowed'"
-  class="py-3 px-6 text-white font-bold rounded-2xl text-xs shadow-md transition-all flex items-center gap-2"
->
-  <i class="bi bi-play-fill text-sm"></i> Bắt đầu soạn & lấy thuốc
-</button>
-                <!-- <button 
                   v-if="activePrescription.status !== 'Đã nhận thuốc'"
                   @click="startDispenseFlow"
+                  :disabled="activePrescription.status === 'Đã nhận thuốc'"
                   class="py-3 px-6 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl text-xs shadow-md transition-all flex items-center gap-2"
                 >
                   <i class="bi bi-play-fill text-sm"></i> Bắt đầu soạn & lấy thuốc
-                </button> -->
+                </button>
 
 
-                <button 
-                  v-else
-                  @click="receiptPrescription = activePrescription; showReceiptModal = true"
+<!-- @ cũ nè @click="receiptPrescription = activePrescription; showReceiptModal = true" -->
+                <button v-else 
+                
+                @click="openReceipt(activePrescription)"
+
                   class="py-3 px-5 bg-slate-100 hover:bg-slate-200 border border-slate-250 text-slate-700 font-bold rounded-2xl text-xs transition-all flex items-center gap-2"
                 >
                   <i class="bi bi-printer"></i> In hóa đơn biên lai
                 </button>
+
+
+
               </div>
-
-
-
-              
             </div>
 
             <!-- ==================== DISPENSING STEP: 2. VERIFY QUANTITIES & REPLACE ==================== -->
@@ -1230,8 +1406,6 @@ watch(prescriptions, () => {
                         <th class="py-2.5 px-4 text-center">Tác vụ</th>
                       </tr>
                     </thead>
-
-
                     <tbody class="divide-y divide-blue-50 text-slate-700 bg-white">
                       <tr v-for="m in verifiedMedicines" :key="m.name">
                         <td class="py-3 px-4">
@@ -1242,9 +1416,6 @@ watch(prescriptions, () => {
                           {{ m.qty }} <span class="text-[10px] text-slate-400 font-normal">{{ m.unit }}</span>
                         </td>
                         <td class="py-3 px-3 text-center">
-
-
-                          <!-- INPUT QUANTITY TO COLLECT -->
                           <div class="flex items-center justify-center gap-1">
                             <input 
                               type="number" 
@@ -1278,8 +1449,6 @@ watch(prescriptions, () => {
                         </td>
                       </tr>
                     </tbody>
-
-
                   </table>
                 </div>
 
@@ -1334,29 +1503,6 @@ watch(prescriptions, () => {
                   </div>
 
                   <!-- Add extra medicine form -->
-
-
-
-                  <!-- <div v-if="showAddExtraForm" class="space-y-3">
-  <div v-for="(item, index) in extraMedicinesList" :key="index" class="grid grid-cols-12 gap-3">
-    <div class="col-span-8">
-      <select v-model="item.name" class="w-full border rounded-xl p-2">
-        <option value="">Chọn thuốc...</option>
-        <option v-for="s in stock" :key="s.name" :value="s.name">
-          {{ s.name }} (Giá: {{ s.price.toLocaleString() }}đ)
-        </option>
-      </select>
-    </div>
-    <div class="col-span-4">
-      <input type="number" v-model="item.qty" class="w-full border rounded-xl p-2" />
-    </div>
-  </div> -->
-
-  <!-- <button @click="addNewExtraLine" class="text-emerald-600 font-bold text-xs">
-    + Thêm loại thuốc khác
-  </button>
-</div> -->
-                  
                   <div v-if="showAddExtraForm" class="bg-emerald-50/30 border border-emerald-100 p-4 rounded-2xl space-y-3.5 animate-fade-in text-xs">
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
                       <div class="md:col-span-6">
@@ -1370,13 +1516,15 @@ watch(prescriptions, () => {
                       </div>
                       <div class="md:col-span-3">
                         <label for="extra-qty-step" class="block text-[10px] text-slate-500 font-bold uppercase mb-1 text-center">Số lượng mua</label>
-                        <input id="extra-qty-step" type="number" min="1" v-model="extraQty" class="w-full bg-white border border-blue-100 rounded-xl p-2 text-center text-slate-750" />
+                        <input id="extra-qty-step" type="number" min="1" v-model.number="extraQty" class="w-full bg-white border border-blue-100 rounded-xl p-2 text-center text-slate-750" />
                       </div>
                       <div class="md:col-span-3">
                         <button 
-                          @click="addExtraMedicine"
+                          @click="addExtraMedicine({ name: selectedExtraMed, selectedQty: extraQty })"
                           type="button" 
-                          class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow transition-colors"
+                          :disabled="!selectedExtraMed || extraQty < 1"
+                          :class="(!selectedExtraMed || extraQty < 1) ? 'bg-slate-300 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700'"
+                          class="w-full py-2.5 text-white font-bold rounded-xl shadow transition-colors"
                         >
                           Thêm vào danh sách
                         </button>
@@ -1397,7 +1545,7 @@ watch(prescriptions, () => {
                         </tr>
                       </thead>
                       <tbody class="divide-y divide-blue-50 text-slate-600 bg-white">
-                        <tr v-for="(em, idx) in activePrescription.extraMedicines" :key="em.name">
+                        <tr v-for="(em, idx) in activePrescription.extraMedicines" :key="em.name + idx">
                           <td class="py-3 px-4 font-bold text-slate-800">{{ em.name }}</td>
                           <td class="py-3 px-3 text-center font-mono font-bold text-emerald-600">
                             {{ em.qty }} <span class="text-[10px] text-slate-500 font-normal">{{ em.unit }}</span>
@@ -1416,86 +1564,42 @@ watch(prescriptions, () => {
                 </div>
               </div>
 
-
-
               <div class="border-t border-blue-50 pt-5 flex justify-between items-center mt-auto">
-  <div class="flex gap-3">
-    <button 
-      @click="currentDispenseStep = 'detail'"
-      class="py-2.5 px-5 border border-slate-200 hover:bg-slate-50 text-slate-600 font-bold rounded-xl text-xs transition-all duration-200"
-    >
-      Quay lại bước 1
-    </button>
-
-    <button 
-      @click="handleRequestEdit"
-      class="py-2.5 px-5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all duration-200"
-    >
-      <i class="bi bi-exclamation-triangle-fill text-rose-600"></i> Báo thiếu thuốc & Yêu cầu đổi đơn
-    </button>
-  </div>
-
-  <button 
-    @click="proceedToPaymentStep"
-    class="py-3 px-6 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold rounded-2xl text-xs shadow-md shadow-blue-200 flex items-center gap-1.5 transition-all duration-200"
-  >
-    Xác nhận & Chuyển sang thanh toán 
-    <i class="bi bi-arrow-right-short text-base"></i>
-  </button>
-</div>
-
-              <!-- Navigation verification controls -->
-              <!-- <div class="border-t border-blue-50 pt-5 flex justify-between items-center">
-                <div class="flex gap-2">
+                <div class="flex gap-3">
                   <button 
                     @click="currentDispenseStep = 'detail'"
-                    class="py-2.5 px-5 border border-slate-200 hover:bg-slate-50 text-slate-600 font-bold rounded-xl text-xs"
+                    class="py-2.5 px-5 border border-slate-200 hover:bg-slate-50 text-slate-600 font-bold rounded-xl text-xs transition-all duration-200"
                   >
-                     Quay lại bước 1
+                    Quay lại bước 1
                   </button>
+
                   <button 
-                    @click="() => {
-                      const reason = prompt('Nhập lý do thiếu thuốc / yêu cầu sửa đơn:', 'Thiếu thuốc Panadol Extra 500mg thực tế tại quầy');
-                      if (reason) requestPrescriptionEdit(reason);
-                    }"
-                    class="py-2.5 px-5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 font-bold rounded-xl text-xs flex items-center gap-1.5"
+                    @click="handleRequestEdit"
+                    class="py-2.5 px-5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all duration-200"
                   >
                     <i class="bi bi-exclamation-triangle-fill text-rose-600"></i> Báo thiếu thuốc & Yêu cầu đổi đơn
                   </button>
-
-                  
-
-                 
-
                 </div>
+
                 <button 
-  @click="proceedToPaymentStep"
-  class="py-3 px-6 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl text-xs shadow-md flex items-center gap-1.5"
->
-  Xác nhận & Chuyển sang thanh toán <i class="bi bi-arrow-right-short text-base"></i>
-</button>
-              </div> -->
-
-
-
+                  @click="proceedToPaymentStep"
+                  class="py-3 px-6 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold rounded-2xl text-xs shadow-md shadow-blue-200 flex items-center gap-1.5 transition-all duration-200"
+                >
+                  Xác nhận & Chuyển sang thanh toán 
+                  <i class="bi bi-arrow-right-short text-base"></i>
+                </button>
+              </div>
             </div>
-
-
-
-
-
-
-
-
-
 
             <!-- ==================== DISPENSING STEP: 3. PAYMENT CHECKOUT ==================== -->
             <div v-else-if="currentDispenseStep === 'payment'" class="space-y-6 flex-1 flex flex-col justify-between">
               <div class="space-y-6">
                 <div class="flex justify-between items-center border-b border-blue-50 pb-2">
                   <h4 class="text-xs font-bold text-blue-700 uppercase tracking-wider">Bước 3: Thực hiện thu phí & thanh toán quầy thuốc</h4>
-                  <span class="text-[10px] text-slate-450 font-medium">BHYT đã khấu trừ 80% giá trị toa gốc</span>
+                  <span class="text-[10px] text-slate-450 font-medium">BHYT</span>
                 </div>
+
+
 
                 <!-- Cost summary card -->
                 <div class="bg-blue-50/50 border border-blue-100 rounded-3xl p-5 grid grid-cols-1 md:grid-cols-3 gap-4.5 text-xs text-slate-700">
@@ -1504,12 +1608,10 @@ watch(prescriptions, () => {
                     <p class="font-mono text-sm font-bold text-slate-800">{{ activePrescriptionCosts.base.toLocaleString('vi-VN') }}đ</p>
                   </div>
 
-
                   <div class="space-y-1">
                     <span class="text-[9px] text-slate-500 uppercase block font-bold tracking-wider">Tiền mua kèm ngoài toa:</span>
                     <p class="font-mono text-sm font-bold text-emerald-600">+{{ activePrescriptionCosts.extra.toLocaleString('vi-VN') }}đ</p>
                   </div>
-
 
                   <div class="space-y-1 bg-white p-2.5 rounded-xl border border-blue-100">
                     <span class="text-[9px] text-blue-600 uppercase block font-black tracking-wider">TỔNG TIỀN PHẢI THU:</span>
@@ -1517,12 +1619,18 @@ watch(prescriptions, () => {
                   </div>
                 </div>
 
+
+
                 <!-- Select payment method -->
                 <div class="space-y-3">
                   <span class="block text-xs font-bold text-slate-800 uppercase tracking-wider">Phương thức thanh toán:</span>
                   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <!-- Cash Option -->
-                    <label class="p-4 border rounded-2xl cursor-pointer flex flex-col justify-between transition-all"
+
+
+
+
+                    <!-- <label class="p-4 border rounded-2xl cursor-pointer flex flex-col justify-between transition-all"
                            :class="paymentMethod === 'cash' ? 'bg-blue-50 border-blue-500 text-blue-800 shadow-sm font-bold' : 'border-slate-200 text-slate-600 bg-white hover:bg-slate-50/50'">
                       <div class="flex items-center justify-between">
                         <span class="flex items-center gap-2 text-xs">
@@ -1548,8 +1656,7 @@ watch(prescriptions, () => {
                         </div>
                       </div>
                     </label>
-
-                    <!-- Online/QR Code Option -->
+                    
                     <label class="p-4 border rounded-2xl cursor-pointer flex flex-col justify-between transition-all"
                            :class="paymentMethod === 'online' ? 'bg-blue-50 border-blue-500 text-blue-800 shadow-sm font-bold' : 'border-slate-200 text-slate-600 bg-white hover:bg-slate-50/50'">
                       <div class="flex items-center justify-between">
@@ -1563,12 +1670,16 @@ watch(prescriptions, () => {
                       <div v-if="paymentMethod === 'online'" class="mt-4 pt-3 border-t border-blue-100 text-xs text-slate-700 space-y-3 animate-fade-in flex flex-col items-center">
                         <span class="text-[10px] text-slate-500 font-bold block mb-1">Hệ thống VietQR Bệnh viện</span>
                         
-                        <!-- Visual VietQR mockup box -->
                         <div class="border border-blue-100 bg-white p-3 rounded-xl flex flex-col items-center gap-2.5 shadow-sm w-44">
-                          <div class="relative w-28 h-28 bg-slate-100 border border-slate-200 rounded flex items-center justify-center overflow-hidden">
-                            <!-- Simulated QR grid drawing using CSS gradient/icon -->
-                            <img src="https://i.ibb.co/tPpV2c2Y/qr-mock.png" alt="Mock QR Code" class="w-full h-full object-contain" />
-                            
+                          <div class="relative w-48 h-48 bg-slate-100 border border-slate-200 rounded flex items-center justify-center overflow-hidden">
+                            <img :src="`https://img.vietqr.io/image/VCB-1035214787-compact2.png?amount=${activePrescriptionCosts.total}&addInfo=Thanh toan don thuoc ${activePrescription?.code || ''}`" 
+     alt="Mã QR thanh toán" 
+     class="w-full h-full object-contain" />
+
+
+
+
+
                             <div v-if="onlinePaymentStatus === 'processing'" class="absolute inset-0 bg-white/80 flex flex-col items-center justify-center gap-1.5">
                               <span class="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></span>
                               <span class="text-[8px] text-blue-600 font-black animate-pulse">Checking...</span>
@@ -1579,7 +1690,6 @@ watch(prescriptions, () => {
                             </div>
                           </div>
                           
-                          <!-- Dynamic online status label -->
                           <div class="text-[10px] text-center font-medium font-mono">
                             <span v-if="onlinePaymentStatus === 'waiting'" class="text-amber-600 animate-pulse">⏳ Chờ quét mã...</span>
                             <span v-else-if="onlinePaymentStatus === 'processing'" class="text-blue-600 font-bold">🔍 Đang kiểm tra...</span>
@@ -1593,35 +1703,110 @@ watch(prescriptions, () => {
                           @click="triggerOnlinePaymentScan"
                           class="mt-2 py-1.5 px-4 bg-blue-600 hover:bg-blue-755 text-white font-bold rounded-lg text-[9px] shadow-sm flex items-center gap-1"
                         >
-                          ⚡ Mô phỏng quét quét mã & thanh toán
+                          ⚡ Mô phỏng quét mã & thanh toán
                         </button>
                       </div>
-                    </label>
+
+                    </label> -->
+
+
+
+                    <!-- 1. Phương thức: Tiền mặt tại quầy -->
+<label class="p-4 border rounded-2xl cursor-pointer flex flex-col justify-between transition-all"
+       :class="paymentMethod === 'cash' ? 'bg-blue-50 border-blue-500 text-blue-800 shadow-sm font-bold' : 'border-slate-200 text-slate-600 bg-white hover:bg-slate-50/50'">
+  <div class="flex items-center justify-between">
+    <span class="flex items-center gap-2 text-xs">
+      <input type="radio" value="cash" v-model="paymentMethod" class="text-blue-600 focus:ring-blue-500" />
+      💵 Tiền mặt tại quầy
+    </span>
+    <span class="text-[10px] text-slate-400 font-normal">Thu ngân trực tiếp</span>
+  </div>
+  
+  <div v-if="paymentMethod === 'cash'" class="mt-4 pt-3 border-t border-blue-100 text-xs text-slate-700 space-y-3 animate-fade-in">
+    <div>
+      <label class="block text-[9px] text-slate-500 uppercase font-bold mb-1">Số tiền mặt khách đưa:</label>
+      <input 
+        type="number" 
+        v-model.number="cashAmountGiven" 
+        class="w-full bg-white border border-blue-200 rounded-lg p-2 font-mono font-bold text-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
+      />
+    </div>
+    <div class="flex justify-between items-center text-xs pt-1">
+      <span class="font-semibold text-slate-600">Tiền thừa trả lại:</span>
+      <span class="font-mono font-black text-xs" :class="changeAmountDue >= 0 ? 'text-emerald-600' : 'text-rose-600'">
+        {{ changeAmountDue >= 0 ? changeAmountDue.toLocaleString('vi-VN') + 'đ' : 'Không đủ (Thiếu ' + Math.abs(changeAmountDue).toLocaleString('vi-VN') + 'đ)' }}
+      </span>
+    </div>
+  </div>
+</label>
+
+<!-- 2. Phương thức: Thanh toán Online quét mã QR -->
+
+<!-- Bổ sung vào phần chọn phương thức thanh toán để tích hợp tùy chọn VNPay -->
+<label 
+  class="border rounded-2xl p-4 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all"
+  :class="paymentMethod === 'vnpay' ? 'bg-blue-50/80 border-blue-500 shadow-sm text-blue-800' : 'border-blue-100 hover:bg-slate-50 text-slate-600'"
+>
+  <input type="radio" value="vnpay" v-model="paymentMethod" class="sr-only" />
+  <span class="text-xl">🌐</span>
+  <span class="text-xs font-bold">VNPay QR / Cổng thanh toán</span>
+</label>
+
+<!-- Khu vực hiển thị nút hành động thanh toán tương ứng -->
+<div v-if="paymentMethod === 'vnpay'" class="bg-blue-50/50 border border-blue-100 p-4 rounded-2xl flex flex-col gap-3 animate-fade-in">
+  <div class="flex items-center gap-3">
+    <div class="w-12 h-12 bg-blue-600 text-white rounded-xl flex items-center justify-center font-bold text-lg shadow-sm">
+      VN
+    </div>
+    <div class="space-y-0.5 text-xs">
+      <p class="font-bold text-slate-800">Thanh toán trực tuyến qua cổng VNPay</p>
+      <p class="text-slate-500">Hệ thống sẽ chuyển hướng sang trang thanh toán bảo mật của VNPay.</p>
+    </div>
+  </div>
+  <button 
+    @click="createVNPayPayment"
+    class="w-full py-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold rounded-xl text-xs shadow-md shadow-blue-200 transition-all flex items-center justify-center gap-2"
+  >
+    <span>Tiến hành thanh toán qua VNPay</span>
+    <i class="bi bi-arrow-right"></i>
+  </button>
+</div>
+
+
                   </div>
                 </div>
               </div>
 
               <!-- Payment Navigation controls -->
               <div class="border-t border-blue-50 pt-5 flex justify-between items-center">
+
+
                 <button 
                   @click="currentDispenseStep = 'verify'"
                   class="py-2.5 px-5 border border-slate-200 hover:bg-slate-50 text-slate-600 font-bold rounded-xl text-xs"
                 >
                   Quay lại bước 2 (Sửa SL)
                 </button>
+
+
                 <button 
                   @click="confirmDispenseAndCheckout"
-                  class="py-3 px-6 bg-blue-600 hover:bg-blue-755 text-white font-bold rounded-2xl text-xs shadow-md flex items-center gap-2"
+                  :disabled="paymentMethod === 'online' && onlinePaymentStatus !== 'success'"
+                  :class="(paymentMethod === 'online' && onlinePaymentStatus !== 'success') ? 'bg-slate-300 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-755'"
+                  class="py-3 px-6 text-white font-bold rounded-2xl text-xs shadow-md flex items-center gap-2"
                 >
                   <i class="bi bi-check-circle-fill"></i> Xác nhận thanh toán & Bàn giao
                 </button>
+
+
               </div>
+
+
             </div>
 
             <!-- ==================== DISPENSING STEP: 4. Dispense Complete & Printing ==================== -->
             <div v-else-if="currentDispenseStep === 'complete'" class="space-y-6 flex-1 flex flex-col justify-between animate-fade-in">
               <div class="flex-1 flex flex-col items-center justify-center text-center space-y-6 py-8">
-                <!-- Big Success check icon -->
                 <div class="w-20 h-20 rounded-full bg-emerald-50 border-2 border-emerald-100 flex items-center justify-center shadow-lg shadow-emerald-500/10">
                   <span class="text-4xl animate-bounce">🎉</span>
                 </div>
@@ -1632,9 +1817,7 @@ watch(prescriptions, () => {
                   </p>
                 </div>
 
-                <!-- Print Options Layout -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-md pt-2">
-                  <!-- Print pocket labels -->
                   <button 
                     @click="showPocketLabelsModal = true"
                     class="p-4 bg-blue-550/5 hover:bg-blue-50 border border-blue-200 rounded-2xl flex flex-col items-center justify-center text-center space-y-2 group transition-all"
@@ -1644,7 +1827,6 @@ watch(prescriptions, () => {
                     <span class="text-[9px] text-slate-450 font-normal leading-normal">In nhãn liều dùng cụ thể dán lên túi đựng thuốc</span>
                   </button>
 
-                  <!-- Print invoice checkout -->
                   <button 
                     @click="showReceiptModal = true"
                     class="p-4 bg-teal-500/5 hover:bg-teal-50/50 border border-teal-200 rounded-2xl flex flex-col items-center justify-center text-center space-y-2 group transition-all"
@@ -1653,10 +1835,9 @@ watch(prescriptions, () => {
                     <span class="font-bold text-xs text-teal-700 block">In hóa đơn thanh toán</span>
                     <span class="text-[9px] text-slate-450 font-normal leading-normal">Hóa đơn giá trị thuốc, tiền BHYT & tiền bán thêm</span>
                   </button>
-                </div>
+                </div> 
               </div>
 
-              <!-- Close flow control -->
               <div class="border-t border-blue-50 pt-5 flex justify-end">
                 <button 
                   @click="resetDispenseFlow"
@@ -1674,11 +1855,59 @@ watch(prescriptions, () => {
             <span class="text-5xl mb-4 filter drop-shadow-[0_0_15px_rgba(59,130,246,0.1)] animate-pulse">💊</span>
             <h3 class="text-base font-bold text-slate-700">Chưa chọn đơn thuốc cần phát</h3>
             <p class="text-xs mt-1.5 max-w-xs text-slate-400 leading-normal">
-              Bác sĩ Thủy vui lòng chọn một đơn thuốc cần phát ở danh sách bên trái để bắt đầu quy trình kiểm tra số lượng, thanh toán quầy và in hóa đơn thuốc.
+              Vui lòng chọn một đơn thuốc cần phát ở danh sách bên trái để bắt đầu quy trình kiểm tra số lượng, thanh toán quầy và in hóa đơn thuốc.
             </p>
           </div>
         </div>
 
+      </div>
+
+      <!-- ==================== MODAL: ĐỔI THUỐC THAY THẾ ==================== -->
+      <div v-if="showReplaceModal" class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" @click.self="showReplaceModal = false">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-md space-y-5 shadow-2xl">
+          <div class="flex justify-between items-center border-b border-blue-50 pb-3">
+            <h3 class="text-sm font-bold text-slate-800">Đổi thuốc thay thế</h3>
+            <button @click="showReplaceModal = false" class="text-slate-400 hover:text-slate-600">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+
+          <div class="text-xs space-y-3">
+            <div class="bg-rose-50/60 border border-rose-100 p-3 rounded-2xl">
+              <span class="text-[9px] text-rose-500 font-bold uppercase block mb-0.5">Thuốc đang thiếu:</span>
+              <span class="font-bold text-slate-800">{{ replaceTargetMed?.name }}</span>
+            </div>
+
+            <div>
+              <label class="block text-[10px] text-slate-500 font-bold uppercase mb-1">Chọn thuốc thay thế tương đương</label>
+              <select v-model="selectedReplaceWith" class="w-full border border-blue-100 rounded-xl p-2.5">
+                <option value="" disabled>-- Chọn thuốc trong kho --</option>
+                <option v-for="alt in availableAlternatives" :key="alt.name" :value="alt.name">
+                  {{ alt.name }} (Còn: {{ alt.qty }} {{ alt.unit }})
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[10px] text-slate-500 font-bold uppercase mb-1">Số lượng thay thế</label>
+              <input type="number" min="1" v-model.number="replaceQty" class="w-full border border-blue-100 rounded-xl p-2.5" />
+            </div>
+
+            <div>
+              <label class="block text-[10px] text-slate-500 font-bold uppercase mb-1">Ghi chú / Lý do gửi bác sĩ</label>
+              <textarea v-model="replaceNote" rows="2" class="w-full border border-blue-100 rounded-xl p-2.5"></textarea>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button @click="showReplaceModal = false" class="py-2 px-4 border border-slate-200 hover:bg-slate-50 rounded-xl text-slate-500 font-bold text-xs">
+              Hủy
+            </button>
+            <button @click="submitReplacementRequest" class="py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs">
+              Gửi yêu cầu cho bác sĩ
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- ==================== TAB 2: PATIENT QUEUE BOARD VIEW ==================== -->
@@ -1690,7 +1919,7 @@ watch(prescriptions, () => {
           </div>
           <div class="flex items-center gap-3 bg-white p-2 border border-blue-100 rounded-2xl text-xs shadow-sm">
             <label for="counter-no-q" class="text-slate-500 font-bold">Số quầy trực:</label>
-            <input id="counter-no-q" type="number" min="1" max="10" v-model="counterNumber" class="w-12 text-center bg-blue-50 border border-blue-100 rounded-xl text-blue-600 font-bold p-1" />
+            <input id="counter-no-q" type="number" min="1" max="10" v-model.number="counterNumber" class="w-12 text-center bg-blue-50 border border-blue-100 rounded-xl text-blue-600 font-bold p-1" />
           </div>
         </div>
 
@@ -1994,12 +2223,16 @@ watch(prescriptions, () => {
                 <span>Doanh thu ngoài từ bán kèm thuốc:</span>
                 <span class="font-bold text-emerald-600 font-mono">{{ summaryStats.todayRevenue.toLocaleString('vi-VN') }}đ</span>
               </div>
-              <div class="flex justify-between items-center pt-2">
-                <span class="font-bold text-blue-700 uppercase tracking-wider text-xs">Tổng giá trị thuốc đã soạn và phát:</span>
-                <span class="font-black text-base text-blue-600 font-mono">
-                  ~{{ ((summaryStats.totalDispensed * 85000) + summaryStats.todayRevenue).toLocaleString('vi-VN') }}đ
-                </span>
-              </div>
+
+
+         <div class="flex justify-between items-center pt-2">
+  <span class="font-bold text-blue-700 uppercase tracking-wider text-xs">Tổng giá trị đơn thuốc hiện tại:</span>
+  <span class="font-black text-base text-blue-600 font-mono">
+    {{ activePrescriptionCosts.total.toLocaleString('vi-VN') }}đ
+  </span>
+</div>
+
+
             </div>
           </div>
 
@@ -2051,38 +2284,92 @@ watch(prescriptions, () => {
         </div>
       </div>
 
-=======
-    <main class="flex-1 overflow-hidden flex flex-col bg-gray-50">
-      <DuocSiPrescriptions 
-        v-if="activeMenu === 'prescriptions'"
-        :prescriptions="prescriptions"
-        :stock="stock"
-        :currentUser="currentUser"
-        :alternativeSuggestions="alternativeSuggestions"
-        :summaryStats="summaryStats"
-        @update-prescriptions="updatePrescriptions"
-        @update-stock="updateStock"
-        @update-calling-patient="updateCallingPatient"
-      />
-      <DuocSiQueue 
-        v-else-if="activeMenu === 'queue'"
-        :currentCallingPatient="currentCallingPatient"
-        :queueList="queueList"
-      />
-      <DuocSiSchedule 
-        v-else-if="activeMenu === 'schedule'"
-        :weeklySchedule="weeklySchedule"
-      />
-      <DuocSiReports 
-        v-else-if="activeMenu === 'reports'"
-        :summaryStats="summaryStats"
-      />
-      <DuocSiProfile 
-        v-else-if="activeMenu === 'profile'"
-        :currentUser="currentUser"
-        @save-profile="handleSaveProfile"
-      />
->>>>>>> f07543689e793519442686ba7221a43534f407d2
     </main>
+
   </div>
+
+
+
+<!-- Modal In Hóa Đơn đã khớp với dữ liệu thực tế -->
+<div v-if="showReceiptModal" class="fixed inset-0 bg-black/60 flex items-center justify-center z-[100]">
+  <div id="printable-receipt" class="bg-white p-6 rounded-2xl w-[500px] shadow-2xl">
+    <h2 class="text-xl font-bold mb-4 text-center text-slate-800">HÓA ĐƠN BIÊN LAI</h2>
+    
+    <table class="w-full text-left border-collapse mb-6">
+      <tr class="border-b">
+        <td class="py-2 font-semibold text-slate-600">Mã Đơn thuốc</td>
+        <td class="py-2 text-slate-900">{{ receiptPrescription?.code }}</td>
+      </tr>
+      <tr class="border-b">
+        <td class="py-2 font-semibold text-slate-600">Tên Bệnh nhân</td>
+        <td class="py-2 text-slate-900">{{ receiptPrescription?.patientName }}</td>
+      </tr>
+      <tr class="border-b">
+        <td class="py-2 font-semibold text-slate-600">Chuẩn đoán bác sĩ</td>
+        <td class="py-2 text-slate-900">{{ receiptPrescription?.diagnose }}</td>
+      </tr>
+      <tr class="border-b">
+        <td colspan="2" class="py-2 font-semibold text-slate-600">Loại thuốc:</td>
+      </tr>
+      <tr class="bg-slate-50">
+        <th class="py-2 px-2 border">Thuốc</th>
+        <th class="py-2 px-2 border">Số lượng</th>
+      </tr>
+
+
+      <!-- Vòng lặp lấy từ danh sách 'medicines' -->
+    <!-- Vòng lặp lấy từ danh sách 'medicines' -->
+<tr v-for="(item, index) in receiptPrescription?.medicines" :key="index" class="border-b">
+  <!-- Sửa 'item.medicine?.name' thành 'item.medicine?.tenThuoc' hoặc 'item.medicine?.name' -->
+  <!-- Kiểm tra trong console xem tên thuộc tính hiển thị tên thuốc là gì (ví dụ: name, tenThuoc, hay ten) -->
+  <td class="py-2 px-2 border">
+    {{ item.medicine?.name || item.medicine?.tenThuoc || 'Chưa có tên' }}
+  </td>
+  <td class="py-2 px-2 border text-center">{{ item.soLuong }}</td>
+</tr>
+
+
+  <tr class="border-t-2 border-slate-300">
+  <td class="py-2 font-bold text-slate-800">Tổng tiền</td>
+  <td class="py-2 font-bold text-red-600">
+{{ activePrescriptionCosts.total.toLocaleString('vi-VN') }}đ
+  </td>
+</tr>
+      <tr>
+        <td class="py-2 font-semibold text-slate-600">Ngày</td>
+        <td class="py-2 text-slate-900">{{ receiptPrescription?.date }}</td>
+      </tr>
+    </table>
+
+
+    <!-- Thêm class="no-print" vào đây -->
+<div class="flex justify-end gap-3 no-print">
+  <button 
+    @click="showReceiptModal = false" 
+    class="px-5 py-2 bg-slate-200 rounded-lg hover:bg-slate-300 text-sm transition-colors"
+  >
+    Đóng
+  </button>
+
+<!-- <button 
+  @click="printReceipt" 
+  class="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm flex items-center gap-2 transition-colors"
+>
+  <i class="bi bi-printer"></i> In hóa đơn
+</button> -->
+
+
+<button 
+  @click="printInvoice" 
+  class="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm flex items-center gap-2 transition-colors"
+>
+  <i class="bi bi-printer"></i> In hóa đơn
+</button>
+
+</div>
+  </div>
+</div>
+
+
+
 </template>

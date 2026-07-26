@@ -3,6 +3,8 @@ import { createRouter, createWebHistory } from 'vue-router'
 /* ====== Public Views ====== */
 import HomeView from '../views/public/TrangChuView.vue'
 
+
+
 const routes = [
   /* ---------- Public ---------- */
   {
@@ -115,10 +117,16 @@ const routes = [
   },
 
   /* ---------- Pharmacist ---------- */
+/* ---------- Pharmacist ---------- */
   {
     path: '/duoc-si',
     name: 'pharmacist-dashboard',
     component: () => import('../views/pharmacist/DuocSiDashboard.vue'),
+  },
+  {
+    path: '/duoc-si/vnpay-callback',
+    name: 'DuocSiVNPayCallback',
+    component: () => import('../views/pharmacist/DuocSiDashboard.vue')
   },
 
   /* ---------- Warehouse ---------- */
@@ -128,6 +136,8 @@ const routes = [
     component: () => import('../views/warehouse/KhoThuocDashboard.vue'),
   },
 
+ 
+
   /* ---------- Director ---------- */
   {
     path: '/giam-doc',
@@ -135,6 +145,8 @@ const routes = [
     component: () => import('../views/director/GiamDocDashboard.vue'),
   },
 ]
+
+
 
 const router = createRouter({
   history: createWebHistory(),
@@ -147,6 +159,14 @@ const router = createRouter({
 })
 
 router.beforeEach((to, from, next) => {
+  // if (!canAccess(to)) {
+  //   return '/login'; // Trả về đường dẫn thay vì gọi next()
+  // }
+
+
+
+
+
   const userJson = localStorage.getItem('currentUser')
   const currentUser = userJson ? JSON.parse(userJson) : null
   const userRole = currentUser ? currentUser.role : null
@@ -155,7 +175,12 @@ router.beforeEach((to, from, next) => {
   const patientPaths = ['/dat-lich', '/ho-so', '/lich-su-kham', '/don-thuoc', '/so-do', '/payment/result']
   const nursePaths = ['/dieu-duong']
   const doctorPaths = ['/bac-si-dashboard', '/ho-so-nhan-vien']
-  const pharmacistPaths = ['/duoc-si']
+  //const pharmacistPaths = ['/duoc-si']
+
+
+  // 👉 Thêm route callback vào đây:
+  const pharmacistPaths = ['/duoc-si', '/duoc-si/vnpay-callback']
+
   const warehousePaths = ['/kho-thuoc']
   const directorPaths = ['/giam-doc']
   const authPaths = ['/dang-nhap', '/dang-ky', '/quen-mat-khau', '/dat-lai-mat-khau']

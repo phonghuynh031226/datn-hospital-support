@@ -1,0 +1,31 @@
+package com.poly.hospital_support.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class VNPayRequest {
+
+    /** Mã lịch hẹn cần thanh toán */
+    private Integer lichHenId;
+
+    /** Số tiền thanh toán (VND). Nếu null, hệ thống tự lấy từ viện phí tạm tính */
+    private Long amount;
+
+    /** Mô tả thông tin giao dịch */
+    private String orderInfo;
+
+    /** Mã ngân hàng (ví dụ: NCB, VNPAYQR, INTCARD,...) - tùy chọn */
+    private String bankCode;
+
+    /** Ngôn ngữ giao diện thanh toán ("vn" hoặc "en") */
+
+
+    private String language;
+    private String orderType;
+}

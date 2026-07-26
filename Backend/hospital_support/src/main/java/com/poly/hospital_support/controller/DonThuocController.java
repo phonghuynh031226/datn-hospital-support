@@ -1,143 +1,202 @@
 package com.poly.hospital_support.controller;
 
-<<<<<<< HEAD
-import com.poly.hospital_support.dto.ChiTietDonThuocResponse;
-import com.poly.hospital_support.dto.DonThuocResponse;
-import com.poly.hospital_support.entity.ChiTietDonThuoc;
+import com.poly.hospital_support.entity.CTDonThuoc;
 import com.poly.hospital_support.entity.DonThuoc;
-import com.poly.hospital_support.repository.ChiTietDonThuocRepository;
-import com.poly.hospital_support.service.DonThuocService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-=======
-
-import com.poly.hospital_support.entity.DonThuoc;
-import com.poly.hospital_support.service.DonThuocService;
-import org.springframework.beans.factory.annotation.Autowired;
->>>>>>> 96e81fd1824d8efb85956deeea61bb51c9389bfc
+import com.poly.hospital_support.entity.Thuoc;
+import com.poly.hospital_support.repository.CTDonThuocRepository;
+import com.poly.hospital_support.repository.DonThuocRepository;
+import com.poly.hospital_support.repository.ThuocRepository;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-<<<<<<< HEAD
-import java.util.stream.Collectors;
+import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/don-thuoc")
-@RequiredArgsConstructor
-@CrossOrigin(origins = "*")
+@CrossOrigin(origins = "http://localhost:5173") // Đảm bảo trùng với cổng Vue.js
 public class DonThuocController {
 
-    private final DonThuocService donThuocService;
-    private final ChiTietDonThuocRepository chiTietDonThuocRepository;
+    private final DonThuocRepository donThuocRepository;
+    private final CTDonThuocRepository ctDonThuocRepository;
+    private final ThuocRepository thuocRepository;
 
-    private DonThuocResponse mapToResponse(DonThuoc dt) {
-        List<ChiTietDonThuoc> details = chiTietDonThuocRepository.findByDonThuocId(dt.getId());
-        List<ChiTietDonThuocResponse> detailResponses = details.stream().map(d -> ChiTietDonThuocResponse.builder()
-                .id(d.getId())
-                .thuocId(d.getThuoc().getId())
-                .tenThuoc(d.getThuoc().getTenThuoc())
-                .donViTinh(d.getThuoc().getDonViTinh())
-                .donGia(d.getThuoc().getDonGia())
-                .soLuong(d.getSoLuong())
-                .soLuongThucPhat(d.getSoLuongThucPhat())
-                .huongDanSuDung(d.getHuongDanSuDung())
-                .loai(d.getLoai())
-                .build()).collect(Collectors.toList());
-
-        return DonThuocResponse.builder()
-                .id(dt.getId())
-                .benhAnId(dt.getBenhAn().getId())
-                .bacSiName(dt.getBacSi().getHoTen())
-                .benhNhanName(dt.getBenhNhan().getHoTen())
-                .trangThai(dt.getTrangThai())
-                .tongTien(dt.getTongTien())
-                .ngayTao(dt.getNgayTao())
-                .details(detailResponses)
-                .build();
+    public DonThuocController(DonThuocRepository donThuocRepository,
+                              CTDonThuocRepository ctDonThuocRepository,
+                              ThuocRepository thuocRepository) {
+        this.donThuocRepository = donThuocRepository;
+        this.ctDonThuocRepository = ctDonThuocRepository;
+        this.thuocRepository = thuocRepository;
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<?> getPrescriptionById(@PathVariable Integer id) {
-        try {
-            DonThuoc dt = donThuocService.getPrescriptionById(id);
-            return ResponseEntity.ok(mapToResponse(dt));
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+    // ============ 1. Danh sách đơn chờ phát thuốc ============
+    @GetMapping("/pending")
+    public List<DonThuoc> getPendingPrescriptions() {
+        return donThuocRepository.findAll();
+    }
+
+    // ============ 2. Toàn bộ danh sách đơn thuốc ============
+    @GetMapping("/all")
+    public List<DonThuoc> getAllPrescriptions() {
+        return donThuocRepository.findAll();
+    }
+
+    // ============ 3. Chi tiết thuốc của 1 đơn ============
+    @GetMapping("/{id}/chi-tiet")
+    public ResponseEntity<List<CTDonThuoc>> getChiTietDonThuoc(@PathVariable Integer id) {
+        List<CTDonThuoc> chiTietList = ctDonThuocRepository.findByDonThuocId(id);
+        return ResponseEntity.ok(chiTietList);
+    }
+
+    // ============ 4. Cập nhật trạng thái đơn thuốc (đổi thủ công) ============
+//    @PutMapping("/{id}/trang-thai")
+//    public ResponseEntity<?> capNhatTrangThai(@PathVariable Integer id,
+//                                              @RequestBody Map<String, String> body) {
+//        Optional<DonThuoc> donThuocOpt = donThuocRepository.findById(id);
+//        if (donThuocOpt.isEmpty()) {
+//            return ResponseEntity.notFound().build();
+//        }
+//
+//        String trangThaiMoi = body.get("trangThai");
+//        if (trangThaiMoi == null || trangThaiMoi.isBlank()) {
+//            return ResponseEntity.badRequest().body("Trạng thái không được để trống");
+//        }
+//
+//        DonThuoc donThuoc = donThuocOpt.get();
+//        donThuoc.setTrangThai(trangThaiMoi);
+//        donThuocRepository.save(donThuoc);
+//
+//        return ResponseEntity.ok(donThuoc);
+//    }
+
+    // ============ 4. Cập nhật trạng thái đơn thuốc (đổi thủ công) ============
+    @PutMapping("/{id}/trang-thai")
+    public ResponseEntity<?> capNhatTrangThai(@PathVariable Integer id,
+                                              @RequestBody Map<String, String> body) {
+        Optional<DonThuoc> donThuocOpt = donThuocRepository.findById(id);
+        if (donThuocOpt.isEmpty()) {
+            return ResponseEntity.notFound().build();
         }
-    }
 
-    @GetMapping("/benh-an/{benhAnId}")
-    public ResponseEntity<?> getPrescriptionByBenhAnId(@PathVariable Integer benhAnId) {
-        try {
-            DonThuoc dt = donThuocService.getPrescriptionByBenhAnId(benhAnId);
-            return ResponseEntity.ok(mapToResponse(dt));
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        String trangThaiMoi = body.get("trangThai");
+        if (trangThaiMoi == null || trangThaiMoi.isBlank()) {
+            return ResponseEntity.badRequest().body("Trạng thái không được để trống");
         }
+
+        // Kiểm tra xem trạng thái truyền vào có khớp với ràng buộc database không
+        List<String> trangThaiHopLe = List.of(
+                "CHO_PHAT_THUOC",
+                "DANG_CHUAN_BI",
+                "CHO_THANH_TOAN",
+                "YEU_CAU_SUA_DON",
+                "DA_PHAT_THUOC"
+        );
+
+        if (!trangThaiHopLe.contains(trangThaiMoi)) {
+            return ResponseEntity.badRequest().body("Trạng thái không hợp lệ theo quy định hệ thống!");
+        }
+
+        DonThuoc donThuoc = donThuocOpt.get();
+        donThuoc.setTrangThai(trangThaiMoi);
+        donThuocRepository.save(donThuoc);
+
+        return ResponseEntity.ok(donThuoc);
     }
 
-    @GetMapping("/{id}/pdf")
-    public ResponseEntity<byte[]> downloadPrescriptionPdf(@PathVariable Integer id) {
-        byte[] pdfBytes = donThuocService.generatePrescriptionPdf(id);
+    // ============ 5. Xác nhận phát thuốc: trừ kho + đổi trạng thái ============
+    @PostMapping("/{id}/xac-nhan")
+    @Transactional
+    public ResponseEntity<?> xacNhanPhatThuoc(@PathVariable Integer id,
+                                              @RequestBody XacNhanRequest request) {
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_PDF);
-        headers.setContentDispositionFormData("filename", "don_thuoc_" + id + ".pdf");
-        headers.setCacheControl("must-revalidate, post-check=0, pre-check=0");
+        Optional<DonThuoc> donThuocOpt = donThuocRepository.findById(id);
 
-        return ResponseEntity.ok()
-                .headers(headers)
-                .body(pdfBytes);
+        if (donThuocOpt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        DonThuoc donThuoc = donThuocOpt.get();
+
+        // Lưu phương thức thanh toán từ client truyền lên
+        donThuoc.setPaymentMethod(request.getPaymentMethod());
+
+        List<CTDonThuoc> chiTietList = ctDonThuocRepository.findByDonThuocId(id);
+
+        // 1. Trừ kho cho thuốc trong toa gốc
+        for (CTDonThuoc ct : chiTietList) {
+            Thuoc thuoc = ct.getMedicine();
+            if (thuoc == null) continue;
+
+            int soLuongCanTru = ct.getSoLuong() != null ? ct.getSoLuong() : 0;
+
+            if (thuoc.getSoLuongKhaDung() < soLuongCanTru) {
+                return ResponseEntity.badRequest()
+                        .body("Thuốc \"" + thuoc.getTenThuoc() + "\" không đủ tồn kho (còn "
+                                + thuoc.getSoLuongKhaDung() + ", cần " + soLuongCanTru + ")");
+            }
+            thuoc.setSoLuongKhaDung(thuoc.getSoLuongKhaDung() - soLuongCanTru);
+            thuocRepository.save(thuoc);
+        }
+
+        // 2. Trừ kho + tạo bản ghi cho thuốc mua thêm (nếu có)
+        if (request.getExtraMedicines() != null) {
+            for (XacNhanRequest.ExtraMedicineDTO extra : request.getExtraMedicines()) {
+
+                // Sửa từ findByTenThuoc thành findFirstByTenThuoc để lấy bản ghi đầu tiên, tránh lỗi 2 kết quả
+                Optional<Thuoc> thuocOpt = thuocRepository.findFirstByTenThuoc(extra.getName());
+
+                if (thuocOpt.isEmpty()) {
+                    return ResponseEntity.badRequest().body("Không tìm thấy thuốc mua thêm: " + extra.getName());
+                }
+                Thuoc thuoc = thuocOpt.get();
+
+                int qty = extra.getQty() != null ? extra.getQty() : 0;
+
+                if (thuoc.getSoLuongKhaDung() < qty) {
+                    return ResponseEntity.badRequest()
+                            .body("Thuốc mua thêm \"" + extra.getName() + "\" không đủ tồn kho");
+                }
+                thuoc.setSoLuongKhaDung(thuoc.getSoLuongKhaDung() - qty);
+                thuocRepository.save(thuoc);
+
+                // Lưu lại thành 1 dòng chi tiết đơn thuốc với loai = "TRONG_DON"
+                CTDonThuoc extraCt = new CTDonThuoc();
+                extraCt.setDonThuoc(donThuoc);
+                extraCt.setMedicine(thuoc);
+                extraCt.setSoLuong(qty);
+                extraCt.setLoai("TRONG_DON");
+                ctDonThuocRepository.save(extraCt);
+            }
+        }
+
+        // 3. Cập nhật trạng thái đơn
+        donThuoc.setTrangThai("DA_PHAT_THUOC");
+        donThuocRepository.save(donThuoc);
+
+        return ResponseEntity.ok().body("Phát thuốc và cập nhật tồn kho thành công");
     }
 
-    @GetMapping("/patient/{patientId}")
-    public ResponseEntity<List<DonThuocResponse>> getPrescriptionsByPatientId(@PathVariable Integer patientId) {
-        List<DonThuoc> list = donThuocService.getPrescriptionsByPatientId(patientId);
-        List<DonThuocResponse> responses = list.stream().map(this::mapToResponse).collect(Collectors.toList());
-        return ResponseEntity.ok(responses);
-=======
+    // ============ DTO nội bộ cho request xác nhận ============
+    public static class XacNhanRequest {
+        private String paymentMethod;
+        private List<ExtraMedicineDTO> extraMedicines;
 
-@RestController
-@RequestMapping("/api/don-thuoc")
-public class DonThuocController {
+        public String getPaymentMethod() { return paymentMethod; }
+        public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
 
-    @Autowired
-    private DonThuocService donThuocService;
+        public List<ExtraMedicineDTO> getExtraMedicines() { return extraMedicines; }
+        public void setExtraMedicines(List<ExtraMedicineDTO> extraMedicines) { this.extraMedicines = extraMedicines; }
 
-    // 1. Tạo mới đơn thuốc
-    @PostMapping("/tao-moi")
-    public ResponseEntity<DonThuoc> taoDonThuoc(@RequestBody DonThuoc donThuoc) {
-        return ResponseEntity.ok(donThuocService.saveDonThuoc(donThuoc));
-    }
+        public static class ExtraMedicineDTO {
+            private String name;
+            private Integer qty;
 
-    // 2. Tìm đơn thuốc theo ID
-    @GetMapping("/{id}")
-    public ResponseEntity<DonThuoc> getDonThuoc(@PathVariable Integer id) {
-        return donThuocService.findById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
-    }
+            public String getName() { return name; }
+            public void setName(String name) { this.name = name; }
 
-    // 3. Tìm đơn thuốc theo mã bệnh án
-    @GetMapping("/benh-an/{benhAnId}")
-    public ResponseEntity<DonThuoc> getByBenhAnId(@PathVariable Integer benhAnId) {
-        DonThuoc donThuoc = donThuocService.findByBenhAnId(benhAnId);
-        return (donThuoc != null) ? ResponseEntity.ok(donThuoc) : ResponseEntity.notFound().build();
-    }
-
-    // 4. Lấy tất cả đơn thuốc
-    @GetMapping("/tat-ca")
-    public ResponseEntity<List<DonThuoc>> getAllDonThuoc() {
-        return ResponseEntity.ok(donThuocService.findAll());
-    }
-
-    // 5. Xóa đơn thuốc
-    @DeleteMapping("/xoa/{id}")
-    public ResponseEntity<Void> deleteDonThuoc(@PathVariable Integer id) {
-        donThuocService.deleteById(id);
-        return ResponseEntity.noContent().build();
->>>>>>> 96e81fd1824d8efb85956deeea61bb51c9389bfc
+            public Integer getQty() { return qty; }
+            public void setQty(Integer qty) { this.qty = qty; }
+        }
     }
 }

@@ -25,34 +25,34 @@ public class ThanhToanLichHen {
     @Column(name = "so_tien", nullable = false, columnDefinition = "DECIMAL(12,2) DEFAULT 0")
     private BigDecimal soTien;
 
-    /**
-     * 'ONLINE' | 'TAI_QUAY'
-     */
     @Column(name = "phuong_thuc", nullable = false, length = 30,
             columnDefinition = "VARCHAR(30) DEFAULT 'TAI_QUAY'")
     private String phuongThuc;
 
-    /**
-     * 'CHO_THANH_TOAN' | 'DA_THANH_TOAN'
-     */
     @Column(name = "trang_thai", nullable = false, length = 30,
             columnDefinition = "VARCHAR(30) DEFAULT 'CHO_THANH_TOAN'")
     private String trangThai;
 
-    /** Điều dưỡng thu tiền tại quầy (NULL nếu thanh toán online) */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ma_nhan_vien_thu")
     private NhanVien nhanVienThu;
 
-    /** Mã đơn hàng MoMo - dùng để nhận IPN callback */
-    @Column(name = "momo_order_id", length = 200)
-    private String momoOrderId;
+    // --- Thêm các trường khớp với VNPayServiceImpl đang gọi ---
+    @Column(name = "ma_giao_dich", length = 200)
+    private String maGiaoDich;
 
-    /** URL thanh toán MoMo - trả về cho client */
-    @Column(name = "momo_pay_url", length = 500)
-    private String momoPayUrl;
+    @Column(name = "nha_cung_cap", length = 100)
+    private String nhaCungCap;
+
+    @Column(name = "pay_url", length = 500)
+    private String payUrl;
 
     @Column(name = "ngay_tao", insertable = false, updatable = false,
             columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime ngayTao;
+
+    @Column(name = "vnpay_transaction_id") // hoặc tên cột tương ứng trong database của bạn
+    private String vnpayTransactionId;
+
+
 }

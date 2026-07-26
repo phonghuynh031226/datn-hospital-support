@@ -1,15 +1,27 @@
 import axios from 'axios';
 
 // Cấu hình instance Axios
+// const apiClient = axios.create({
+//   // Địa chỉ Backend Spring Boot
+//   baseURL: 'http://localhost:8080/api', 
+//   headers: {
+//     'Content-Type': 'application/json',
+//     'Accept': 'application/json'
+//   },
+//   timeout: 10000 // Timeout sau 10 giây nếu không phản hồi
+// });
+
+
 const apiClient = axios.create({
-  // Địa chỉ Backend Spring Boot
-  baseURL: 'http://localhost:8080/api', 
+  baseURL: 'http://localhost:8080/api', // Đảm bảo trùng cổng
   headers: {
     'Content-Type': 'application/json',
-    'Accept': 'application/json'
   },
-  timeout: 10000 // Timeout sau 10 giây nếu không phản hồi
 });
+
+
+
+
 
 // Interceptor cho Request (nếu sau này bạn cần thêm Token xác thực)
 apiClient.interceptors.request.use(
