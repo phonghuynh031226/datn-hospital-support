@@ -10,45 +10,58 @@ import com.poly.hospital_support.repository.BenhNhanRepository;
 import com.poly.hospital_support.repository.NhanVienRepository;
 import com.poly.hospital_support.repository.TaiKhoanRepository;
 import com.poly.hospital_support.service.AuthService;
-import lombok.RequiredArgsConstructor;
+import com.poly.hospital_support.service.EmailService;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+
 import org.mindrot.jbcrypt.BCrypt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
-@RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
     private final TaiKhoanRepository taiKhoanRepository;
     private final BenhNhanRepository benhNhanRepository;
     private final NhanVienRepository nhanVienRepository;
-    private final com.poly.hospital_support.service.EmailService emailService;
+    private final EmailService emailService;
 
-    private final java.util.Map<String, OtpData> otpCache = new java.util.concurrent.ConcurrentHashMap<>();
+    // Cache tạm thời lưu mã OTP trong bộ nhớ
+    private final Map<String, OtpData> otpCache = new ConcurrentHashMap<>();
 
+    @Data
+    @AllArgsConstructor
     private static class OtpData {
-        String otp;
-        long expiryTime;
-        OtpData(String otp, long expiryTime) {
-            this.otp = otp;
-            this.expiryTime = expiryTime;
-        }
+        private String otp;
+        private long expiryTime;
+    }
+
+    public AuthServiceImpl(TaiKhoanRepository taiKhoanRepository,
+                           BenhNhanRepository benhNhanRepository,
+                           NhanVienRepository nhanVienRepository,
+                           EmailService emailService) {
+        this.taiKhoanRepository = taiKhoanRepository;
+        this.benhNhanRepository = benhNhanRepository;
+        this.nhanVienRepository = nhanVienRepository;
+        this.emailService = emailService;
     }
 
     @Override
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        // Validate if phone already exists
+        // Check if phone already registered
         if (taiKhoanRepository.findBySoDienThoai(request.getPhone()).isPresent()) {
-            throw new RuntimeException("Sá»‘ Ä‘iá»‡n thoáº¡i nÃ y Ä‘Ã£ Ä‘Æ°á»£c Ä‘Äƒng kÃ½ tÃ i khoáº£n!");
+            throw new RuntimeException("Số điện thoại này đã được đăng ký tài khoản!");
         }
 
-        // Validate if email already exists
-        if (request.getEmail() != null && !request.getEmail().trim().isEmpty() 
+        // Check if email already registered (if email is provided)
+        if (request.getEmail() != null && !request.getEmail().trim().isEmpty()
             && taiKhoanRepository.findByEmail(request.getEmail()).isPresent()) {
-            throw new RuntimeException("Email nÃ y Ä‘Ã£ Ä‘Æ°á»£c Ä‘Äƒng kÃ½ tÃ i khoáº£n!");
+            throw new RuntimeException("Email này đã được đăng ký tài khoản!");
         }
 
         // Hash password using BCrypt
@@ -90,16 +103,16 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse login(LoginRequest request) {
         // Find TaiKhoan by phone or email
         TaiKhoan tk = taiKhoanRepository.findBySoDienThoaiOrEmail(request.getUsername(), request.getUsername())
-                .orElseThrow(() -> new RuntimeException("TÃ i khoáº£n hoáº·c máº­t kháº©u khÃ´ng chÃ­nh xÃ¡c!"));
+                .orElseThrow(() -> new RuntimeException("Tài khoản hoặc mật khẩu không chính xác!"));
 
         // Check if account is active
         if (tk.getTrangThai() != null && tk.getTrangThai() == 0) {
-            throw new RuntimeException("TÃ i khoáº£n nÃ y Ä‘Ã£ bá»‹ khÃ³a!");
+            throw new RuntimeException("Tài khoản này đã bị khóa!");
         }
 
         // Validate password
         if (!BCrypt.checkpw(request.getPassword(), tk.getMatKhau())) {
-            throw new RuntimeException("TÃ i khoáº£n hoáº·c máº­t kháº©u khÃ´ng chÃ­nh xÃ¡c!");
+            throw new RuntimeException("Tài khoản hoặc mật khẩu không chính xác!");
         }
 
         // Fetch corresponding profile details
@@ -142,19 +155,19 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public AuthResponse updateProfile(Integer id, RegisterRequest request) {
         TaiKhoan tk = taiKhoanRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("KhÃ´ng tÃ¬m tháº¥y tÃ i khoáº£n tÆ°Æ¡ng á»©ng!"));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản tương ứng!"));
 
         // Check if new phone is taken by another account
         Optional<TaiKhoan> phoneCheck = taiKhoanRepository.findBySoDienThoai(request.getPhone());
         if (phoneCheck.isPresent() && !phoneCheck.get().getId().equals(id)) {
-            throw new RuntimeException("Sá»‘ Ä‘iá»‡n thoáº¡i nÃ y Ä‘Ã£ Ä‘Æ°á»£c sá»­ dá»¥ng bá»Ÿi tÃ i khoáº£n khÃ¡c!");
+            throw new RuntimeException("Số điện thoại này đã được sử dụng bởi tài khoản khác!");
         }
 
         // Check if new email is taken by another account
         if (request.getEmail() != null && !request.getEmail().trim().isEmpty()) {
             Optional<TaiKhoan> emailCheck = taiKhoanRepository.findByEmail(request.getEmail());
             if (emailCheck.isPresent() && !emailCheck.get().getId().equals(id)) {
-                throw new RuntimeException("Email nÃ y Ä‘Ã£ Ä‘Æ°á»£c sá»­ dá»¥ng bá»Ÿi tÃ i khoáº£n khÃ¡c!");
+                throw new RuntimeException("Email này đã được sử dụng bởi tài khoản khác!");
             }
         }
 
@@ -260,4 +273,3 @@ public class AuthServiceImpl implements AuthService {
         taiKhoanRepository.save(tk);
     }
 }
-

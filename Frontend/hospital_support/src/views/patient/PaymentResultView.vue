@@ -13,6 +13,8 @@ const amount = ref(0)
 const orderInfo = ref('')
 const errorMessage = ref('')
 
+const bookingDetail = ref(null)
+
 onMounted(async () => {
   const query = route.query
 
@@ -58,10 +60,21 @@ onMounted(async () => {
       }
     }
 
-    if (isSuccess) {
+    if (isSuccess || (!query.vnp_TxnRef && (vnpResponseCode === '00' || momoResultCode === 0))) {
       paymentStatus.value = 'success'
-    } else if (!query.vnp_TxnRef && (vnpResponseCode === '00' || momoResultCode === 0)) {
-      paymentStatus.value = 'success'
+
+      // Tải chi tiết lịch hẹn để lấy STT và Phòng khám
+      if (txnRef && txnRef.includes('LH')) {
+        try {
+          const idStr = txnRef.split('_')[0].replace('LH', '')
+          const lhRes = await axios.get(`http://localhost:8080/api/lich-hen/${idStr}`)
+          if (lhRes.data) {
+            bookingDetail.value = lhRes.data
+          }
+        } catch (e) {
+          console.warn('Không tải được chi tiết lịch hẹn:', e)
+        }
+      }
     } else {
       paymentStatus.value = 'failed'
       if (!errorMessage.value) {
@@ -86,7 +99,7 @@ function formatCurrency(value) {
 }
 
 function goBackToBooking() {
-  router.push('/dat-lich')
+  router.push('/ho-so?tab=bookings')
 }
 </script>
 
@@ -109,9 +122,29 @@ function goBackToBooking() {
             <i class="bi bi-patch-check-fill"></i>
           </div>
           <h2 class="text-3xl font-black text-emerald-600">Thanh Toán Thành Công</h2>
-          <p class="text-gray-500 text-base leading-relaxed">
-            Viện phí tạm ứng của bạn đã được ghi nhận. Số thứ tự lịch khám đã được kích hoạt thành công!
+          <p class="text-gray-500 text-sm leading-relaxed">
+            Viện phí tạm ứng của bạn đã được ghi nhận. Số thứ tự phòng khám đã được tự động cấp kích hoạt!
           </p>
+
+          <!-- ASSIGNED QUEUE STT AND ROOM INFO -->
+          <div v-if="bookingDetail" class="bg-gradient-to-br from-primary-900 to-primary-800 text-white p-5 rounded-2xl shadow-md space-y-3 text-left border border-primary-700">
+            <div class="flex items-center justify-between border-b border-white/20 pb-2">
+              <span class="text-xs text-primary-200">Mã lịch hẹn: <strong class="text-white font-mono">LH-{{ bookingDetail.id }}</strong></span>
+              <span class="text-xs bg-emerald-400/30 text-emerald-200 font-extrabold px-3 py-1 rounded-full border border-emerald-300/40">
+                STT: #{{ bookingDetail.soThuTu || 'Tự động' }}
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div>
+                <span class="text-primary-200 block text-[11px]">Bác sĩ phụ trách:</span>
+                <strong class="text-white text-sm font-bold">{{ bookingDetail.doctorName }}</strong>
+              </div>
+              <div>
+                <span class="text-primary-200 block text-[11px]">Phòng khám:</span>
+                <strong class="text-amber-300 text-sm font-bold">{{ bookingDetail.phongKham || 'Phòng khám chuyên khoa' }}</strong>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- FAILED -->
