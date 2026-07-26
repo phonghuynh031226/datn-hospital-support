@@ -137,16 +137,20 @@ public class LichHenServiceImpl implements LichHenService {
                 .orElseGet(() -> benhNhanRepository.findByTaiKhoanId(request.getPatientId())
                         .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin bệnh nhân!")));
 
-        NhanVien nv = nhanVienRepository.findById(request.getDoctorId())
-                .orElseGet(() -> nhanVienRepository.findByTaiKhoanId(request.getDoctorId())
-                        .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin bác sĩ!")));
+        NhanVien nv = null;
+        if (request.getDoctorId() != null && request.getDoctorId() > 0) {
+            nv = nhanVienRepository.findById(request.getDoctorId())
+                    .orElseGet(() -> nhanVienRepository.findByTaiKhoanId(request.getDoctorId()).orElse(null));
+        }
 
-        // Giới hạn tối đa 4 bệnh nhân / 1 khung giờ cho bác sĩ
-        long currentBooked = lichHenRepository.countByBacSiIdAndNgayHenAndKhungGioAndTrangThaiNot(
-                nv.getId(), request.getNgayHen(), request.getKhungGio(), "DA_HUY"
-        );
-        if (currentBooked >= 4) {
-            throw new RuntimeException("Khung giờ " + request.getKhungGio() + " của Bác sĩ đã đạt giới hạn tối đa 4 bệnh nhân!");
+        if (nv != null) {
+            // Giới hạn tối đa 4 bệnh nhân / 1 khung giờ cho bác sĩ
+            long currentBooked = lichHenRepository.countByBacSiIdAndNgayHenAndKhungGioAndTrangThaiNot(
+                    nv.getId(), request.getNgayHen(), request.getKhungGio(), "DA_HUY"
+            );
+            if (currentBooked >= 4) {
+                throw new RuntimeException("Khung giờ " + request.getKhungGio() + " của Bác sĩ đã đạt giới hạn tối đa 4 bệnh nhân!");
+            }
         }
 
         LichHen lh = LichHen.builder()
