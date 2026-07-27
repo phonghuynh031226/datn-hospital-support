@@ -6,15 +6,70 @@ import KhoThuocCatalog from './KhoThuocCatalog.vue'
 import KhoThuocImport from './KhoThuocImport.vue'
  import KhoThuocExportHistory from './KhoThuocExportHistory.vue'
 import KhoThuocExpiry from './KhoThuocExpiry.vue'
-import KhoThuocHistory from './KhoThuocHistory.vue'
+// import KhoThuocHistory from './KhoThuocHistory.vue'
 import KhoThuocProfile from './KhoThuocProfile.vue'
 
 const activeMenu = ref('catalog') // catalog, import, classification, expiry
 const stock = ref([])
+const medicines = ref([])
 const profile = ref({})
 const API_THUOC = "http://localhost:8080/api/thuoc"
 const API_NHAP = "http://localhost:8080/api/nhap-kho"
+// async function loadMedicines() {
+//   try {
+//     const res = await axios.get(API_THUOC)
 
+//     console.log('DANH SÁCH THUỐC:', res.data)
+
+//     stock.value = res.data
+
+//   } catch (error) {
+//     console.error('Lỗi lấy danh sách thuốc:', error)
+//   }
+// }
+
+// onMounted(() => {
+//   loadMedicines()
+// })
+
+// async function loadData() {
+//   try {
+
+//     // =========================
+//     // LẤY DANH SÁCH THUỐC
+//     // =========================
+//     const thuocRes = await axios.get(API_THUOC)
+
+//     console.log('DANH SÁCH THUỐC:', thuocRes.data)
+
+//     medicines.value = thuocRes.data
+
+
+//     // =========================
+//     // LẤY DANH SÁCH LÔ NHẬP
+//     // =========================
+//     const nhapRes = await axios.get(API_NHAP)
+
+//     console.log('DANH SÁCH LÔ NHẬP:', nhapRes.data)
+
+//     stock.value = nhapRes.data
+
+//   } catch (error) {
+
+//     console.error('LỖI LOAD DỮ LIỆU:', error)
+
+//   }
+// }
+// onMounted(() => {
+//   loadData()
+// })
+const selectedMedicine = ref(null)
+
+function viewImportHistory(item) {
+  console.log('THUỐC ĐƯỢC CHỌN:', item)
+
+  selectedMedicine.value = item
+}
 const suppliers = ref([
   { id: 1, name: 'Dược phẩm TW1 (Pharmedic)', contact: 'Bà Nguyễn Thị Hoa', phone: '028 3829 1234', address: 'Quận 1, TP.HCM' },
   { id: 2, name: 'Công ty cổ phần Traphaco', contact: 'Ông Trần Văn Nam', phone: '024 3766 2288', address: 'Quận Hoàng Mai, Hà Nội' },
@@ -43,98 +98,174 @@ onMounted(() => {
 async function loadStock() {
   try {
 
-   const [thuocRes, nhapRes] = await Promise.all([
-    axios.get(API_THUOC),
-    axios.get(API_NHAP)
-])
+    // Lấy danh sách thuốc + danh sách lô nhập
+    const [thuocRes, nhapRes] = await Promise.all([
+      axios.get(API_THUOC),
+      axios.get(API_NHAP)
+    ])
 
-console.log("NHAP RES =", nhapRes)
-console.log("NHAP DATA =", nhapRes.data)
-console.log("IS ARRAY =", Array.isArray(nhapRes.data))
+    console.log("THUOC DATA =", thuocRes.data)
+    console.log("NHAP DATA =", nhapRes.data)
 
-const thuocList = thuocRes.data
-const loList = nhapRes.data
+    const thuocList = thuocRes.data
+    const loList = nhapRes.data
 
-if (loList.length > 0) {
-    profile.value = loList[0].nhanVien
-}
+    stock.value = thuocList.map(thuoc => {
 
-console.log("PROFILE =", profile.value)
+      // =========================
+      // LẤY CÁC LÔ NHẬP CỦA THUỐC
+      // =========================
+      const lots = loList.filter(
+        lo => Number(lo.thuoc?.id) === Number(thuoc.id)
+      )
 
-stock.value = loList.map(lo => ({
-    id: lo.id,
-    tenThuoc: lo.thuoc.tenThuoc,
-    soLo: lo.soLo,
-    soLuongNhap: lo.soLuongNhap,
-    soLuongConLai: lo.soLuongConLai,
-    donViTinh: lo.thuoc.donViTinh,
-    donGiaNhap: lo.donGiaNhap,
-    hanSuDung: lo.hanSuDung,
-    ngayNhap: lo.ngayNhap,
-    trangThai:
-        lo.soLuongConLai <= 0
-            ? "HET_HANG"
-            : lo.soLuongConLai < 20
-            ? "SAP_HET"
-            : "HOAT_DONG"
-}))
+      console.log(
+        "THUỐC:",
+        thuoc.tenThuoc,
+        "SỐ LÔ:",
+        lots.length
+      )
 
-console.log("stock =", stock.value)
-console.log(stock.value)
+
+      // =========================
+      // SỐ LƯỢNG TỒN
+      // =========================
+      const soLuongTon = Number(
+        thuoc.soLuongTon ??
+        thuoc.so_luong_ton ??
+        0
+      )
+
+
+      // =========================
+      // SỐ LƯỢNG KHẢ DỤNG
+      // =========================
+      const soLuongKhaDung = Number(
+        thuoc.soLuongKhaDung ??
+        thuoc.so_luong_kha_dung ??
+        0
+      )
+
+
+      // =========================
+      // SỐ LƯỢNG TỐI THIỂU
+      // =========================
+      const soLuongToiThieu = Number(
+        thuoc.soLuongToiThieu ??
+        thuoc.so_luong_toi_thieu ??
+        0
+      )
+
+
+      // =========================
+      // TRẠNG THÁI
+      // =========================
+      let trangThai = "HOAT_DONG"
+
+      if (soLuongKhaDung <= 0) {
+
+        trangThai = "HET_HANG"
+
+      } else if (
+        soLuongKhaDung <= soLuongToiThieu
+      ) {
+
+        trangThai = "SAP_HET"
+
+      }
+
+
+      // =========================
+      // TRẢ VỀ THUỐC
+      // =========================
+      return {
+
+        id: thuoc.id,
+
+        tenThuoc:
+          thuoc.tenThuoc ??
+          thuoc.ten_thuoc,
+
+        donViTinh:
+          thuoc.donViTinh ??
+          thuoc.don_vi_tinh,
+
+        soLuongTon,
+
+        soLuongKhaDung,
+
+        soLuongToiThieu,
+
+        trangThai,
+
+        // ⭐ QUAN TRỌNG
+        // Lưu danh sách lô nhập của riêng thuốc
+        lots: lots
+
+      }
+
+    })
+
+
+    console.log(
+      "STOCK SAU KHI MAP =",
+      stock.value
+    )
+
+
     calculateStats()
 
 
-  } catch(e){
+  } catch (e) { 
 
     console.error(
-      "Không tải được dữ liệu kho thuốc",
+      "Không tải được dữ liệu tồn kho thuốc",
       e
     )
 
   }
 }
+function calculateStats() {
 
-function calculateStats(){
-
-  const list = stock.value
-
-
-  stats.value.totalItems = list.length
+  // Tổng số mặt hàng
+  stats.value.totalItems = stock.value.length
 
 
-  stats.value.totalQty =
-  list.reduce(
+  // Tổng số lượng tồn kho
+  stats.value.totalQty = stock.value.reduce(
     (sum, item) =>
-      sum + (item.soLuongConLai || 0),
+      sum + Number(item.soLuongTon || 0),
     0
   )
 
-  const today = new Date()
 
-  const limit = new Date()
-  limit.setMonth(today.getMonth()+6)
-
-
-  stats.value.nearExpiry =
-    list.filter(item=>{
-
-      const exp = new Date(item.hanSuDung)
-
-      return exp > today && exp <= limit
-
-    }).length
+  // Hết hàng
+  stats.value.expiredCount = stock.value.filter(
+    item =>
+      Number(item.soLuongKhaDung || 0) <= 0
+  ).length
 
 
+  // Sắp hết
+  stats.value.nearExpiry = stock.value.filter(
+    item => {
 
-  stats.value.expiredCount =
-    list.filter(item=>{
+      const khaDung =
+        Number(item.soLuongKhaDung || 0)
 
-      const exp = new Date(item.hanSuDung)
+      const toiThieu =
+        Number(item.soLuongToiThieu || 0)
 
-      return exp <= today
+      return (
+        khaDung > 0 &&
+        khaDung <= toiThieu
+      )
 
-    }).length
+    }
+  ).length
 
+
+  console.log("THỐNG KÊ =", stats.value)
 }
 
 function handleQuickRestock() {
@@ -253,7 +384,7 @@ async function handleImportSubmit(f) {
             <i class="bi bi-calendar-x-fill text-lg text-rose-600"></i>
             Báo cáo thuốc hết hạn
           </button>
-          <button
+          <!-- <button
   @click="activeMenu = 'history'"
   class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
   :class="activeMenu === 'history'
@@ -262,7 +393,7 @@ async function handleImportSubmit(f) {
 >
   <i class="bi bi-clock-history text-lg text-sky-600"></i>
   Lịch sử nhập kho
-</button>
+</button> -->
 
 
 
@@ -340,10 +471,13 @@ async function handleImportSubmit(f) {
         v-if="activeMenu === 'catalog'"
         :stock="stock"
         @quick-restock="handleQuickRestock"
+         @view-history="viewImportHistory"
       />
       <KhoThuocImport 
         v-else-if="activeMenu === 'import'"
         :suppliers="suppliers"
+        :stock="stock"
+        :medicines="medicines"
         @submit-import="handleImportSubmit"
       />
       <!-- <KhoThuocClassification 
@@ -356,10 +490,10 @@ async function handleImportSubmit(f) {
   :stock="stock"
   @refresh-stock="loadStock"
 />
-<KhoThuocHistory
+<!-- <KhoThuocHistory
     v-else-if="activeMenu === 'history'"
     :stock="stock"
-/>
+/> -->
 <KhoThuocExportHistory
   v-else-if="activeMenu === 'export-history'"
 />
@@ -370,5 +504,238 @@ async function handleImportSubmit(f) {
     :stock="stock"
 />
     </main>
+    <!-- POPUP CHI TIẾT LỊCH SỬ NHẬP THUỐC -->
+<div
+  v-if="selectedMedicine"
+  class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4"
+  @click.self="selectedMedicine = null"
+>
+
+  <div
+    class="bg-white rounded-3xl shadow-xl w-full max-w-5xl max-h-[90vh] overflow-hidden"
+  >
+
+    <!-- HEADER -->
+    <div class="flex items-center justify-between px-6 py-5 border-b">
+
+      <div>
+        <h2 class="text-xl font-black text-gray-800">
+          Lịch sử nhập thuốc
+        </h2>
+
+        <p class="text-sm text-gray-500 mt-1">
+          {{ selectedMedicine.tenThuoc }}
+        </p>
+      </div>
+
+      <button
+        @click="selectedMedicine = null"
+        class="w-10 h-10 rounded-full hover:bg-gray-100 text-gray-500"
+      >
+        <i class="bi bi-x-lg"></i>
+      </button>
+
+    </div>
+
+
+    <!-- THÔNG TIN THUỐC -->
+    <div class="p-6 bg-gray-50">
+
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+
+        <div class="bg-white p-4 rounded-2xl">
+          <p class="text-xs text-gray-400">
+            Tên thuốc
+          </p>
+
+          <p class="font-bold text-gray-800 mt-1">
+            {{ selectedMedicine.tenThuoc }}
+          </p>
+        </div>
+
+
+        <div class="bg-white p-4 rounded-2xl">
+          <p class="text-xs text-gray-400">
+            Đơn vị
+          </p>
+
+          <p class="font-bold text-gray-800 mt-1">
+            {{ selectedMedicine.donViTinh }}
+          </p>
+        </div>
+
+
+        <div class="bg-white p-4 rounded-2xl">
+          <p class="text-xs text-gray-400">
+            Tổng SL tồn
+          </p>
+
+          <p class="font-bold text-green-600 mt-1">
+            {{ Number(selectedMedicine.soLuongTon || 0).toLocaleString() }}
+          </p>
+        </div>
+
+
+        <div class="bg-white p-4 rounded-2xl">
+          <p class="text-xs text-gray-400">
+            Số lô
+          </p>
+
+          <p class="font-bold text-blue-600 mt-1">
+            {{ selectedMedicine.lots?.length || 0 }}
+          </p>
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- DANH SÁCH LÔ -->
+    <div class="p-6 overflow-y-auto max-h-[50vh]">
+
+      <h3 class="font-black text-gray-800 mb-4">
+        Chi tiết các lô nhập
+      </h3>
+
+
+      <div
+        v-if="selectedMedicine.lots?.length"
+        class="overflow-x-auto"
+      >
+
+        <table class="w-full text-sm">
+
+          <thead>
+
+            <tr class="bg-gray-50 text-gray-500 font-bold">
+
+              <th class="px-4 py-3 text-left">
+                Số lô
+              </th>
+
+              <th class="px-4 py-3 text-center">
+                SL nhập
+              </th>
+
+              <th class="px-4 py-3 text-center">
+                SL còn
+              </th>
+
+              <th class="px-4 py-3 text-right">
+                Giá nhập
+              </th>
+
+              <th class="px-4 py-3">
+                Ngày nhập
+              </th>
+
+              <th class="px-4 py-3">
+                Hạn sử dụng
+              </th>
+
+              <th class="px-4 py-3 text-center">
+                Trạng thái
+              </th>
+
+            </tr>
+
+          </thead>
+
+
+          <tbody class="divide-y">
+
+            <tr
+              v-for="lot in selectedMedicine.lots"
+              :key="lot.id"
+              class="hover:bg-gray-50"
+            >
+
+              <td class="px-4 py-4 font-bold text-blue-600">
+                {{ lot.soLo }}
+              </td>
+
+
+              <td class="px-4 py-4 text-center">
+                {{ Number(lot.soLuongNhap || 0).toLocaleString() }}
+              </td>
+
+
+              <td class="px-4 py-4 text-center font-bold text-green-600">
+                {{ Number(lot.soLuongConLai || 0).toLocaleString() }}
+              </td>
+
+
+              <td class="px-4 py-4 text-right">
+                {{ Number(lot.donGiaNhap || 0).toLocaleString() }} đ
+              </td>
+
+
+              <td class="px-4 py-4">
+                {{ lot.ngayNhap || '-' }}
+              </td>
+
+
+              <td class="px-4 py-4">
+                {{ lot.hanSuDung || '-' }}
+              </td>
+
+
+              <td class="px-4 py-4 text-center">
+
+                <span
+                  class="px-3 py-1 rounded-full text-xs font-bold"
+                  :class="
+                    lot.trangThai === 'HOAT_DONG'
+                      ? 'bg-green-100 text-green-700'
+                      : 'bg-red-100 text-red-700'
+                  "
+                >
+                  {{ lot.trangThai }}
+                </span>
+
+              </td>
+
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+
+      <!-- CHƯA CÓ LÔ -->
+      <div
+        v-else
+        class="text-center py-10 text-gray-400"
+      >
+
+        <i class="bi bi-inbox text-4xl"></i>
+
+        <p class="mt-3">
+          Thuốc này chưa có lịch sử nhập kho.
+        </p>
+
+      </div>
+
+    </div>
+
+
+    <!-- FOOTER -->
+    <div class="px-6 py-4 border-t flex justify-end">
+
+      <button
+        @click="selectedMedicine = null"
+        class="px-5 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-bold hover:bg-gray-200"
+      >
+        Đóng
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
   </div>
 </template>

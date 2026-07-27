@@ -3,8 +3,6 @@ import { computed } from "vue"
 
 import { ref } from "vue"
 
-const showEdit = ref(false)
-const showPassword = ref(false)
 
 const showDetail = ref(false)
 const selectedBatch = ref({})
@@ -195,23 +193,6 @@ function openDetail(item) {
     <hr class="my-6">
 
     <!-- Nút -->
-   <div class="grid grid-cols-2 gap-3">
-
-    <button
-        @click="showEdit = true"
-        class="bg-blue-500 hover:bg-blue-600 text-white rounded-xl py-3 font-semibold duration-200"
-    >
-        ✏️ Chỉnh sửa
-    </button>
-
-    <button
-        @click="showPassword = true"
-        class="bg-orange-500 hover:bg-orange-600 text-white rounded-xl py-3 font-semibold duration-200"
-    >
-        🔒 Đổi mật khẩu
-    </button>
-
-</div>
 
 </div>
 
@@ -373,186 +354,11 @@ function openDetail(item) {
 </div>
 
 
-<div
-    v-if="showEdit"
-    class="fixed inset-0 bg-black/40 flex items-center justify-center z-50"
->
-
-    <div class="bg-white rounded-2xl w-[650px] p-6 shadow-xl">
-
-        <div class="flex justify-between items-center mb-6">
-
-            <h2 class="text-2xl font-bold">
-                ✏️ Chỉnh sửa thông tin
-            </h2>
-
-            <button
-                @click="showEdit = false"
-                class="text-2xl"
-            >
-                ✕
-            </button>
-
-        </div>
-
-        <!-- Form -->
-
-        <div class="space-y-4">
-
-            <div>
-                <label class="block mb-2 font-medium">Họ tên</label>
-                <input
-                    v-model="profile.hoTen"
-                    class="w-full border rounded-xl px-4 py-3"
-                >
-            </div>
-
-            <div>
-                <label class="block mb-2 font-medium">Giới tính</label>
-
-                <select
-                    v-model="profile.gioiTinh"
-                    class="w-full border rounded-xl px-4 py-3"
-                >
-                    <option>Nam</option>
-                    <option>Nữ</option>
-                </select>
-
-            </div>
-
-            <div>
-                <label class="block mb-2 font-medium">Ngày sinh</label>
-
-                <input
-                    type="date"
-                    v-model="profile.ngaySinh"
-                    class="w-full border rounded-xl px-4 py-3"
-                >
-            </div>
-
-            <div>
-                <label class="block mb-2 font-medium">Địa chỉ</label>
-
-                <textarea
-                    rows="3"
-                    v-model="profile.diaChi"
-                    class="w-full border rounded-xl px-4 py-3"
-                ></textarea>
-
-            </div>
-
-        </div>
-
-        <div class="flex justify-end gap-3 mt-8">
-
-            <button
-                @click="showEdit = false"
-                class="px-5 py-3 rounded-xl border"
-            >
-                Hủy
-            </button>
-
-            <button
-                class="bg-blue-500 hover:bg-blue-600 text-white px-5 py-3 rounded-xl"
-            >
-                💾 Lưu thay đổi
-            </button>
-
-        </div>
-
-    </div>
-
-</div>
 
 
 
 
-<div
-    v-if="showPassword"
-    class="fixed inset-0 bg-black/40 flex items-center justify-center z-50"
->
 
-    <!-- Khung popup -->
-    <div class="bg-white rounded-2xl w-[500px] p-6 shadow-xl">
-
-        <div class="flex justify-between items-center mb-6">
-
-            <h2 class="text-2xl font-bold">
-                🔒 Đổi mật khẩu
-            </h2>
-
-            <button
-                @click="showPassword = false"
-                class="text-2xl"
-            >
-                ✕
-            </button>
-
-        </div>
-
-        <div class="space-y-5">
-
-            <!-- Mật khẩu cũ -->
-            <div>
-                <label class="block mb-2 font-medium">
-                    Mật khẩu hiện tại
-                </label>
-
-                <input
-                    type="password"
-                    placeholder="Nhập mật khẩu hiện tại"
-                    class="w-full border rounded-xl px-4 py-3 focus:ring-2 focus:ring-orange-400 outline-none"
-                />
-            </div>
-
-            <!-- Mật khẩu mới -->
-            <div>
-                <label class="block mb-2 font-medium">
-                    Mật khẩu mới
-                </label>
-
-                <input
-                    type="password"
-                    placeholder="Nhập mật khẩu mới"
-                    class="w-full border rounded-xl px-4 py-3 focus:ring-2 focus:ring-orange-400 outline-none"
-                />
-            </div>
-
-            <!-- Xác nhận -->
-            <div>
-                <label class="block mb-2 font-medium">
-                    Xác nhận mật khẩu
-                </label>
-
-                <input
-                    type="password"
-                    placeholder="Nhập lại mật khẩu mới"
-                    class="w-full border rounded-xl px-4 py-3 focus:ring-2 focus:ring-orange-400 outline-none"
-                />
-            </div>
-
-        </div>
-
-        <div class="flex justify-end gap-3 mt-8">
-
-            <button
-                @click="showPassword = false"
-                class="px-5 py-2 rounded-xl border hover:bg-gray-100"
-            >
-                Hủy
-            </button>
-
-            <button
-                class="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2 rounded-xl"
-            >
-                🔒 Đổi mật khẩu
-            </button>
-
-        </div>
-
-    </div>
-
-</div>
 
 <div
     v-if="showDetail"
