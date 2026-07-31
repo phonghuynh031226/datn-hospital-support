@@ -32,4 +32,5 @@ public class LichHenResponse {
     private String email;
     private String departmentName;
     private String soThuTuTrangThai;
+    private String lanKham;
 }

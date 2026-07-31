@@ -1,18 +1,44 @@
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import axios from 'axios'
 
 const props = defineProps({
   bookings: {
     type: Array,
-    required: true
+    default: () => []
   }
 })
 
 const emit = defineEmits(['update-bookings'])
 
+const localBookings = ref([])
 const activeFilter = ref('Tất cả')
 const searchPhone = ref('')
+const selectedDate = ref(new Date().toISOString().split('T')[0])
+const loading = ref(false)
+let checkinPollTimer = null
+
+// Toast notification state
+const toast = ref({
+  show: false,
+  message: '',
+  type: 'success'
+})
+
+function showToast(msg, type = 'success') {
+  toast.value = {
+    show: true,
+    message: msg,
+    type: type
+  }
+  setTimeout(() => {
+    toast.value.show = false
+  }, 5000)
+}
+
+// State phiếu in
+const showPrintModal = ref(false)
+const printData = ref(null)
 
 const walkInForm = ref({
   fullName: '',
@@ -35,65 +61,50 @@ const doctorsMap = {
   'Nội tổng quát': ['ThS.BS Trần Văn Bình', 'Bác sĩ bất kỳ'],
   'Ngoại khoa': ['GS.TS Lê Hoàng Minh', 'Bác sĩ bất kỳ'],
   'Sản phụ khoa': ['TS.BS Trần Thị Mai', 'Bác sĩ bất kỳ'],
-  'Nhi khoa': ['ThS.BS Phạm Thùy Linh', 'Bác sĩ bất kỳ'],
-  'Mắt': ['TS.BS Lê Thị Lan', 'Bác sĩ bất kỳ']
+  'Nhi khoa': ['BS.CKII Phạm Văn Cần', 'Bác sĩ bất kỳ'],
+  'Mắt': ['TS.BS Hoàng Thị Huệ', 'Bác sĩ bất kỳ']
 }
 
 const walkInDoctors = computed(() => {
-  return doctorsMap[walkInForm.value.department] || []
+  return doctorsMap[walkInForm.value.department] || ['Bác sĩ bất kỳ']
 })
 
-// Auto update default doctor when department changes
-watch(() => walkInForm.value.department, (newDept) => {
-  const list = doctorsMap[newDept] || []
-  walkInForm.value.doctor = list.length > 0 ? list[0] : 'Bác sĩ bất kỳ'
+onMounted(() => {
+  loadDieuDuongBookings(true)
+  checkinPollTimer = setInterval(() => {
+    loadDieuDuongBookings(false)
+  }, 10000)
 })
 
-const filteredCheckinList = computed(() => {
-  return props.bookings.filter(item => {
-    if (item.status !== 'Đặt lịch') return false
-    if (activeFilter.value === 'Đã thanh toán' && item.paymentStatus !== 'Đã thanh toán') return false
-    if (activeFilter.value === 'Chưa thanh toán' && item.paymentStatus !== 'Chưa thanh toán') return false
-    if (searchPhone.value.trim() && !item.phone.includes(searchPhone.value.trim())) return false
-    return true
-  })
+onUnmounted(() => {
+  if (checkinPollTimer) clearInterval(checkinPollTimer)
 })
 
-function getRoomByDept(dept) {
-  switch (dept) {
-    case 'Tim mạch': return 'Phòng 101'
-    case 'Nội tổng quát': return 'Phòng 201'
-    case 'Ngoại khoa': return 'Phòng 202'
-    case 'Sản phụ khoa': return 'Phòng 203'
-    case 'Nhi khoa': return 'Phòng 204'
-    case 'Mắt': return 'Phòng 205'
-    default: return 'Phòng 101'
-  }
-}
-
-async function refreshAndEmitBookings() {
+// Tra cứu và kiểm tra lịch hẹn đặt trước từ API backend
+async function loadDieuDuongBookings(showLoadingIndicator = false) {
+  if (showLoadingIndicator) loading.value = true
   try {
-    const res = await axios.get('http://localhost:8080/api/lich-hen/today')
+    const params = {
+      keyword: searchPhone.value.trim() || null
+    }
+    const res = await axios.get('http://localhost:8080/api/dieu-duong/lich-hen', { params })
     const mapped = res.data.map(lh => {
       const isPaid = lh.soThuTu != null || lh.trangThai === 'DA_XAC_NHAN';
       const paymentStatus = isPaid ? 'Đã thanh toán' : 'Chưa thanh toán';
 
-      let status = 'Đặt lịch';
+      let status = 'Chờ khám';
       if (lh.trangThai === 'DA_HUY') {
         status = 'Đã hủy';
-      } else if (lh.soThuTuTrangThai === 'CHO_GOI') {
-        const localMatch = props.bookings.find(b => b.id === lh.id)
-        if (localMatch && ['Làn 1', 'Làn 2', 'Chờ khám'].includes(localMatch.status)) {
-          status = localMatch.status;
-        } else {
-          status = 'Chờ khám';
-        }
       } else if (lh.soThuTuTrangThai === 'DANG_KHAM') {
         status = 'Đang khám';
       } else if (lh.soThuTuTrangThai === 'HOAN_THANH') {
         status = 'Đã khám';
-      } else {
-        status = 'Đặt lịch';
+      } else if (lh.soThuTuTrangThai === 'CHO_GOI' || (isPaid && lh.soThuTu != null && lh.soThuTu > 0)) {
+        if (lh.lanKham === 'TAI_KHAM' || lh.lanKham === 'DOC_KQ' || lh.lanKham === 'LAN_2') {
+          status = 'Làn 2';
+        } else {
+          status = 'Làn 1';
+        }
       }
 
       return {
@@ -110,177 +121,288 @@ async function refreshAndEmitBookings() {
         date: lh.ngayHen,
         timeSlot: lh.khungGio,
         symptoms: lh.trieuChung,
-        bookingType: lh.trieuChung?.includes('Tái khám') ? 'Tái khám' : 'Khám mới',
         paymentMethod: lh.phuongThucThanhToan === 'ONLINE' ? 'Online' : 'Tại quầy',
         paymentStatus: paymentStatus,
         status: status,
-        room: lh.phongKham || 'Chờ xếp phòng',
-        testOrdered: props.bookings.find(b => b.id === lh.id)?.testOrdered || [],
-        testSentAt: props.bookings.find(b => b.id === lh.id)?.testSentAt || null,
-        testResults: props.bookings.find(b => b.id === lh.id)?.testResults || null
+        room: lh.phongKham || 'Chờ xếp phòng'
       }
     })
+    localBookings.value = mapped
     emit('update-bookings', mapped)
   } catch (err) {
-    console.error('Lỗi khi tải lại dữ liệu tiếp đón:', err)
+    console.error('Lỗi khi tra cứu danh sách lịch hẹn:', err)
+  } finally {
+    if (showLoadingIndicator) loading.value = false
   }
 }
 
-async function collectPayment(id) {
-  try {
-    await axios.put(`http://localhost:8080/api/lich-hen/${id}/pay`)
-    alert('✅ Đã thu viện phí thành công!')
-    await refreshAndEmitBookings()
-  } catch (err) {
-    alert(err.response?.data?.message || 'Có lỗi khi thực hiện thu phí!')
-  }
-}
+const filteredCheckinList = computed(() => {
+  return localBookings.value.filter(item => {
+    // Bệnh nhân đã vào hàng đợi / đã phân làn sẽ ẩn khỏi danh sách tiếp đón (chỉ hiện khi gõ từ khóa tìm kiếm)
+    const inQueue = item.status === 'Làn 1' || item.status === 'Làn 2' || item.status === 'Đang khám' || item.status === 'Đã khám'
+    if (inQueue && !searchPhone.value.trim()) return false
 
-async function checkInOnlinePatient(id) {
-  try {
-    const res = await axios.put(`http://localhost:8080/api/lich-hen/${id}/checkin`)
-    alert(`✅ Tiếp nhận thành công! BN: ${res.data.patientName} - STT: ${res.data.soThuTu} - Phòng: ${res.data.phongKham}`)
-    await refreshAndEmitBookings()
-  } catch (err) {
-    alert(err.response?.data?.message || 'Có lỗi khi tiếp nhận bệnh nhân!')
-  }
-}
-
-async function collectPaymentAndCheckIn(id) {
-  try {
-    const res = await axios.put(`http://localhost:8080/api/lich-hen/${id}/checkin`)
-    alert(`✅ Thu phí & Tiếp nhận thành công! BN: ${res.data.patientName} - STT: ${res.data.soThuTu} - Phòng: ${res.data.phongKham}`)
-    await refreshAndEmitBookings()
-  } catch (err) {
-    alert(err.response?.data?.message || 'Có lỗi khi thu phí và tiếp nhận!')
-  }
-}
-
-async function cancelAppointment(id) {
-  if (confirm('Bạn có chắc chắn muốn hủy lịch khám này?')) {
-    try {
-      await axios.put(`http://localhost:8080/api/lich-hen/${id}/cancel`)
-      alert('Đã hủy lịch khám thành công!')
-      await refreshAndEmitBookings()
-    } catch (err) {
-      alert(err.response?.data?.message || 'Có lỗi khi hủy lịch khám!')
+    if (activeFilter.value === 'Đã thanh toán' && item.paymentStatus !== 'Đã thanh toán') return false
+    if (activeFilter.value === 'Chưa thanh toán' && item.paymentStatus !== 'Chưa thanh toán') return false
+    if (searchPhone.value.trim()) {
+      const kw = searchPhone.value.trim().toLowerCase()
+      const matchesPhone = item.phone.includes(kw)
+      const matchesName = item.fullName.toLowerCase().includes(kw)
+      const matchesCode = item.code.toLowerCase().includes(kw)
+      if (!matchesPhone && !matchesName && !matchesCode) return false
     }
+    return true
+  })
+})
+
+// Chức năng 2: Thu phí khám trực tiếp tại quầy -> Bắt thanh toán mới cấp số & cấp phòng
+async function collectPaymentAtCounter(id) {
+  try {
+    const res = await axios.post(`http://localhost:8080/api/dieu-duong/thu-phi/${id}`)
+    const data = res.data
+    showToast(`✅ Thu phí tại quầy thành công!\nBN: ${data.patientName}\nSTT đã cấp: ${data.soThuTu}\nPhòng khám: ${data.phongKham}`, 'success')
+    await loadDieuDuongBookings()
+  } catch (err) {
+    showToast(err.response?.data?.message || 'Có lỗi khi thu phí tại quầy!', 'error')
   }
 }
 
-function handleWalkInSubmit() {
+// Chức năng 3: Xác nhận bệnh nhân có lịch hẹn trước
+async function checkInPatient(id) {
+  try {
+    const res = await axios.put(`http://localhost:8080/api/dieu-duong/xac-nhan-checkin/${id}`)
+    const data = res.data
+    showToast(`✅ Xác nhận check-in & chuyển vào ${data.phongKham} thành công!\nBN: ${data.patientName} (STT: ${data.soThuTu})`, 'success')
+    await loadDieuDuongBookings()
+  } catch (err) {
+    showToast(err.response?.data?.message || 'Có lỗi khi xác nhận check-in!', 'error')
+  }
+}
+
+// In phiếu số đã cấp từ trước
+async function openPrintTicket(id) {
+  try {
+    const res = await axios.get(`http://localhost:8080/api/dieu-duong/in-phieu/${id}`)
+    printData.value = res.data
+    showPrintModal.value = true
+  } catch (err) {
+    showToast(err.response?.data?.message || 'Không thể tải phiếu khám để in!', 'error')
+  }
+}
+
+function printTicketContent() {
+  window.print()
+}
+
+// Chức năng 1: Đăng ký khám trực tiếp tại quầy cho BN walk-in
+async function registerWalkInAtCounter() {
   const f = walkInForm.value
-  if (!f.fullName || !f.phone || !f.department) {
-    alert('Vui lòng điền các thông tin bắt buộc (*)!')
+  if (!f.fullName || !f.phone) {
+    showToast('Vui lòng nhập đầy đủ Họ tên và Số điện thoại!', 'error')
     return
   }
-  
-  const randomCode = 'BV-' + Math.floor(100000 + Math.random() * 900000)
-  const room = getRoomByDept(f.department)
-  
-  const list = [...props.bookings]
-  const deptBookings = list.filter(b => b.department === f.department && b.status !== 'Đặt lịch' && b.status !== 'Đã hủy')
-  const maxSTT = deptBookings.reduce((max, b) => b.stt > max ? b.stt : max, 0)
-  const stt = maxSTT + 1
-  
-  const newBooking = {
-    id: Date.now(),
-    code: randomCode,
-    stt: stt,
-    fullName: f.fullName,
-    gender: f.gender,
-    phone: f.phone,
-    email: 'Không có (Tại quầy)',
-    address: f.address || 'Không có',
-    department: f.department,
-    doctor: f.doctor || 'Bác sĩ bất kỳ',
-    date: new Date().toISOString().split('T')[0],
-    timeSlot: 'Hành chính (Tại quầy)',
-    symptoms: f.symptoms || 'Khám tổng quát tại quầy',
-    bookingType: f.bookingType,
-    paymentMethod: 'Tại quầy',
-    paymentStatus: 'Đã thanh toán',
-    status: 'Chờ khám',
-    room: room
-  }
-  
-  const updatedList = [newBooking, ...props.bookings]
-  emit('update-bookings', updatedList)
-  alert(`✅ Đăng ký khám tại chỗ thành công!\nBệnh nhân: ${f.fullName}\nSTT: ${stt} — Phòng: ${room}`)
-  
-  // Reset form
-  walkInForm.value = {
-    fullName: '',
-    gender: 'Nam',
-    phone: '',
-    address: '',
-    department: 'Nội tổng quát',
-    doctor: 'Bác sĩ bất kỳ',
-    bookingType: 'Khám mới',
-    symptoms: 'Đăng ký trực tiếp tại quầy'
+
+  try {
+    const todayStr = new Date().toISOString().split('T')[0]
+    const createRes = await axios.post('http://localhost:8080/api/dieu-duong/dang-ky-truoc-tiep', {
+      hoTen: f.fullName,
+      gioiTinh: f.gender,
+      soDienThoai: f.phone,
+      diaChi: f.address,
+      tenKhoa: f.department,
+      tenBacSi: f.doctor,
+      ngayHen: todayStr,
+      khungGio: '08:00 - 11:30',
+      trieuChung: f.symptoms + (f.doctor ? ` (BS: ${f.doctor})` : ''),
+      phuongThucThanhToan: 'TAI_QUAY'
+    })
+
+    const newAppointmentId = createRes.data.id
+    const payRes = await axios.post(`http://localhost:8080/api/dieu-duong/thu-phi/${newAppointmentId}`)
+    const data = payRes.data
+
+    showToast(`✅ Đăng ký & Thu phí tại quầy thành công!\nBN: ${f.fullName}\nSTT: ${data.soThuTu}\nPhòng: ${data.phongKham}`, 'success')
+
+    walkInForm.value = {
+      fullName: '',
+      gender: 'Nam',
+      phone: '',
+      address: '',
+      department: 'Nội tổng quát',
+      doctor: 'Bác sĩ bất kỳ',
+      bookingType: 'Khám mới',
+      symptoms: 'Đăng ký trực tiếp tại quầy'
+    }
+
+    await loadDieuDuongBookings()
+  } catch (err) {
+    console.error('Lỗi đăng ký khám tại quầy:', err)
+    showToast(err.response?.data?.message || 'Có lỗi khi đăng ký khám tại quầy!', 'error')
   }
 }
 </script>
 
 <template>
-  <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 animate-fade-in bg-gray-50 p-6 md:p-8 min-h-[calc(100vh-112px)]">
-    <!-- PENDING ONLINE BOOKINGS LIST -->
+  <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 animate-fade-in bg-gray-50 p-6 md:p-8 min-h-[calc(100vh-112px)] relative">
+
+    <!-- FLOATING TOAST NOTIFICATION -->
+    <transition name="fade">
+      <div 
+        v-if="toast.show" 
+        class="fixed top-6 right-6 z-50 max-w-md bg-white border shadow-2xl rounded-2xl p-4 flex items-start gap-3 border-l-4 animate-bounce-short"
+        :class="toast.type === 'error' ? 'border-rose-200 border-l-rose-500' : 'border-emerald-200 border-l-emerald-500'"
+      >
+        <div 
+          class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-lg flex-shrink-0"
+          :class="toast.type === 'error' ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-700'"
+        >
+          <i class="bi" :class="toast.type === 'error' ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill'"></i>
+        </div>
+        <div class="flex-1 pr-2">
+          <h5 class="text-xs font-black text-gray-800 uppercase tracking-wide">
+            {{ toast.type === 'error' ? 'Cảnh báo hệ thống' : 'Thông báo hệ thống' }}
+          </h5>
+          <p class="text-xs font-semibold text-gray-600 mt-0.5 whitespace-pre-line">{{ toast.message }}</p>
+        </div>
+        <button @click="toast.show = false" class="text-gray-400 hover:text-gray-600 font-bold text-sm">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    </transition>
+
+    <!-- PENDING & PRE-BOOKED APPOINTMENTS LIST -->
     <div class="xl:col-span-2 bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
-      <div class="p-6 border-b border-gray-100 bg-gray-50/50">
-        <h3 class="text-base font-black text-gray-800 flex items-center"><i class="bi bi-laptop mr-2 text-indigo-600"></i>Hàng đợi tiếp đón (Đăng ký trực tuyến)</h3>
-        <p class="text-xs text-gray-400 mt-1">Xác nhận và cấp phòng khám/số thứ tự cho bệnh nhân đã đăng ký online.</p>
-        
-        <div class="mt-4 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div class="flex flex-wrap gap-2">
-            <button v-for="filter in ['Tất cả', 'Đã thanh toán', 'Chưa thanh toán']" :key="filter" @click="activeFilter = filter" class="px-4 py-2 text-xs font-bold rounded-xl transition-all" :class="activeFilter === filter ? 'bg-indigo-700 text-white shadow-sm' : 'bg-white border text-gray-500 hover:text-gray-700'">{{ filter }}</button>
+      <!-- HEADER & SEARCH BAR -->
+      <div class="p-6 border-b border-gray-100 bg-gray-50/50 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-black text-gray-800 flex items-center">
+              <i class="bi bi-search mr-2 text-indigo-600"></i>Tra cứu & Kiểm tra lịch hẹn đặt trước
+            </h3>
+            <p class="text-xs text-gray-400 mt-1">Xác nhận lịch hẹn, thu phí tại quầy, cấp phòng và in phiếu số đã cấp từ trước.</p>
           </div>
-          <div class="relative w-full md:w-72">
-            <input v-model="searchPhone" type="text" placeholder="Tìm bằng số điện thoại..." class="w-full pl-10 pr-3 py-2 text-xs rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
-            <i class="bi bi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"></i>
+          <button @click="loadDieuDuongBookings(true)" class="p-2 bg-white hover:bg-gray-100 border rounded-xl text-gray-600 transition-all text-xs font-bold flex items-center gap-1">
+            <i class="bi bi-arrow-clockwise"></i> Làm mới
+          </button>
+        </div>
+
+        <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+          <!-- FILTERS -->
+          <div class="flex flex-wrap gap-2">
+            <button 
+              v-for="filter in ['Tất cả', 'Đã thanh toán', 'Chưa thanh toán']" 
+              :key="filter" 
+              @click="activeFilter = filter" 
+              class="px-3.5 py-1.5 text-xs font-bold rounded-xl transition-all" 
+              :class="activeFilter === filter ? 'bg-indigo-700 text-white shadow-sm' : 'bg-white border text-gray-500 hover:text-gray-700'"
+            >
+              {{ filter }}
+            </button>
+          </div>
+
+          <!-- SEARCH INPUT -->
+          <div class="flex items-center gap-2 w-full md:w-auto">
+            <input 
+              v-model="selectedDate" 
+              type="date" 
+              class="px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-700 focus:outline-none focus:border-indigo-600"
+            />
+            <div class="relative flex-1 md:w-64">
+              <i class="bi bi-search absolute left-3 top-2.5 text-gray-400 text-xs"></i>
+              <input 
+                v-model="searchPhone" 
+                @keyup.enter="loadDieuDuongBookings(true)"
+                type="text" 
+                placeholder="Nhập SĐT, tên hoặc mã BV..." 
+                class="w-full pl-8 pr-3 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600"
+              />
+            </div>
           </div>
         </div>
       </div>
-      
-      <div class="divide-y divide-gray-100 overflow-y-auto max-h-[600px] flex-1">
-        <div v-for="b in filteredCheckinList" :key="b.id" class="p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 hover:bg-gray-50/30 transition-all">
-          <div class="space-y-1.5">
+
+      <!-- APPOINTMENT CARDS -->
+      <div class="divide-y divide-gray-100 overflow-y-auto max-h-[calc(100vh-280px)]">
+        <div v-if="loading" class="text-center py-16 text-gray-400">
+          <i class="bi bi-arrow-clockwise text-3xl animate-spin block mb-2 text-indigo-600"></i>
+          <p class="text-xs font-bold">Đang tra cứu lịch hẹn...</p>
+        </div>
+
+        <div v-else-if="filteredCheckinList.length === 0" class="text-center py-16 text-gray-400">
+          <i class="bi bi-inbox text-4xl block mb-2 text-gray-300"></i>
+          <p class="text-sm font-bold">Không tìm thấy lịch hẹn phù hợp</p>
+          <p class="text-xs text-gray-300 mt-1">Thử thay đổi từ khóa tìm kiếm hoặc chọn ngày khác</p>
+        </div>
+
+        <div v-for="b in filteredCheckinList" :key="b.id" class="p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 hover:bg-gray-50/50 transition-all">
+          <div class="space-y-1.5 flex-1">
             <div class="flex items-center gap-2 flex-wrap">
               <h4 class="text-sm font-bold text-gray-800">{{ b.fullName }}</h4>
               <span class="text-[10px] bg-gray-100 text-gray-500 font-bold px-2 py-0.5 rounded-full">{{ b.gender }}</span>
               <span class="text-[10px] bg-indigo-50 text-indigo-700 font-bold px-2 py-0.5 rounded">{{ b.code }}</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700">Đăng ký trước</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded" :class="b.paymentMethod === 'Online' ? 'bg-purple-50 text-purple-700' : 'bg-amber-50 text-amber-700'">
+                Thanh toán: {{ b.paymentMethod }}
+              </span>
             </div>
-            <p class="text-[11px] text-gray-500">SĐT: <strong>{{ b.phone }}</strong> — Chuyên khoa: <strong>{{ b.department }}</strong></p>
-            <p class="text-[11px] text-gray-500">Bác sĩ: {{ b.doctor }} — Hẹn lúc: {{ b.timeSlot }}</p>
-            <div class="flex items-center gap-2 text-[11px] mt-1">
+            
+            <p class="text-[11px] text-gray-600">SĐT: <strong>{{ b.phone }}</strong> — Khoa: <strong>{{ b.department }}</strong></p>
+            <p class="text-[11px] text-gray-600">Bác sĩ: <strong>{{ b.doctor }}</strong> — Hẹn lúc: {{ b.timeSlot }}</p>
+            
+            <div class="flex items-center gap-3 text-[11px] mt-1 flex-wrap">
               <span class="font-bold flex items-center gap-1" :class="b.paymentStatus === 'Đã thanh toán' ? 'text-emerald-600' : 'text-rose-600'">
                 <i class="bi" :class="b.paymentStatus === 'Đã thanh toán' ? 'bi-check-circle-fill' : 'bi-exclamation-circle-fill'"></i>
                 {{ b.paymentStatus }}
               </span>
               <span class="text-gray-300">|</span>
-              <span class="text-gray-400 italic">"{{ b.symptoms }}"</span>
+              <span class="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
+                <i class="bi bi-door-open-fill mr-1"></i>{{ b.room }}
+              </span>
+              <span v-if="b.stt > 0" class="font-black text-rose-600 bg-rose-50 px-2 py-0.5 rounded">
+                STT: {{ b.stt }}
+              </span>
+              <span v-if="b.status === 'Làn 1' || b.status === 'Làn 2'" class="font-black text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+                Status: {{ b.status }}
+              </span>
             </div>
           </div>
-          <div class="flex items-center gap-3">
-            <div v-if="b.paymentStatus === 'Đã thanh toán'" class="flex flex-col gap-1">
-              <button @click="checkInOnlinePatient(b.id)" class="py-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center gap-1.5">
-                <i class="bi bi-check2-square text-sm"></i> Tiếp nhận & Cấp số
-              </button>
-            </div>
-            <div v-else class="flex flex-col gap-1">
-              <button @click="collectPaymentAndCheckIn(b.id)" class="py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center gap-1.5">
-                <i class="bi bi-wallet2 text-sm"></i> Thu phí & Nhận
-              </button>
-              <button @click="collectPayment(b.id)" class="text-[10px] text-gray-400 hover:text-indigo-650 underline font-semibold text-center mt-0.5">Chỉ thu phí</button>
-            </div>
-            <button v-if="b.status !== 'Đã hủy'" @click="cancelAppointment(b.id)" class="p-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl transition-colors" title="Hủy lịch"><i class="bi bi-trash"></i></button>
+
+          <!-- ACTIONS ACCORDING TO USER FLOW -->
+          <div class="flex items-center gap-2 flex-wrap">
+            <!-- 1. BN Đã thanh toán -> In phiếu số đã cấp từ trước -->
+            <button 
+              v-if="b.paymentStatus === 'Đã thanh toán'"
+              @click="openPrintTicket(b.id)"
+              class="py-2 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 border border-indigo-200"
+            >
+              <i class="bi bi-printer-fill text-sm"></i> In phiếu số
+            </button>
+
+            <!-- 2. BN đã thanh toán chưa xếp hàng -> Nút Xác nhận & Chuyển hàng đợi -->
+            <button 
+              v-if="b.paymentStatus === 'Đã thanh toán' && b.status !== 'Làn 1' && b.status !== 'Làn 2' && b.status !== 'Đang khám' && b.status !== 'Đã khám'"
+              @click="checkInPatient(b.id)"
+              class="py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center gap-1.5"
+            >
+              <i class="bi bi-check2-square text-sm"></i> Xác nhận & Chuyển hàng đợi
+            </button>
+
+            <!-- BN đã ở trong hàng đợi -> Hiển thị nhãn Đã vào hàng đợi -->
+            <span 
+              v-else-if="b.status === 'Làn 1' || b.status === 'Làn 2' || b.status === 'Đang khám'"
+              class="py-2 px-3 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm"
+            >
+              <i class="bi bi-check-circle-fill text-sm text-emerald-600"></i> Đã vào hàng đợi
+            </span>
+
+            <!-- 3. BN chưa thanh toán tại quầy -> Bắt thanh toán mới cấp số và cấp phòng -->
+            <button 
+              v-if="b.paymentStatus === 'Chưa thanh toán'"
+              @click="collectPaymentAtCounter(b.id)"
+              class="py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95"
+            >
+              <i class="bi bi-wallet2 text-sm"></i> Thu phí & Cấp số
+            </button>
           </div>
-        </div>
-        
-        <div v-if="filteredCheckinList.length === 0" class="text-center py-16 text-gray-400">
-          <i class="bi bi-inbox text-4xl block mb-2 text-gray-300"></i>
-          <p class="text-sm font-bold">Không có bệnh nhân đặt lịch chờ tiếp đón</p>
-          <p class="text-xs text-gray-300 mt-1">Sử dụng thanh tìm kiếm hoặc thay đổi bộ lọc</p>
         </div>
       </div>
     </div>
@@ -289,59 +411,130 @@ function handleWalkInSubmit() {
     <div class="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
       <div class="p-6 border-b border-gray-100 bg-gray-50/50">
         <h3 class="text-base font-black text-gray-800 flex items-center"><i class="bi bi-person-plus-fill mr-2 text-emerald-600"></i>Đăng ký khám tại quầy</h3>
-        <p class="text-xs text-gray-400 mt-1">Nhập thông tin cho bệnh nhân đăng ký trực tiếp tại chỗ.</p>
+        <p class="text-xs text-gray-400 mt-1">Thu phí trực tiếp và cấp số + phòng khám cho bệnh nhân đăng ký tại chỗ.</p>
       </div>
-      
-      <form @submit.prevent="handleWalkInSubmit" class="p-6 space-y-4 overflow-y-auto max-h-[600px] flex-1">
+
+      <div class="p-6 space-y-4 flex-1">
         <div>
-          <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Họ và tên (*)</label>
-          <input v-model="walkInForm.fullName" required type="text" placeholder="Nhập họ và tên..." class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Họ và tên (*)</label>
+          <input 
+            v-model="walkInForm.fullName" 
+            type="text" 
+            placeholder="Nhập họ và tên..." 
+            class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white transition-all" 
+          />
         </div>
-        
-        <div class="grid grid-cols-2 gap-4">
+
+        <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Giới tính</label>
-            <select v-model="walkInForm.gender" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200">
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Giới tính</label>
+            <select 
+              v-model="walkInForm.gender" 
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white"
+            >
               <option>Nam</option>
               <option>Nữ</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Số điện thoại (*)</label>
-            <input v-model="walkInForm.phone" required type="tel" placeholder="Nhập số điện thoại..." class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Số điện thoại (*)</label>
+            <input 
+              v-model="walkInForm.phone" 
+              type="text" 
+              placeholder="Nhập số điện thoại" 
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white transition-all" 
+            />
           </div>
         </div>
-        
+
         <div>
-          <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Địa chỉ</label>
-          <input v-model="walkInForm.address" type="text" placeholder="Nhập địa chỉ của bệnh nhân..." class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Địa chỉ</label>
+          <input 
+            v-model="walkInForm.address" 
+            type="text" 
+            placeholder="Nhập địa chỉ..." 
+            class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white transition-all" 
+          />
         </div>
-        
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+        <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Chuyên khoa khám (*)</label>
-            <select v-model="walkInForm.department" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200">
-              <option v-for="dept in departmentOptions" :key="dept" :value="dept">{{ dept }}</option>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Chuyên khoa khám (*)</label>
+            <select 
+              v-model="walkInForm.department" 
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white"
+            >
+              <option v-for="d in departmentOptions" :key="d" :value="d">{{ d }}</option>
             </select>
           </div>
+
           <div>
-            <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Bác sĩ yêu cầu</label>
-            <select v-model="walkInForm.doctor" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200">
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Chọn bác sĩ</label>
+            <select 
+              v-model="walkInForm.doctor" 
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white"
+            >
               <option v-for="doc in walkInDoctors" :key="doc" :value="doc">{{ doc }}</option>
             </select>
           </div>
         </div>
-        
+
         <div>
-          <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Triệu chứng lâm sàng / Lý do khám</label>
-          <textarea v-model="walkInForm.symptoms" rows="3" placeholder="Ví dụ: Đau đầu kéo dài, nhức mỏi toàn thân..." class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200"></textarea>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Triệu chứng lâm sàng</label>
+          <textarea 
+            v-model="walkInForm.symptoms" 
+            rows="3" 
+            placeholder="Mô tả triệu chứng..." 
+            class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-600 focus:bg-white transition-all"
+          ></textarea>
         </div>
-        
-        <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 mt-4 hover:scale-[1.01] active:scale-[0.99]">
-          <i class="bi bi-plus-circle-fill text-lg"></i>
-          Đăng ký & Cấp số khám
+      </div>
+
+      <div class="p-6 bg-gray-50/50 border-t border-gray-100">
+        <button 
+          @click="registerWalkInAtCounter" 
+          class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-xs rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2"
+        >
+          <i class="bi bi-wallet2 text-base"></i>
+          Thu phí & Cấp số khám tại chỗ
         </button>
-      </form>
+      </div>
     </div>
+
+    <!-- PRINT TICKET MODAL -->
+    <div v-if="showPrintModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+        <div class="text-center border-b border-dashed border-gray-200 pb-4 space-y-1">
+          <h2 class="text-lg font-black text-gray-800">BỆNH VIỆN ĐA KHOA</h2>
+          <p class="text-xs text-gray-500 font-bold">PHIẾU KHÁM BỆNH & SỐ THỨ TỰ</p>
+        </div>
+
+        <div v-if="printData" class="space-y-3 text-xs">
+          <div class="text-center py-2 bg-indigo-50 rounded-2xl border border-indigo-100">
+            <span class="text-[10px] text-indigo-500 font-bold block uppercase">Số thứ tự khám</span>
+            <h1 class="text-4xl font-black text-indigo-700">{{ printData.soThuTu }}</h1>
+            <span class="text-xs font-bold text-indigo-800 mt-1 block">🚪 {{ printData.phongKham }}</span>
+          </div>
+
+          <div class="space-y-1.5 text-gray-600 font-semibold border-b border-dashed border-gray-200 pb-3">
+            <div class="flex justify-between"><span>Họ và tên:</span><strong class="text-gray-800">{{ printData.patientName }}</strong></div>
+            <div class="flex justify-between"><span>Mã BN:</span><strong class="text-gray-800">BV-{{ printData.patientId }}</strong></div>
+            <div class="flex justify-between"><span>Bác sĩ khám:</span><strong class="text-gray-800">{{ printData.doctorName }}</strong></div>
+            <div class="flex justify-between"><span>Chuyên khoa:</span><strong class="text-gray-800">{{ printData.departmentName }}</strong></div>
+            <div class="flex justify-between"><span>Ngày khám:</span><strong class="text-gray-800">{{ printData.ngayHen }}</strong></div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-2">
+          <button @click="printTicketContent" class="flex-1 py-2.5 bg-indigo-600 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-1">
+            <i class="bi bi-printer"></i> In phiếu
+          </button>
+          <button @click="showPrintModal = false" class="py-2.5 px-4 bg-gray-100 text-gray-600 font-bold text-xs rounded-xl">
+            Đóng
+          </button>
+        </div>
+      </div>
+    </div>
+
   </div>
 </template>
