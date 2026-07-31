@@ -11,16 +11,20 @@ import java.util.Optional;
 
 @Repository
 public interface NhanVienRepository extends JpaRepository<NhanVien, Integer> {
+
     Optional<NhanVien> findByTaiKhoan(TaiKhoan taiKhoan);
+
     Optional<NhanVien> findByTaiKhoanId(Integer taiKhoanId);
 
     @Query("SELECT DISTINCT nv FROM NhanVien nv " +
-           "JOIN nv.taiKhoan tk " +
-           "LEFT JOIN BacSiKhoa bsk ON bsk.nhanVien.id = nv.id " +
-           "WHERE tk.vaiTro = 'BAC_SI' " +
-           "AND (:departmentId IS NULL OR bsk.khoa.id = :departmentId) " +
-           "AND (:search IS NULL OR LOWER(nv.hoTen) LIKE LOWER(CONCAT('%', :search, '%')))")
+            "JOIN nv.taiKhoan tk " +
+            "LEFT JOIN BacSiKhoa bsk ON bsk.nhanVien.id = nv.id " +
+            "WHERE tk.vaiTro = 'BAC_SI' " +
+            "AND (:departmentId IS NULL OR bsk.khoa.id = :departmentId) " +
+            "AND (:search IS NULL OR LOWER(nv.hoTen) LIKE LOWER(CONCAT('%', :search, '%')))")
     List<NhanVien> findAllDoctorsFiltered(
             @Param("departmentId") Integer departmentId,
             @Param("search") String search);
+
+    boolean existsByTaiKhoanId(Integer taiKhoanId);
 }

@@ -231,6 +231,8 @@ CREATE TABLE vi_tri_phong (
 CREATE TABLE khoa (
     id INT AUTO_INCREMENT PRIMARY KEY,
     ten_khoa VARCHAR(150) NOT NULL,
+    gia_kham DECIMAL(12,2) DEFAULT 0,
+    truong_khoa VARCHAR(150),
     slug VARCHAR(170) UNIQUE NOT NULL,
     mo_ta_ngan VARCHAR(300),
     noi_dung_gioi_thieu LONGTEXT, 
@@ -269,19 +271,6 @@ CREATE TABLE yeu_cau_lien_he (
     ngay_gui TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE danh_muc_faq (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    ten_danh_muc VARCHAR(150) NOT NULL
-);
-
-CREATE TABLE cau_hoi_thuong_gap (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    ma_danh_muc INT,
-    cau_hoi VARCHAR(400) NOT NULL,
-    tra_loi TEXT NOT NULL,
-    FOREIGN KEY (ma_danh_muc) REFERENCES danh_muc_faq(id) ON DELETE SET NULL
-);
-
 CREATE TABLE danh_muc_huong_dan (
     id INT AUTO_INCREMENT PRIMARY KEY,
     ten_danh_muc VARCHAR(150) NOT NULL,
@@ -306,8 +295,11 @@ CREATE TABLE thanh_toan_lich_hen (
     phuong_thuc VARCHAR(30) NOT NULL DEFAULT 'TAI_QUAY',
     CONSTRAINT chk_phuong_thuc CHECK (phuong_thuc IN ('ONLINE', 'TAI_QUAY')),
     trang_thai VARCHAR(30) NOT NULL DEFAULT 'CHO_THANH_TOAN',
-    CONSTRAINT chk_tt_thanh_toan CHECK (trang_thai IN ('CHO_THANH_TOAN', 'DA_THANH_TOAN')),
+    CONSTRAINT chk_tt_thanh_toan CHECK (trang_thai IN ('CHO_THANH_TOAN', 'DA_THANH_TOAN', 'THAT_BAI')),
     ma_nhan_vien_thu INT,
+    ma_giao_dich VARCHAR(200),
+    pay_url VARCHAR(1000),
+    nha_cung_cap VARCHAR(50),
     ngay_tao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (ma_lich_hen) REFERENCES lich_hen(id) ON DELETE CASCADE,
     FOREIGN KEY (ma_nhan_vien_thu) REFERENCES nhan_vien(id) ON DELETE SET NULL

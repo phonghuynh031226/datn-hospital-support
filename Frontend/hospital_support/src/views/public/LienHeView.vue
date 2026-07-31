@@ -1,6 +1,13 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import axios from 'axios'
+
+// Thông tin liên hệ từ database
+const diaChi = ref('')
+const soDienThoai = ref('')
+const contactEmail = ref('')
+const gioLamViec = ref('')
+const linkBanDo = ref('')
 
 const form = ref({
   fullName: '',
@@ -12,9 +19,45 @@ const form = ref({
 
 const isSubmitted = ref(false)
 
+// Notification State (Floating Toast)
+const alertState = ref({
+  show: false,
+  type: 'error',
+  message: ''
+})
+
+let alertTimer = null
+function showAlert(message, type = 'error') {
+  alertState.value = { show: true, type, message }
+  if (alertTimer) clearTimeout(alertTimer)
+  alertTimer = setTimeout(() => {
+    hideAlert()
+  }, 4000)
+}
+
+function hideAlert() {
+  alertState.value.show = false
+}
+
+async function loadThongTinLienHe() {
+  try {
+    const response = await axios.get('http://localhost:8080/api/thong-tin-lien-he')
+    if (response.data) {
+      if (response.data.diaChi) diaChi.value = response.data.diaChi
+      if (response.data.soDienThoai) soDienThoai.value = response.data.soDienThoai
+      if (response.data.email) contactEmail.value = response.data.email
+      if (response.data.gioLamViec) gioLamViec.value = response.data.gioLamViec
+      if (response.data.linkBanDo) linkBanDo.value = response.data.linkBanDo
+    }
+  } catch (error) {
+    console.error('Lỗi tải thông tin liên hệ:', error)
+  }
+}
+
 async function submitContact() {
+  hideAlert()
   if (!form.value.fullName || !form.value.phone || !form.value.message) {
-    alert('Vui lòng nhập các thông tin bắt buộc (*)!')
+    showAlert('Vui lòng nhập các thông tin bắt buộc (*)!', 'error')
     return
   }
   
@@ -28,7 +71,7 @@ async function submitContact() {
     })
     
     isSubmitted.value = true
-    alert('Gửi lời nhắn thành công! Đội ngũ tư vấn sẽ liên hệ lại với bạn sớm nhất qua Số điện thoại.')
+    showAlert('Gửi lời nhắn thành công! Đội ngũ tư vấn sẽ liên hệ lại với bạn sớm nhất qua Số điện thoại.', 'success')
     form.value = {
       fullName: '',
       phone: '',
@@ -37,13 +80,55 @@ async function submitContact() {
       message: ''
     }
   } catch (err) {
-    alert(err.response?.data?.message || 'Có lỗi xảy ra khi gửi liên hệ, vui lòng thử lại!')
+    showAlert(err.response?.data?.message || 'Có lỗi xảy ra khi gửi liên hệ, vui lòng thử lại!', 'error')
   }
 }
+
+onMounted(() => {
+  loadThongTinLienHe()
+})
 </script>
 
 <template>
   <div class="bg-gray-50 min-h-[calc(100vh-140px)] pb-16">
+    
+    <!-- FLOATING TOAST NOTIFICATION OVERLAY (TOP RIGHT) -->
+    <div 
+      v-if="alertState.show" 
+      class="fixed top-6 right-6 z-50 max-w-md w-auto px-5 py-3.5 rounded-2xl border shadow-2xl flex items-center justify-between gap-3 text-sm font-bold bg-white/95 backdrop-blur-md animate-fade-in transition-all duration-300"
+      :class="[
+        alertState.type === 'error' ? 'border-red-200 text-red-900 shadow-red-500/10' :
+        alertState.type === 'success' ? 'border-emerald-200 text-emerald-900 shadow-emerald-500/10' :
+        alertState.type === 'warning' ? 'border-amber-200 text-amber-900 shadow-amber-500/10' :
+        'border-blue-200 text-blue-900 shadow-blue-500/10'
+      ]"
+    >
+      <div class="flex items-center gap-3">
+        <div 
+          class="w-8 h-8 rounded-xl flex items-center justify-center text-base flex-shrink-0"
+          :class="[
+            alertState.type === 'error' ? 'bg-red-100 text-red-600' :
+            alertState.type === 'success' ? 'bg-emerald-100 text-emerald-600' :
+            alertState.type === 'warning' ? 'bg-amber-100 text-amber-600' :
+            'bg-blue-100 text-blue-600'
+          ]"
+        >
+          <i 
+            class="bi" 
+            :class="[
+              alertState.type === 'error' ? 'bi-x-circle-fill' :
+              alertState.type === 'success' ? 'bi-check-circle-fill' :
+              alertState.type === 'warning' ? 'bi-exclamation-triangle-fill' :
+              'bi-info-circle-fill'
+            ]"
+          ></i>
+        </div>
+        <p class="text-xs md:text-sm font-bold leading-tight">{{ alertState.message }}</p>
+      </div>
+      <button type="button" @click="hideAlert" class="text-slate-400 hover:text-slate-600 p-1 flex-shrink-0 ml-2">
+        <i class="bi bi-x-lg text-xs"></i>
+      </button>
+    </div>
     <!-- ==================== BANNER ==================== -->
     <div class="bg-gradient-to-r from-primary-700 via-primary-600 to-primary-800 text-white py-12 md:py-16">
       <div class="max-w-7xl mx-auto px-4 text-center">
@@ -63,67 +148,64 @@ async function submitContact() {
             <h2 class="text-3xl font-bold text-gray-800 border-b border-gray-100 pb-3">Thông Tin Liên Hệ</h2>
             
             <!-- Address -->
-            <div class="flex gap-4 items-start">
+            <div v-if="diaChi" class="flex gap-4 items-start">
               <div class="w-12 h-12 rounded-xl bg-primary-100 text-primary-700 flex items-center justify-center flex-shrink-0">
                 <i class="bi bi-geo-alt text-2xl"></i>
               </div>
               <div>
                 <h3 class="text-lg font-bold text-gray-800">Địa chỉ bệnh viện:</h3>
-                <p class="text-base text-gray-600 mt-1 leading-relaxed">123 Đường Láng, phường Láng Thượng, quận Đống Đa, Hà Nội</p>
+                <p class="text-base text-gray-600 mt-1 leading-relaxed">{{ diaChi }}</p>
               </div>
             </div>
 
             <!-- Hotline -->
-            <div class="flex gap-4 items-start">
+            <div v-if="soDienThoai" class="flex gap-4 items-start">
               <div class="w-12 h-12 rounded-xl bg-red-100 text-red-700 flex items-center justify-center flex-shrink-0 animate-pulse">
                 <i class="bi bi-telephone-fill text-2xl"></i>
               </div>
               <div>
-                <h3 class="text-lg font-bold text-gray-800">Tổng đài hỗ trợ 24/7 (Bấm để gọi):</h3>
-                <a href="tel:19001234" class="text-2xl md:text-3xl font-extrabold text-red-600 hover:underline inline-block mt-1">
-                  1900 1234
+                <h3 class="text-lg font-bold text-gray-800">Hotline:</h3>
+                <a :href="`tel:${soDienThoai.replace(/\s+/g, '')}`" class="text-2xl md:text-3xl font-extrabold text-red-600 hover:underline inline-block mt-1">
+                  {{ soDienThoai }}
                 </a>
-                <p class="text-xs text-gray-400 mt-1">(Miễn phí cước cuộc gọi cho bệnh nhân BHYT)</p>
               </div>
             </div>
 
             <!-- Email -->
-            <div class="flex gap-4 items-start">
+            <div v-if="contactEmail" class="flex gap-4 items-start">
               <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
                 <i class="bi bi-envelope text-2xl"></i>
               </div>
               <div>
                 <h3 class="text-lg font-bold text-gray-800">Hòm thư điện tử:</h3>
-                <a href="mailto:lienhe@benhvien.vn" class="text-lg text-primary-700 font-semibold hover:underline inline-block mt-1">
-                  lienhe@benhvien.vn
+                <a :href="`mailto:${contactEmail}`" class="text-lg text-primary-700 font-semibold hover:underline inline-block mt-1">
+                  {{ contactEmail }}
                 </a>
               </div>
             </div>
 
             <!-- Hours -->
-            <div class="flex gap-4 items-start">
+            <div v-if="gioLamViec" class="flex gap-4 items-start">
               <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
                 <i class="bi bi-clock text-2xl"></i>
               </div>
               <div>
                 <h3 class="text-lg font-bold text-gray-800">Thời gian làm việc:</h3>
-                <p class="text-base text-gray-600 mt-1">Từ thứ Hai đến thứ Bảy: 07h30 - 17h00</p>
-                <p class="text-sm text-red-600 font-semibold mt-1">Khu vực Cấp cứu hoạt động 24/24 kể cả ngày lễ Tết.</p>
+                <p class="text-base text-gray-600 mt-1">{{ gioLamViec }}</p>
               </div>
             </div>
           </div>
 
-          <!-- Mock Map (Visual representation) -->
-          <div class="bg-white p-4 rounded-3xl border border-gray-100 shadow-sm overflow-hidden h-[300px] flex flex-col justify-between relative group">
-            <!-- Simulated Google Map Design -->
-            <div class="absolute inset-0 bg-blue-50/50 flex flex-col items-center justify-center text-center p-6 border">
-              <div class="w-16 h-16 bg-white shadow-md rounded-full flex items-center justify-center text-red-500 mb-3 text-3xl">
+          <!-- Map: hỗ trợ cả iframe HTML lẫn link thường -->
+          <div v-if="linkBanDo && linkBanDo.includes('<iframe')" class="bg-white p-4 rounded-3xl border border-gray-100 shadow-sm overflow-hidden h-[300px] [&>iframe]:w-full [&>iframe]:h-full [&>iframe]:rounded-2xl" v-html="linkBanDo"></div>
+          <div v-else-if="linkBanDo" class="bg-white p-4 rounded-3xl border border-gray-100 shadow-sm overflow-hidden h-[250px] relative">
+            <div class="absolute inset-0 bg-gradient-to-br from-blue-50 to-primary-50 flex flex-col items-center justify-center text-center p-6">
+              <div class="w-16 h-16 bg-white shadow-lg rounded-full flex items-center justify-center text-red-500 mb-4 text-3xl">
                 <i class="bi bi-geo-alt-fill"></i>
               </div>
-              <h4 class="font-bold text-gray-800 text-lg">Bản đồ chỉ đường Bệnh viện Đa Khoa</h4>
-              <p class="text-sm text-gray-400 mt-1">123 Đường Láng, phường Láng Thượng, Đống Đa, Hà Nội</p>
-              <a href="https://maps.google.com" target="_blank" class="mt-4 px-6 py-2.5 bg-primary-700 text-white font-bold rounded-xl text-sm shadow hover:bg-primary-800 transition-colors">
-                <i class="bi bi-box-arrow-up-right"></i> Mở trên Google Maps
+              <p v-if="diaChi" class="text-sm text-gray-500 mb-4 max-w-sm">{{ diaChi }}</p>
+              <a :href="linkBanDo" target="_blank" class="px-6 py-2.5 bg-primary-700 text-white font-bold rounded-xl text-sm shadow-lg hover:bg-primary-800 hover:shadow-xl transition-all duration-300">
+                <i class="bi bi-box-arrow-up-right mr-1"></i> Mở trên Google Maps
               </a>
             </div>
           </div>

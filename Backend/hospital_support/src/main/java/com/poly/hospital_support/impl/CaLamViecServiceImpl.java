@@ -1,10 +1,538 @@
 package com.poly.hospital_support.impl;
 
+
+import com.poly.hospital_support.dto.CaLamViecRequest;
+import com.poly.hospital_support.dto.CaLamViecResponse;
+import com.poly.hospital_support.entity.CaLamViec;
+import com.poly.hospital_support.entity.NhanVien;
+import com.poly.hospital_support.entity.TaiKhoan;
+import com.poly.hospital_support.repository.CaLamViecRepository;
+import com.poly.hospital_support.repository.NhanVienRepository;
+
 import com.poly.hospital_support.service.CaLamViecService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+@Slf4j
 @Service
 @RequiredArgsConstructor
-public class CaLamViecServiceImpl implements CaLamViecService {
+
+public class CaLamViecServiceImpl
+        implements CaLamViecService {
+
+    private final CaLamViecRepository caLamViecRepository;
+    private final NhanVienRepository nhanVienRepository;
+
+    private static final Set<String> CAC_CA_HOP_LE =
+            Set.of(
+                    "SANG",
+                    "CHIEU",
+                    "CA_NGAY"
+            );
+
+    private static final Set<String> CAC_TRANG_THAI_HOP_LE =
+            Set.of(
+                    "CHO_BAT_DAU",
+                    "DANG_KHAM",
+                    "KET_THUC"
+            );
+
+    // =====================================================
+    // XEM DANH SÁCH
+    // =====================================================
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CaLamViecResponse> getAll(
+            Integer maBacSi,
+            LocalDate ngayLam
+    ) {
+        List<CaLamViec> danhSach;
+
+        if (maBacSi != null && ngayLam != null) {
+            danhSach =
+                    caLamViecRepository
+                            .findByBacSi_IdAndNgayLam(
+                                    maBacSi,
+                                    ngayLam
+                            );
+        } else if (maBacSi != null) {
+            danhSach =
+                    caLamViecRepository
+                            .findByBacSi_IdOrderByNgayLamDescIdDesc(
+                                    maBacSi
+                            );
+        } else if (ngayLam != null) {
+            danhSach =
+                    caLamViecRepository
+                            .findByNgayLamOrderByIdAsc(
+                                    ngayLam
+                            );
+        } else {
+            danhSach =
+                    caLamViecRepository
+                            .findAllByOrderByNgayLamDescIdDesc();
+        }
+
+        return danhSach
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
+
+    // =====================================================
+    // XEM CHI TIẾT
+    // =====================================================
+
+    @Override
+    @Transactional(readOnly = true)
+    public CaLamViecResponse getById(
+            Integer id
+    ) {
+        return convertToResponse(
+                findCaLamViecById(id)
+        );
+    }
+
+    // =====================================================
+    // THÊM LỊCH
+    // =====================================================
+
+    @Override
+    @Transactional
+    public CaLamViecResponse create(
+            CaLamViecRequest request
+    ) {
+        validateRequest(request);
+
+        NhanVien bacSi =
+                findDoctorById(
+                        request.getMaBacSi()
+                );
+
+        String caLam =
+                normalizeCaLam(
+                        request.getCaLam()
+                );
+
+        validateScheduleConflict(
+                bacSi.getId(),
+                request.getNgayLam(),
+                caLam,
+                null
+        );
+
+        CaLamViec caLamViec =
+                CaLamViec.builder()
+                        .bacSi(bacSi)
+                        .ngayLam(request.getNgayLam())
+                        .caLam(caLam)
+                        .phongKham(
+                                request
+                                        .getPhongKham()
+                                        .trim()
+                        )
+                        .trangThai(
+                                normalizeTrangThai(
+                                        request.getTrangThai()
+                                )
+                        )
+                        .build();
+
+        CaLamViec saved =
+                caLamViecRepository.save(
+                        caLamViec
+                );
+
+        return convertToResponse(saved);
+    }
+
+    // =====================================================
+    // CẬP NHẬT LỊCH
+    // =====================================================
+
+    @Override
+    @Transactional
+    public CaLamViecResponse update(
+            Integer id,
+            CaLamViecRequest request
+    ) {
+        validateRequest(request);
+
+        CaLamViec caLamViec =
+                findCaLamViecById(id);
+
+        NhanVien bacSi =
+                findDoctorById(
+                        request.getMaBacSi()
+                );
+
+        String caLam =
+                normalizeCaLam(
+                        request.getCaLam()
+                );
+
+        validateScheduleConflict(
+                bacSi.getId(),
+                request.getNgayLam(),
+                caLam,
+                id
+        );
+
+        caLamViec.setBacSi(bacSi);
+        caLamViec.setNgayLam(
+                request.getNgayLam()
+        );
+        caLamViec.setCaLam(caLam);
+        caLamViec.setPhongKham(
+                request
+                        .getPhongKham()
+                        .trim()
+        );
+        caLamViec.setTrangThai(
+                normalizeTrangThai(
+                        request.getTrangThai()
+                )
+        );
+
+        CaLamViec updated =
+                caLamViecRepository.save(
+                        caLamViec
+                );
+
+        return convertToResponse(updated);
+    }
+
+    // =====================================================
+    // XÓA LỊCH
+    // =====================================================
+
+    @Override
+    @Transactional
+    public void delete(Integer id) {
+        CaLamViec caLamViec =
+                findCaLamViecById(id);
+
+        caLamViecRepository.delete(
+                caLamViec
+        );
+    }
+
+    // =====================================================
+    // KIỂM TRA TRÙNG LỊCH
+    // =====================================================
+
+    private void validateScheduleConflict(
+            Integer maBacSi,
+            LocalDate ngayLam,
+            String caLamMoi,
+            Integer currentId
+    ) {
+        List<CaLamViec> lichTrongNgay =
+                caLamViecRepository
+                        .findByBacSi_IdAndNgayLam(
+                                maBacSi,
+                                ngayLam
+                        );
+
+        for (CaLamViec lichCu : lichTrongNgay) {
+            if (
+                    currentId != null
+                            && currentId.equals(
+                            lichCu.getId()
+                    )
+            ) {
+                continue;
+            }
+
+            String caCu =
+                    normalizeCaLam(
+                            lichCu.getCaLam()
+                    );
+
+            // Không được tạo trùng đúng ca
+            if (caCu.equals(caLamMoi)) {
+                throw new RuntimeException(
+                        "Bác sĩ đã có lịch trong ca này"
+                );
+            }
+
+            /*
+             * CA_NGAY chiếm cả sáng và chiều.
+             * Không được xếp CA_NGAY cùng SANG hoặc CHIEU.
+             */
+            if (
+                    "CA_NGAY".equals(caCu)
+                            || "CA_NGAY".equals(
+                            caLamMoi
+                    )
+            ) {
+                throw new RuntimeException(
+                        "Ca nguyên ngày không thể xếp cùng ca sáng hoặc ca chiều"
+                );
+            }
+        }
+    }
+
+    // =====================================================
+    // TÌM BÁC SĨ
+    // =====================================================
+
+    private NhanVien findDoctorById(
+            Integer id
+    ) {
+        NhanVien nhanVien =
+                nhanVienRepository
+                        .findById(id)
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Không tìm thấy bác sĩ có ID: "
+                                                + id
+                                )
+                        );
+
+        TaiKhoan taiKhoan =
+                nhanVien.getTaiKhoan();
+
+        if (
+                taiKhoan == null
+                        || taiKhoan.getVaiTro() == null
+                        || !"BAC_SI".equalsIgnoreCase(
+                        taiKhoan.getVaiTro()
+                )
+        ) {
+            throw new RuntimeException(
+                    "Nhân viên được chọn không phải bác sĩ"
+            );
+        }
+
+        if (
+                taiKhoan.getTrangThai() != null
+                        && taiKhoan
+                        .getTrangThai()
+                        .intValue() != 1
+        ) {
+            throw new RuntimeException(
+                    "Tài khoản bác sĩ đang bị khóa"
+            );
+        }
+
+        return nhanVien;
+    }
+
+    // =====================================================
+    // TÌM CA LÀM VIỆC
+    // =====================================================
+
+    private CaLamViec findCaLamViecById(
+            Integer id
+    ) {
+        if (id == null) {
+            throw new RuntimeException(
+                    "ID ca làm việc không hợp lệ"
+            );
+        }
+
+        return caLamViecRepository
+                .findById(id)
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Không tìm thấy lịch làm việc có ID: "
+                                        + id
+                        )
+                );
+    }
+
+    // =====================================================
+    // VALIDATE REQUEST
+    // =====================================================
+
+    private void validateRequest(
+            CaLamViecRequest request
+    ) {
+        if (request == null) {
+            throw new RuntimeException(
+                    "Dữ liệu lịch làm việc không được để trống"
+            );
+        }
+
+        if (request.getMaBacSi() == null) {
+            throw new RuntimeException(
+                    "Vui lòng chọn bác sĩ"
+            );
+        }
+
+        if (request.getNgayLam() == null) {
+            throw new RuntimeException(
+                    "Ngày làm không được để trống"
+            );
+        }
+
+        if (
+                request.getCaLam() == null
+                        || request.getCaLam().isBlank()
+        ) {
+            throw new RuntimeException(
+                    "Ca làm không được để trống"
+            );
+        }
+
+        String caLam =
+                normalizeCaLam(
+                        request.getCaLam()
+                );
+
+        if (!CAC_CA_HOP_LE.contains(caLam)) {
+            throw new RuntimeException(
+                    "Ca làm chỉ gồm SANG, CHIEU hoặc CA_NGAY"
+            );
+        }
+
+        if (
+                request.getPhongKham() == null
+                        || request
+                        .getPhongKham()
+                        .isBlank()
+        ) {
+            throw new RuntimeException(
+                    "Phòng khám không được để trống"
+            );
+        }
+
+        String trangThai =
+                normalizeTrangThai(
+                        request.getTrangThai()
+                );
+
+        if (
+                !CAC_TRANG_THAI_HOP_LE.contains(
+                        trangThai
+                )
+        ) {
+            throw new RuntimeException(
+                    "Trạng thái lịch làm việc không hợp lệ"
+            );
+        }
+    }
+
+    private String normalizeCaLam(
+            String caLam
+    ) {
+        if (caLam == null) {
+            return null;
+        }
+
+        return caLam
+                .trim()
+                .toUpperCase(Locale.ROOT);
+    }
+
+    private String normalizeTrangThai(
+            String trangThai
+    ) {
+        if (
+                trangThai == null
+                        || trangThai.isBlank()
+        ) {
+            return "CHO_BAT_DAU";
+        }
+
+        return trangThai
+                .trim()
+                .toUpperCase(Locale.ROOT);
+    }
+
+    // =====================================================
+    // ENTITY -> RESPONSE
+    // =====================================================
+
+    private CaLamViecResponse convertToResponse(
+            CaLamViec caLamViec
+    ) {
+        String caLam =
+                normalizeCaLam(
+                        caLamViec.getCaLam()
+                );
+
+        String tenCa;
+        String gioBatDau;
+        String gioKetThuc;
+        int soLuongToiDa;
+
+        switch (caLam) {
+            case "SANG" -> {
+                tenCa = "Ca sáng";
+                gioBatDau = "07:00";
+                gioKetThuc = "11:30";
+                soLuongToiDa = 500;
+            }
+
+            case "CHIEU" -> {
+                tenCa = "Ca chiều";
+                gioBatDau = "13:00";
+                gioKetThuc = "17:00";
+                soLuongToiDa = 500;
+            }
+
+            case "CA_NGAY" -> {
+                tenCa = "Ca nguyên ngày";
+                gioBatDau = "07:00";
+                gioKetThuc = "17:00";
+                soLuongToiDa = 1000;
+            }
+
+            default -> {
+                tenCa = caLam;
+                gioBatDau = "";
+                gioKetThuc = "";
+                soLuongToiDa = 0;
+            }
+        }
+
+        NhanVien bacSi =
+                caLamViec.getBacSi();
+
+        return CaLamViecResponse.builder()
+                .id(caLamViec.getId())
+                .maBacSi(
+                        bacSi != null
+                                ? bacSi.getId()
+                                : null
+                )
+                .tenBacSi(
+                        bacSi != null
+                                ? bacSi.getHoTen()
+                                : "Không xác định"
+                )
+                .ngayLam(
+                        caLamViec.getNgayLam()
+                )
+                .caLam(caLam)
+                .tenCa(tenCa)
+                .gioBatDau(gioBatDau)
+                .gioKetThuc(gioKetThuc)
+                .soLuongToiDa(
+                        soLuongToiDa
+                )
+                .phongKham(
+                        caLamViec.getPhongKham()
+                )
+                .trangThai(
+                        caLamViec.getTrangThai()
+                )
+                .build();
+    }
 }
+

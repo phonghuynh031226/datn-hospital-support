@@ -28,11 +28,7 @@ const profileData = ref({
 })
 
 const bookings = ref([])
-const mockMedicalHistory = ref([
-  { date: '15/06/2026', patient: 'Võ Văn Đức', doctor: 'PGS.TS Nguyễn Văn An', diagnose: 'Tăng huyết áp vô căn độ 1, rối loạn lipid máu', treatment: 'Concor 2.5mg sáng, Atorvastatin 20mg tối', lane: 'Làn 2' },
-  { date: '14/06/2026', patient: 'Nguyễn Thị Hồng', doctor: 'PGS.TS Nguyễn Văn An', diagnose: 'Rối loạn dạ dày tá tràng dạng trào ngược (GERD)', treatment: 'Nexium mups 20mg sáng, Phosphalugel khi đau', lane: 'Làn 1' },
-  { date: '13/06/2026', patient: 'Trần Minh Đạt', doctor: 'PGS.TS Nguyễn Văn An', diagnose: 'Viêm phế quản cấp, suy nhược cơ thể', treatment: 'Amoxicillin 500mg sáng tối, Pharmaton trưa', lane: 'Làn 1' }
-])
+const mockMedicalHistory = ref([])
 
 const doctorSchedule = ref('Thứ 2 - Thứ 6 Ca sáng (08:00 - 12:00)')
 const doctorRoom = ref('Phòng 101 (Tim mạch)')

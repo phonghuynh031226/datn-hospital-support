@@ -77,12 +77,12 @@ const routes = [
   {
     path: '/lich-su-kham',
     name: 'medical-history',
-    component: () => import('../views/patient/LichSuKhamView.vue'),
+    redirect: () => ({ path: '/ho-so', query: { tab: 'history' } }),
   },
   {
     path: '/don-thuoc',
     name: 'prescriptions',
-    component: () => import('../views/patient/DonThuocView.vue'),
+    redirect: () => ({ path: '/ho-so', query: { tab: 'history' } }),
   },
   {
     path: '/so-do',

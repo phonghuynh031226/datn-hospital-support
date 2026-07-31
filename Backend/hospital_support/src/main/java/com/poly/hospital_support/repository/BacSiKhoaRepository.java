@@ -1,19 +1,34 @@
 package com.poly.hospital_support.repository;
 
 import com.poly.hospital_support.entity.BacSiKhoa;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
 import java.util.List;
+import java.util.Optional;
 
 @Repository
-public interface BacSiKhoaRepository extends JpaRepository<BacSiKhoa, Integer> {
-    List<BacSiKhoa> findByNhanVienId(Integer nhanVienId);
+public interface BacSiKhoaRepository
+        extends JpaRepository<BacSiKhoa, Integer> {
 
-    @Query("SELECT bsk FROM BacSiKhoa bsk " +
-           "JOIN FETCH bsk.nhanVien nv " +
-           "WHERE bsk.khoa.id = :khoaId " +
-           "AND LOWER(bsk.chucVu) LIKE LOWER('%Trưởng khoa%')")
-    List<BacSiKhoa> findTruongKhoaByKhoaId(@Param("khoaId") Integer khoaId);
+    @EntityGraph(attributePaths = "khoa")
+    Optional<BacSiKhoa>
+    findFirstByNhanVien_IdOrderByIdAsc(
+            Integer nhanVienId
+    );
+
+    @EntityGraph(attributePaths = "khoa")
+    List<BacSiKhoa> findByNhanVien_Id(
+            Integer nhanVienId
+    );
+
+    @EntityGraph(attributePaths = "khoa")
+    List<BacSiKhoa> findByNhanVienId(
+            Integer nhanVienId
+    );
+
+    void deleteByNhanVien_Id(
+            Integer nhanVienId
+    );
 }
