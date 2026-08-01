@@ -8,6 +8,10 @@ const props = defineProps({
   }
 })
 
+const emit = defineEmits([
+  'view-history'
+])
+
 const searchQuery = ref('')
 
 const filteredStock = computed(() => {
@@ -17,23 +21,60 @@ const filteredStock = computed(() => {
       .includes(searchQuery.value.toLowerCase())
   )
 })
+
+function getStatus(item) {
+  const khaDung = Number(item.soLuongKhaDung || 0)
+  const toiThieu = Number(item.soLuongToiThieu || 0)
+
+  if (khaDung <= 0) {
+    return 'HET_HANG'
+  }
+
+  if (khaDung <= toiThieu) {
+    return 'SAP_HET'
+  }
+
+  return 'HOAT_DONG'
+}
+
+function getStatusText(item) {
+  const status = getStatus(item)
+
+  if (status === 'HET_HANG') {
+    return 'HẾT HÀNG'
+  }
+
+  if (status === 'SAP_HET') {
+    return 'SẮP HẾT'
+  }
+
+  return 'ĐANG CÒN'
+}
+
+function viewImportHistory(item) {
+  emit('view-history', item)
+}
 </script>
 
 <template>
   <div class="space-y-6 animate-fade-in">
 
+    <!-- HEADER -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+
       <div>
         <h2 class="text-2xl font-black text-gray-800">
           Tồn kho dược phẩm thực tế
         </h2>
 
         <p class="text-sm text-gray-400">
-          Theo dõi tồn kho và các lô thuốc trong kho.
+          Theo dõi số lượng tồn kho và số lượng thuốc khả dụng.
         </p>
       </div>
 
+      <!-- SEARCH -->
       <div class="relative w-72">
+
         <input
           v-model="searchQuery"
           type="text"
@@ -41,40 +82,61 @@ const filteredStock = computed(() => {
           class="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200"
         />
 
-        <i class="bi bi-search absolute left-3 top-2.5 text-gray-400"></i>
+        <i
+          class="bi bi-search absolute left-3 top-2.5 text-gray-400"
+        ></i>
+
       </div>
+
     </div>
 
+
+    <!-- TABLE -->
     <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
 
       <div class="overflow-x-auto">
 
         <table class="w-full text-left border-collapse text-sm">
 
+          <!-- HEADER TABLE -->
           <thead>
-            <tr class="bg-gray-50 border-b border-gray-100 font-bold text-gray-500">
 
-              <th class="py-3 px-6">Tên thuốc</th>
+            <tr
+              class="bg-gray-50 border-b border-gray-100 font-bold text-gray-500"
+            >
 
-              <th class="py-3 px-6">Số lô</th>
+              <th class="py-3 px-6">
+                Tên thuốc
+              </th>
 
-              <th class="py-3 px-6 text-center">SL Nhập</th>
+              <th class="py-3 px-6">
+                Đơn vị
+              </th>
 
-              <th class="py-3 px-6 text-center">SL Còn</th>
+              <th class="py-3 px-6 text-center">
+                SL tồn
+              </th>
 
-              <th class="py-3 px-6">Đơn vị</th>
+              <th class="py-3 px-6 text-center">
+                SL khả dụng
+              </th>
 
-              <th class="py-3 px-6">Giá nhập</th>
+              <th class="py-3 px-6 text-center">
+                SL tối thiểu
+              </th>
 
-              <th class="py-3 px-6">Ngày nhập</th>
-
-              <th class="py-3 px-6">Hạn sử dụng</th>
-
-              <th class="py-3 px-6 text-center">Trạng thái</th>
-
+              <th class="py-3 px-6 text-center">
+                Trạng thái
+              </th>
+<th class="py-3 px-6 text-center">
+  Thao tác
+</th>
             </tr>
+
           </thead>
 
+
+          <!-- BODY -->
           <tbody class="divide-y divide-gray-100">
 
             <tr
@@ -83,65 +145,78 @@ const filteredStock = computed(() => {
               class="hover:bg-gray-50"
             >
 
+              <!-- TÊN THUỐC -->
               <td class="py-4 px-6 font-bold text-gray-800">
                 {{ item.tenThuoc }}
               </td>
 
-              <td class="py-4 px-6 font-mono text-blue-700">
-                {{ item.soLo }}
-              </td>
 
-              <td class="py-4 px-6 text-center font-bold">
-                {{ item.soLuongNhap }}
-              </td>
-
-              <td class="py-4 px-6 text-center text-green-700 font-bold">
-                {{ item.soLuongConLai }}
-              </td>
-
+              <!-- ĐƠN VỊ -->
               <td class="py-4 px-6">
                 {{ item.donViTinh }}
               </td>
 
-              <td class="py-4 px-6">
-                {{ Number(item.donGiaNhap || 0).toLocaleString() }} đ
+
+              <!-- SL TỒN -->
+              <td class="py-4 px-6 text-center font-bold text-gray-800">
+                {{ Number(item.soLuongTon || 0).toLocaleString() }}
               </td>
 
-              <td class="py-4 px-6">
-                {{ item.ngayNhap }}
+
+              <!-- SL KHẢ DỤNG -->
+              <td class="py-4 px-6 text-center font-bold text-green-700">
+                {{ Number(item.soLuongKhaDung || 0).toLocaleString() }}
               </td>
 
-              <td class="py-4 px-6">
-                {{ item.hanSuDung }}
+
+              <!-- SL TỐI THIỂU -->
+              <td class="py-4 px-6 text-center text-orange-600 font-bold">
+                {{ Number(item.soLuongToiThieu || 0).toLocaleString() }}
               </td>
 
-              <td class="py-4 px-6 text-center">
 
-                <span
-                  class="px-3 py-1 rounded-full text-xs font-bold"
-                 :class="{
-  'bg-green-100 text-green-700': item.trangThai === 'HOAT_DONG',
+            <!-- TRẠNG THÁI -->
+<td class="py-4 px-6 text-center">
 
-  'bg-orange-100 text-orange-700': item.trangThai === 'SAP_HET',
+  <span
+    class="px-3 py-1 rounded-full text-xs font-bold"
+    :class="{
+      'bg-green-100 text-green-700':
+        getStatus(item) === 'HOAT_DONG',
 
-  'bg-yellow-100 text-yellow-700': item.trangThai === 'HET_HANG',
+      'bg-orange-100 text-orange-700':
+        getStatus(item) === 'SAP_HET',
 
-  'bg-red-100 text-red-700': item.trangThai === 'HET_HAN',
+      'bg-red-100 text-red-700':
+        getStatus(item) === 'HET_HANG'
+    }"
+  >
+    {{ getStatusText(item) }}
+  </span>
 
-  'bg-gray-100 text-gray-700': item.trangThai === 'DA_XUAT'
-}"
-                >
-                  {{ item.trangThai }}
-                </span>
+</td>
 
-              </td>
 
+<!-- XEM CHI TIẾT -->
+<td class="py-4 px-6 text-center">
+
+  <button
+    @click="viewImportHistory(item)"
+    class="px-4 py-2 rounded-xl bg-blue-50 text-blue-600 font-bold hover:bg-blue-100"
+  >
+    <i class="bi bi-eye mr-1"></i>
+    Chi tiết
+  </button>
+
+</td>
             </tr>
 
+
+            <!-- KHÔNG CÓ DỮ LIỆU -->
             <tr v-if="filteredStock.length === 0">
 
               <td
-                colspan="9"
+                colspan="6"
                 class="text-center py-8 text-gray-400"
               >
                 Không có dữ liệu thuốc.
