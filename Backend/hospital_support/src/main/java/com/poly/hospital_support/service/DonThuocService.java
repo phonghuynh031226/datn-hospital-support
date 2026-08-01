@@ -2,10 +2,14 @@ package com.poly.hospital_support.service;
 
 import com.poly.hospital_support.entity.DonThuoc;
 import java.util.List;
+import java.util.Optional;
 
 public interface DonThuocService {
-    DonThuoc getPrescriptionByBenhAnId(Integer benhAnId);
-    DonThuoc getPrescriptionById(Integer id);
-    byte[] generatePrescriptionPdf(Integer id);
-    List<DonThuoc> getPrescriptionsByPatientId(Integer patientId);
+    DonThuoc saveDonThuoc(DonThuoc donThuoc);
+    Optional<DonThuoc> findById(Integer id);
+    Optional<DonThuoc> findByBenhAnId(Integer benhAnId);
+    List<DonThuoc> findAll();
+    List<DonThuoc> getDonThuocByTrangThai(String trangThai);
+    DonThuoc xacNhanDaPhat(Integer id);
+    void xuLyThanhToan(Integer id, Double soTien);
 }

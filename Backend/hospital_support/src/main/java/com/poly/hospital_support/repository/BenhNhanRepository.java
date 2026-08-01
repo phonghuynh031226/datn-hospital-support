@@ -8,6 +8,7 @@ import java.util.Optional;
 
 @Repository
 public interface BenhNhanRepository extends JpaRepository<BenhNhan, Integer> {
+    //(TaiKhoan taiKhoan);
     Optional<BenhNhan> findByTaiKhoan(TaiKhoan taiKhoan);
     Optional<BenhNhan> findByTaiKhoanId(Integer taiKhoanId);
 }

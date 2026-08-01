@@ -24,5 +24,7 @@ public class VNPayRequest {
     private String bankCode;
 
     /** Ngôn ngữ giao diện thanh toán ("vn" hoặc "en") */
+
     private String language;
+
 }

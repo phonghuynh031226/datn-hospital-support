@@ -7,6 +7,8 @@ import java.util.Optional;
 
 @Repository
 public interface ThanhToanLichHenRepository extends JpaRepository<ThanhToanLichHen, Integer> {
+
     Optional<ThanhToanLichHen> findByMaGiaoDich(String maGiaoDich);
+
     Optional<ThanhToanLichHen> findByLichHen_Id(Integer lichHenId);
 }

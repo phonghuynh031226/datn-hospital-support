@@ -102,8 +102,7 @@ function mapRole(backendRole) {
     'DIEU_DUONG': 'nurse',
     'BAC_SI': 'doctor',
     'DUOC_SI': 'pharmacist',
-    'THU_KHO': 'warehouse',
-    'GIAM_DOC': 'director'
+    'THU_KHO': 'warehouse'
   }
   return roleMap[backendRole] || 'patient'
 }
@@ -226,9 +225,11 @@ async function handleLogin() {
       localStorage.setItem('currentUser', JSON.stringify(mappedUser))
       showAlert(`Chào mừng ${mappedUser.fullName} quay trở lại!`, 'success')
       
+
       setTimeout(() => {
         redirectByRole(mappedUser.role)
       }, 1000)
+
     } catch (err) {
       showAlert(err.response?.data?.message || 'Tài khoản hoặc mật khẩu không chính xác!', 'error')
     }
