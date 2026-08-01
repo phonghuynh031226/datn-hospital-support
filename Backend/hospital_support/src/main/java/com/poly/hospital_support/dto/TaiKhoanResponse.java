@@ -20,4 +20,6 @@ public class TaiKhoanResponse {
     private Integer trangThai;
 
     private LocalDateTime ngayTao;
+
+    private String hoTen;
 }

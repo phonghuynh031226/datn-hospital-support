@@ -176,6 +176,91 @@ const currentEfficiency = computed(
   () => analyticsData[activePeriod.value].efficiency
 )
 
+const revenueChartData = {
+  week: {
+    labels: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
+    values: [3.8, 4.6, 4.1, 5.3, 4.7, 5.1, 4.8]
+  },
+  month: {
+    labels: ['Tuần 1', 'Tuần 2', 'Tuần 3', 'Tuần 4'],
+    values: [32.4, 36.8, 39.5, 45.5]
+  },
+  quarter: {
+    labels: ['Tháng 1', 'Tháng 2', 'Tháng 3'],
+    values: [142.8, 151.6, 168.2]
+  },
+  year: {
+    labels: ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'],
+    values: [128, 136, 145, 151, 158, 164, 149, 172, 181, 176, 192, 243]
+  }
+}
+
+const currentRevenueChart = computed(
+  () => revenueChartData[activePeriod.value]
+)
+
+const chartWidth = 760
+const chartHeight = 280
+const chartPadding = 28
+
+const revenueChartMax = computed(() => {
+  const maxValue = Math.max(...currentRevenueChart.value.values)
+  return Math.ceil(maxValue / 10) * 10 || 10
+})
+
+const revenueChartPoints = computed(() => {
+  const values = currentRevenueChart.value.values
+  const usableWidth = chartWidth - chartPadding * 2
+  const usableHeight = chartHeight - chartPadding * 2
+
+  return values.map((value, index) => {
+    const x = chartPadding +
+      (values.length === 1 ? usableWidth / 2 : (index * usableWidth) / (values.length - 1))
+    const y = chartHeight - chartPadding -
+      (value / revenueChartMax.value) * usableHeight
+
+    return { x, y, value }
+  })
+})
+
+const revenuePolyline = computed(() =>
+  revenueChartPoints.value
+    .map(point => `${point.x},${point.y}`)
+    .join(' ')
+)
+
+const revenueAreaPath = computed(() => {
+  const points = revenueChartPoints.value
+
+  if (!points.length) {
+    return ''
+  }
+
+  const first = points[0]
+  const last = points[points.length - 1]
+
+  return `M ${first.x} ${chartHeight - chartPadding} L ${points
+    .map(point => `${point.x} ${point.y}`)
+    .join(' L ')} L ${last.x} ${chartHeight - chartPadding} Z`
+})
+
+const revenueChartTotal = computed(() =>
+  currentRevenueChart.value.values.reduce((total, value) => total + value, 0)
+)
+
+const revenueChartAverage = computed(() => {
+  const values = currentRevenueChart.value.values
+  return values.length ? revenueChartTotal.value / values.length : 0
+})
+
+const formatChartMoney = value => {
+  if (value >= 1000) {
+    return `${(value / 1000).toFixed(1)} tỷ`
+  }
+
+  return `${value.toFixed(1)} triệu`
+}
+
 // ===============================
 // BÁO CÁO KHÁM BỆNH TỪ BACKEND
 // ===============================
@@ -350,616 +435,410 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-8 animate-fade-in">
+  <div class="space-y-7 animate-fade-in">
+    <!-- HERO -->
+    <section class="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-violet-800 via-purple-700 to-indigo-700 p-6 md:p-8 text-white shadow-xl">
+      <div class="absolute -top-24 -right-20 h-64 w-64 rounded-full bg-white/10 blur-2xl"></div>
+      <div class="absolute -bottom-28 -left-20 h-72 w-72 rounded-full bg-fuchsia-300/10 blur-3xl"></div>
 
-    <!-- ========================= -->
-    <!-- PHẦN TỔNG QUAN HIỆN TẠI -->
-    <!-- ========================= -->
-
-    <div
-      class="flex flex-col md:flex-row md:items-end md:justify-between gap-4"
-    >
-      <div>
-        <h2 class="text-2xl font-black text-gray-800">
-          Tổng quan báo cáo & Doanh thu
-        </h2>
-
-        <p class="text-sm text-gray-400">
-          Xem trực quan biểu đồ doanh số đóng viện phí,
-          lưu lượng bệnh nhân và hiệu suất buồng bệnh.
-        </p>
-      </div>
-
-      <div class="flex gap-1 bg-gray-100 p-1 rounded-2xl">
-        <button
-          @click="activePeriod = 'week'"
-          class="px-4 py-2 rounded-xl text-xs font-bold transition-all"
-          :class="
-            activePeriod === 'week'
-              ? 'bg-purple-700 text-white shadow-sm'
-              : 'text-gray-500 hover:text-gray-800'
-          "
-        >
-          Tuần này
-        </button>
-
-        <button
-          @click="activePeriod = 'month'"
-          class="px-4 py-2 rounded-xl text-xs font-bold transition-all"
-          :class="
-            activePeriod === 'month'
-              ? 'bg-purple-700 text-white shadow-sm'
-              : 'text-gray-500 hover:text-gray-800'
-          "
-        >
-          Tháng này
-        </button>
-
-        <button
-          @click="activePeriod = 'quarter'"
-          class="px-4 py-2 rounded-xl text-xs font-bold transition-all"
-          :class="
-            activePeriod === 'quarter'
-              ? 'bg-purple-700 text-white shadow-sm'
-              : 'text-gray-500 hover:text-gray-800'
-          "
-        >
-          Quý này
-        </button>
-
-        <button
-          @click="activePeriod = 'year'"
-          class="px-4 py-2 rounded-xl text-xs font-bold transition-all"
-          :class="
-            activePeriod === 'year'
-              ? 'bg-purple-700 text-white shadow-sm'
-              : 'text-gray-500 hover:text-gray-800'
-          "
-        >
-          Năm nay
-        </button>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <div
-        class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm flex items-center justify-between"
-      >
-        <div>
-          <span
-            class="text-xs text-gray-400 font-bold uppercase"
-          >
-            Tổng doanh thu viện phí
-          </span>
-
-          <h4
-            class="text-3xl font-black text-purple-700 mt-1"
-          >
-            {{ currentRevenue.toLocaleString('vi-VN') }}đ
-          </h4>
-
-          <span
-            class="text-xs text-emerald-600 font-semibold mt-1 block"
-          >
-            <i class="bi bi-graph-up mr-1"></i>
-            Tăng 12% so với kỳ trước
-          </span>
-        </div>
-
-        <span class="text-3xl bg-purple-50 p-3 rounded-2xl">
-          💰
-        </span>
-      </div>
-
-      <div
-        class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm flex items-center justify-between"
-      >
-        <div>
-          <span
-            class="text-xs text-gray-400 font-bold uppercase"
-          >
-            Lưu lượng bệnh nhân
-          </span>
-
-          <h4
-            class="text-3xl font-black text-gray-800 mt-1"
-          >
-            {{ currentPatients }} lượt
-          </h4>
-
-          <span
-            class="text-xs text-emerald-600 font-semibold mt-1 block"
-          >
-            <i class="bi bi-people-fill mr-1"></i>
-            Số lượt khám kỳ hiện tại
-          </span>
-        </div>
-
-        <span class="text-3xl bg-emerald-50 p-3 rounded-2xl">
-          🤒
-        </span>
-      </div>
-
-      <div
-        class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm flex items-center justify-between"
-      >
-        <div>
-          <span
-            class="text-xs text-gray-400 font-bold uppercase"
-          >
-            Tổng số nhân sự
-          </span>
-
-          <h4
-            class="text-3xl font-black text-purple-700 mt-1"
-          >
-            {{ staff.length }} nhân sự
-          </h4>
-
-          <span
-            class="text-xs text-purple-600 font-semibold mt-1 block"
-          >
-            <i class="bi bi-shield-check mr-1"></i>
-            Hoạt động trực xoay ca
-          </span>
-        </div>
-
-        <span class="text-3xl bg-purple-50 p-3 rounded-2xl">
-          🧑‍⚕️
-        </span>
-      </div>
-    </div>
-
-    <div
-      class="bg-white p-6 md:p-8 rounded-3xl border border-gray-100 shadow-sm"
-    >
-      <h3
-        class="text-lg font-bold text-gray-800 mb-6 flex items-center gap-2"
-      >
-        <i class="bi bi-activity text-purple-700"></i>
-        Tỷ lệ đăng ký khám & Công suất hoạt động các khoa
-      </h3>
-
-      <div class="space-y-5">
-        <div
-          v-for="item in currentEfficiency"
-          :key="item.name"
-          class="space-y-1"
-        >
-          <div class="flex justify-between text-sm">
-            <span class="font-bold text-gray-700">
-              {{ item.name }}
-            </span>
-
-            <span class="text-gray-400 font-semibold">
-              {{ item.patients }} ca
-              (Hiệu suất: {{ item.rate }}%)
-            </span>
+      <div class="relative flex flex-col xl:flex-row xl:items-center xl:justify-between gap-6">
+        <div class="max-w-2xl">
+          <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold backdrop-blur">
+            <i class="bi bi-activity"></i>
+            Trung tâm điều hành bệnh viện
           </div>
 
-          <div
-            class="w-full bg-gray-100 h-3 rounded-full overflow-hidden"
-          >
-            <div
-              :class="[
-                item.color,
-                'h-full rounded-full transition-all duration-1000'
-              ]"
-              :style="{ width: `${item.rate}%` }"
-            ></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ========================= -->
-    <!-- BÁO CÁO KHÁM BỆNH -->
-    <!-- ========================= -->
-
-    <div class="pt-3">
-      <div
-        class="flex flex-col md:flex-row md:items-end md:justify-between gap-4"
-      >
-        <div>
-          <h2 class="text-2xl font-black text-gray-800">
-            Báo cáo khám bệnh
+          <h2 class="text-3xl md:text-4xl font-black tracking-tight">
+            Báo cáo vận hành & khám bệnh
           </h2>
 
-          <p class="text-sm text-gray-400">
-            Theo dõi số lượng lịch khám và tình trạng xác nhận.
+          <p class="mt-3 text-sm md:text-base text-purple-100 leading-relaxed">
+            Theo dõi doanh thu, lưu lượng bệnh nhân, hiệu suất các khoa và tình trạng lịch khám trên cùng một bảng điều khiển.
           </p>
         </div>
 
-        <button
-          type="button"
-          @click="loadMedicalReport"
-          :disabled="loadingReport"
-          class="px-5 py-2.5 rounded-2xl bg-purple-700 text-white text-sm font-bold hover:bg-purple-800 disabled:opacity-50 transition-all"
-        >
-          <i
-            class="bi bi-arrow-clockwise mr-2"
-            :class="{ 'animate-spin': loadingReport }"
-          ></i>
-
-          Làm mới
-        </button>
-      </div>
-    </div>
-
-    <!-- Thẻ thống kê báo cáo khám bệnh -->
-
-    <div
-      class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5"
-    >
-      <div
-        class="bg-white p-5 rounded-3xl border border-gray-100 shadow-sm"
-      >
-        <div class="flex items-center justify-between">
-          <div>
-            <p
-              class="text-xs font-bold uppercase text-gray-400"
-            >
-              Tổng lịch hẹn
+        <div class="grid grid-cols-2 gap-3 min-w-fit">
+          <div class="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur">
+            <p class="text-[11px] font-bold uppercase text-purple-200">Kỳ đang xem</p>
+            <p class="mt-1 text-lg font-black">
+              {{ activePeriod === 'week' ? 'Tuần này' : activePeriod === 'month' ? 'Tháng này' : activePeriod === 'quarter' ? 'Quý này' : 'Năm nay' }}
             </p>
-
-            <h3
-              class="mt-2 text-3xl font-black text-purple-700"
-            >
-              {{ medicalReport.tongLichHen }}
-            </h3>
           </div>
 
-          <div
-            class="w-12 h-12 rounded-2xl bg-purple-50 flex items-center justify-center text-purple-700"
-          >
+          <div class="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur">
+            <p class="text-[11px] font-bold uppercase text-purple-200">Nhân sự</p>
+            <p class="mt-1 text-lg font-black">{{ staff.length }} người</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative mt-7 flex flex-wrap gap-2 rounded-2xl bg-black/10 p-1.5 w-fit">
+        <button
+          v-for="period in [
+            { key: 'week', label: 'Tuần này' },
+            { key: 'month', label: 'Tháng này' },
+            { key: 'quarter', label: 'Quý này' },
+            { key: 'year', label: 'Năm nay' }
+          ]"
+          :key="period.key"
+          type="button"
+          @click="activePeriod = period.key"
+          class="rounded-xl px-4 py-2.5 text-xs font-black transition-all"
+          :class="activePeriod === period.key ? 'bg-white text-purple-700 shadow-lg' : 'text-purple-100 hover:bg-white/10'"
+        >
+          {{ period.label }}
+        </button>
+      </div>
+    </section>
+
+    <!-- KPI CARDS -->
+    <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+      <article class="group relative overflow-hidden rounded-3xl border border-purple-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+        <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-purple-100/70"></div>
+        <div class="relative flex items-start justify-between gap-4">
+          <div>
+            <p class="text-[11px] font-black uppercase tracking-wider text-gray-400">Tổng doanh thu</p>
+            <h3 class="mt-2 text-2xl font-black text-gray-900">{{ currentRevenue.toLocaleString('vi-VN') }}đ</h3>
+            <p class="mt-2 text-xs font-bold text-emerald-600"><i class="bi bi-arrow-up-right mr-1"></i>Tăng 12% so với kỳ trước</p>
+          </div>
+          <div class="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-700 text-white shadow-lg shadow-purple-200">
+            <i class="bi bi-cash-stack text-xl"></i>
+          </div>
+        </div>
+      </article>
+
+      <article class="group relative overflow-hidden rounded-3xl border border-cyan-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+        <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-cyan-100/70"></div>
+        <div class="relative flex items-start justify-between gap-4">
+          <div>
+            <p class="text-[11px] font-black uppercase tracking-wider text-gray-400">Lượt bệnh nhân</p>
+            <h3 class="mt-2 text-2xl font-black text-gray-900">{{ currentPatients.toLocaleString('vi-VN') }} lượt</h3>
+            <p class="mt-2 text-xs font-bold text-cyan-700"><i class="bi bi-people-fill mr-1"></i>Lưu lượng trong kỳ</p>
+          </div>
+          <div class="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-600 text-white shadow-lg shadow-cyan-200">
+            <i class="bi bi-person-heart text-xl"></i>
+          </div>
+        </div>
+      </article>
+
+      <article class="group relative overflow-hidden rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+        <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-emerald-100/70"></div>
+        <div class="relative flex items-start justify-between gap-4">
+          <div>
+            <p class="text-[11px] font-black uppercase tracking-wider text-gray-400">Lịch đã xác nhận</p>
+            <h3 class="mt-2 text-2xl font-black text-gray-900">{{ medicalReport.daXacNhan }}</h3>
+            <p class="mt-2 text-xs font-bold text-emerald-700"><i class="bi bi-check-circle-fill mr-1"></i>Đã sẵn sàng khám</p>
+          </div>
+          <div class="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-200">
             <i class="bi bi-calendar2-check text-xl"></i>
           </div>
         </div>
-      </div>
+      </article>
 
-      <div
-        class="bg-white p-5 rounded-3xl border border-gray-100 shadow-sm"
-      >
-        <div class="flex items-center justify-between">
+      <article class="group relative overflow-hidden rounded-3xl border border-amber-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+        <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-amber-100/70"></div>
+        <div class="relative flex items-start justify-between gap-4">
           <div>
-            <p
-              class="text-xs font-bold uppercase text-gray-400"
-            >
-              Chờ xác nhận
-            </p>
-
-            <h3
-              class="mt-2 text-3xl font-black text-amber-600"
-            >
-              {{ medicalReport.choXacNhan }}
-            </h3>
+            <p class="text-[11px] font-black uppercase tracking-wider text-gray-400">Chờ xác nhận</p>
+            <h3 class="mt-2 text-2xl font-black text-gray-900">{{ medicalReport.choXacNhan }}</h3>
+            <p class="mt-2 text-xs font-bold text-amber-700"><i class="bi bi-hourglass-split mr-1"></i>Cần xử lý sớm</p>
           </div>
-
-          <div
-            class="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center text-amber-600"
-          >
-            <i class="bi bi-hourglass-split text-xl"></i>
+          <div class="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-lg shadow-amber-200">
+            <i class="bi bi-hourglass-bottom text-xl"></i>
           </div>
         </div>
-      </div>
+      </article>
+    </section>
 
-      <div
-        class="bg-white p-5 rounded-3xl border border-gray-100 shadow-sm"
-      >
-        <div class="flex items-center justify-between">
+    <!-- REVENUE CHART + APPOINTMENT SUMMARY -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+      <!-- LEFT: REVENUE CHART -->
+      <div class="xl:col-span-8 rounded-3xl border border-gray-100 bg-white p-5 md:p-6 shadow-sm">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-6">
           <div>
-            <p
-              class="text-xs font-bold uppercase text-gray-400"
-            >
-              Đã xác nhận
-            </p>
-
-            <h3
-              class="mt-2 text-3xl font-black text-emerald-600"
-            >
-              {{ medicalReport.daXacNhan }}
-            </h3>
+            <p class="text-xs font-black uppercase tracking-wider text-purple-600">Biểu đồ tiền</p>
+            <h3 class="mt-1 text-xl font-black text-gray-900">Doanh thu theo thời gian</h3>
+            <p class="mt-1 text-sm text-gray-400">Đơn vị hiển thị: triệu đồng</p>
           </div>
 
-          <div
-            class="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-600"
-          >
-            <i class="bi bi-check-circle text-xl"></i>
+          <div class="flex items-center gap-3">
+            <div class="rounded-2xl bg-purple-50 px-4 py-3">
+              <p class="text-[10px] font-black uppercase text-purple-500">Tổng kỳ</p>
+              <p class="mt-1 text-sm font-black text-purple-800">{{ currentRevenue.toLocaleString('vi-VN') }}đ</p>
+            </div>
+            <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-purple-700 text-white shadow-lg shadow-purple-200">
+              <i class="bi bi-graph-up-arrow text-xl"></i>
+            </div>
           </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 mb-5">
+          <div class="rounded-2xl border border-gray-100 bg-gray-50 p-4">
+            <div class="flex items-center gap-2 text-xs font-bold text-gray-500">
+              <i class="bi bi-wallet2 text-purple-600"></i>
+              Tổng dữ liệu biểu đồ
+            </div>
+            <p class="mt-2 text-lg font-black text-gray-900">{{ formatChartMoney(revenueChartTotal) }}</p>
+          </div>
+          <div class="rounded-2xl border border-gray-100 bg-gray-50 p-4">
+            <div class="flex items-center gap-2 text-xs font-bold text-gray-500">
+              <i class="bi bi-calculator-fill text-purple-600"></i>
+              Trung bình mỗi mốc
+            </div>
+            <p class="mt-2 text-lg font-black text-gray-900">{{ formatChartMoney(revenueChartAverage) }}</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <div class="min-w-[680px] rounded-3xl bg-gradient-to-b from-purple-50/70 to-white p-4">
+            <svg
+              :viewBox="`0 0 ${chartWidth} ${chartHeight}`"
+              class="h-[300px] w-full"
+              role="img"
+              aria-label="Biểu đồ doanh thu"
+            >
+              <defs>
+                <linearGradient id="revenueArea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#7e22ce" stop-opacity="0.28" />
+                  <stop offset="100%" stop-color="#7e22ce" stop-opacity="0.02" />
+                </linearGradient>
+              </defs>
+
+              <g v-for="line in 5" :key="line">
+                <line
+                  :x1="chartPadding"
+                  :x2="chartWidth - chartPadding"
+                  :y1="chartPadding + ((line - 1) * (chartHeight - chartPadding * 2)) / 4"
+                  :y2="chartPadding + ((line - 1) * (chartHeight - chartPadding * 2)) / 4"
+                  stroke="#e5e7eb"
+                  stroke-dasharray="5 6"
+                />
+                <text
+                  x="4"
+                  :y="chartPadding + ((line - 1) * (chartHeight - chartPadding * 2)) / 4 + 4"
+                  fill="#9ca3af"
+                  font-size="10"
+                  font-weight="700"
+                >
+                  {{ Math.round(revenueChartMax - ((line - 1) * revenueChartMax) / 4) }}
+                </text>
+              </g>
+
+              <path :d="revenueAreaPath" fill="url(#revenueArea)" />
+
+              <polyline
+                :points="revenuePolyline"
+                fill="none"
+                stroke="#7e22ce"
+                stroke-width="5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+
+              <g v-for="(point, index) in revenueChartPoints" :key="index">
+                <circle
+                  :cx="point.x"
+                  :cy="point.y"
+                  r="8"
+                  fill="white"
+                  stroke="#7e22ce"
+                  stroke-width="4"
+                />
+                <text
+                  :x="point.x"
+                  :y="point.y - 15"
+                  text-anchor="middle"
+                  fill="#581c87"
+                  font-size="11"
+                  font-weight="800"
+                >
+                  {{ point.value }}
+                </text>
+                <text
+                  :x="point.x"
+                  :y="chartHeight - 6"
+                  text-anchor="middle"
+                  fill="#6b7280"
+                  font-size="11"
+                  font-weight="700"
+                >
+                  {{ currentRevenueChart.labels[index] }}
+                </text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50 px-4 py-3">
+          <div class="flex items-center gap-3">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white">
+              <i class="bi bi-arrow-up-right"></i>
+            </span>
+            <div>
+              <p class="text-xs font-bold text-emerald-700">Xu hướng doanh thu</p>
+              <p class="text-sm font-black text-gray-900">Tăng 12% so với kỳ trước</p>
+            </div>
+          </div>
+          <span class="rounded-full bg-white px-3 py-1.5 text-xs font-black text-emerald-700 shadow-sm">Đang tăng trưởng</span>
         </div>
       </div>
 
-      <div
-        class="bg-white p-5 rounded-3xl border border-gray-100 shadow-sm"
-      >
-        <div class="flex items-center justify-between">
+      <!-- RIGHT: APPOINTMENT SUMMARY -->
+      <div class="xl:col-span-4 rounded-3xl border border-gray-100 bg-white p-5 md:p-6 shadow-sm">
+        <div class="flex items-center justify-between mb-6">
           <div>
-            <p
-              class="text-xs font-bold uppercase text-gray-400"
-            >
-              Đã hủy
-            </p>
+            <p class="text-xs font-black uppercase tracking-wider text-indigo-600">Tình trạng lịch khám</p>
+            <h3 class="mt-1 text-xl font-black text-gray-900">Tổng quan hôm nay</h3>
+          </div>
+          <button type="button" @click="loadMedicalReport" :disabled="loadingReport" class="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 text-gray-600 hover:bg-purple-100 hover:text-purple-700 disabled:opacity-50">
+            <i class="bi bi-arrow-clockwise" :class="{ 'animate-spin': loadingReport }"></i>
+          </button>
+        </div>
 
-            <h3
-              class="mt-2 text-3xl font-black text-rose-600"
-            >
-              {{ medicalReport.daHuy }}
-            </h3>
+        <div class="space-y-3">
+          <div class="flex items-center justify-between rounded-2xl border border-purple-100 bg-purple-50 p-4">
+            <div class="flex items-center gap-3">
+              <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-purple-700 text-white"><i class="bi bi-calendar3"></i></span>
+              <div><p class="text-xs font-bold text-gray-500">Tổng lịch hẹn</p><p class="text-2xl font-black text-gray-900">{{ medicalReport.tongLichHen }}</p></div>
+            </div>
+            <i class="bi bi-chevron-right text-purple-300"></i>
           </div>
 
-          <div
-            class="w-12 h-12 rounded-2xl bg-rose-50 flex items-center justify-center text-rose-600"
-          >
-            <i class="bi bi-x-circle text-xl"></i>
+          <div class="flex items-center justify-between rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
+            <div class="flex items-center gap-3">
+              <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-600 text-white"><i class="bi bi-calendar-check-fill"></i></span>
+              <div><p class="text-xs font-bold text-gray-500">Đã xác nhận</p><p class="text-2xl font-black text-gray-900">{{ medicalReport.daXacNhan }}</p></div>
+            </div>
+            <span class="rounded-full bg-white px-2.5 py-1 text-xs font-black text-emerald-700">Sẵn sàng</span>
+          </div>
+
+          <div class="flex items-center justify-between rounded-2xl border border-amber-100 bg-amber-50 p-4">
+            <div class="flex items-center gap-3">
+              <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500 text-white"><i class="bi bi-hourglass-split"></i></span>
+              <div><p class="text-xs font-bold text-gray-500">Chờ xác nhận</p><p class="text-2xl font-black text-gray-900">{{ medicalReport.choXacNhan }}</p></div>
+            </div>
+            <span class="rounded-full bg-white px-2.5 py-1 text-xs font-black text-amber-700">Cần xử lý</span>
+          </div>
+
+          <div class="flex items-center justify-between rounded-2xl border border-rose-100 bg-rose-50 p-4">
+            <div class="flex items-center gap-3">
+              <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-500 text-white"><i class="bi bi-calendar-x-fill"></i></span>
+              <div><p class="text-xs font-bold text-gray-500">Đã hủy</p><p class="text-2xl font-black text-gray-900">{{ medicalReport.daHuy }}</p></div>
+            </div>
+            <span class="rounded-full bg-white px-2.5 py-1 text-xs font-black text-rose-700">Đã đóng</span>
+          </div>
+        </div>
+
+        <div class="mt-5 rounded-2xl bg-gray-900 p-4 text-white">
+          <div class="flex items-start gap-3">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10"><i class="bi bi-lightning-charge-fill"></i></span>
+            <div>
+              <p class="text-sm font-black">Ưu tiên xử lý lịch chờ</p>
+              <p class="mt-1 text-xs leading-relaxed text-gray-300">Hiện có {{ medicalReport.choXacNhan }} lịch cần xác nhận sớm để tránh ảnh hưởng thời gian khám.</p>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Bộ lọc -->
+    <!-- REPORT HEADER -->
+    <section class="flex flex-col gap-4 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <p class="text-xs font-black uppercase tracking-wider text-purple-600">Dữ liệu từ hệ thống</p>
+        <h3 class="mt-1 text-2xl font-black text-gray-900">Báo cáo chi tiết lịch khám</h3>
+        <p class="mt-1 text-sm text-gray-400">Tra cứu lịch khám theo ngày, trạng thái, bệnh nhân, bác sĩ hoặc khoa.</p>
+      </div>
+      <button type="button" @click="loadMedicalReport" :disabled="loadingReport" class="inline-flex items-center justify-center rounded-2xl bg-gray-900 px-5 py-3 text-sm font-black text-white hover:bg-purple-800 disabled:opacity-50">
+        <i class="bi bi-arrow-repeat mr-2" :class="{ 'animate-spin': loadingReport }"></i>
+        Làm mới dữ liệu
+      </button>
+    </section>
 
-    <div
-      class="bg-white p-5 md:p-6 rounded-3xl border border-gray-100 shadow-sm"
-    >
-      <div
-        class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4"
-      >
-        <div>
-          <label
-            class="block text-xs font-bold text-gray-500 mb-2"
-          >
-            Từ ngày
-          </label>
-
-          <input
-            v-model="filters.tuNgay"
-            type="date"
-            class="w-full px-4 py-3 rounded-2xl border border-gray-200 outline-none focus:border-purple-600"
-          />
+    <!-- FILTERS -->
+    <section class="rounded-3xl border border-gray-100 bg-white p-5 md:p-6 shadow-sm">
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4">
+        <div class="xl:col-span-2">
+          <label class="mb-2 block text-xs font-black uppercase text-gray-500">Từ ngày</label>
+          <input v-model="filters.tuNgay" type="date" class="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition focus:border-purple-500 focus:bg-white focus:ring-4 focus:ring-purple-100" />
         </div>
-
-        <div>
-          <label
-            class="block text-xs font-bold text-gray-500 mb-2"
-          >
-            Đến ngày
-          </label>
-
-          <input
-            v-model="filters.denNgay"
-            type="date"
-            class="w-full px-4 py-3 rounded-2xl border border-gray-200 outline-none focus:border-purple-600"
-          />
+        <div class="xl:col-span-2">
+          <label class="mb-2 block text-xs font-black uppercase text-gray-500">Đến ngày</label>
+          <input v-model="filters.denNgay" type="date" class="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition focus:border-purple-500 focus:bg-white focus:ring-4 focus:ring-purple-100" />
         </div>
-
-        <div>
-          <label
-            class="block text-xs font-bold text-gray-500 mb-2"
-          >
-            Trạng thái
-          </label>
-
-          <select
-            v-model="filters.trangThai"
-            class="w-full px-4 py-3 rounded-2xl border border-gray-200 outline-none focus:border-purple-600 bg-white"
-          >
+        <div class="xl:col-span-2">
+          <label class="mb-2 block text-xs font-black uppercase text-gray-500">Trạng thái</label>
+          <select v-model="filters.trangThai" class="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition focus:border-purple-500 focus:bg-white focus:ring-4 focus:ring-purple-100">
             <option value="">Tất cả trạng thái</option>
-            <option value="CHO_XAC_NHAN">
-              Chờ xác nhận
-            </option>
-            <option value="DA_XAC_NHAN">
-              Đã xác nhận
-            </option>
-            <option value="DA_HUY">
-              Đã hủy
-            </option>
+            <option value="CHO_XAC_NHAN">Chờ xác nhận</option>
+            <option value="DA_XAC_NHAN">Đã xác nhận</option>
+            <option value="DA_HUY">Đã hủy</option>
           </select>
         </div>
-
-        <div>
-          <label
-            class="block text-xs font-bold text-gray-500 mb-2"
-          >
-            Tìm kiếm
-          </label>
-
-          <input
-            v-model="searchKeyword"
-            type="text"
-            placeholder="Tên bệnh nhân, bác sĩ..."
-            class="w-full px-4 py-3 rounded-2xl border border-gray-200 outline-none focus:border-purple-600"
-          />
+        <div class="xl:col-span-4">
+          <label class="mb-2 block text-xs font-black uppercase text-gray-500">Tìm kiếm nhanh</label>
+          <div class="relative">
+            <i class="bi bi-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+            <input v-model="searchKeyword" type="text" placeholder="Tên bệnh nhân, bác sĩ, khoa..." class="w-full rounded-2xl border border-gray-200 bg-gray-50 py-3 pl-11 pr-4 text-sm outline-none transition focus:border-purple-500 focus:bg-white focus:ring-4 focus:ring-purple-100" />
+          </div>
         </div>
-
-        <div class="flex items-end gap-2">
-          <button
-            type="button"
-            @click="loadMedicalReport"
-            :disabled="loadingReport"
-            class="flex-1 px-4 py-3 rounded-2xl bg-purple-700 text-white text-sm font-bold hover:bg-purple-800 disabled:opacity-50"
-          >
-            Lọc
-          </button>
-
-          <button
-            type="button"
-            @click="resetFilters"
-            class="px-4 py-3 rounded-2xl bg-gray-100 text-gray-600 text-sm font-bold hover:bg-gray-200"
-          >
-            Đặt lại
-          </button>
+        <div class="xl:col-span-2 flex items-end gap-2">
+          <button type="button" @click="loadMedicalReport" :disabled="loadingReport" class="flex-1 rounded-2xl bg-purple-700 px-4 py-3 text-sm font-black text-white hover:bg-purple-800 disabled:opacity-50">Lọc</button>
+          <button type="button" @click="resetFilters" class="rounded-2xl bg-gray-100 px-4 py-3 text-sm font-black text-gray-600 hover:bg-gray-200" title="Đặt lại"><i class="bi bi-arrow-counterclockwise"></i></button>
         </div>
       </div>
+    </section>
+
+    <div v-if="reportError" class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-bold text-rose-700">
+      <i class="bi bi-exclamation-triangle-fill mr-2"></i>{{ reportError }}
     </div>
 
-    <!-- Thông báo lỗi -->
-
-    <div
-      v-if="reportError"
-      class="p-4 rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 text-sm font-semibold"
-    >
-      <i class="bi bi-exclamation-triangle mr-2"></i>
-      {{ reportError }}
-    </div>
-
-    <!-- Bảng báo cáo -->
-
-    <div
-      class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden"
-    >
-      <div
-        class="px-6 py-5 border-b border-gray-100 flex items-center justify-between"
-      >
+    <!-- TABLE -->
+    <section class="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm">
+      <div class="flex flex-col gap-3 border-b border-gray-100 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 class="font-black text-gray-800">
-            Danh sách lịch khám
-          </h3>
-
-          <p class="text-xs text-gray-400 mt-1">
-            Có {{ filteredAppointments.length }} lịch khám
-          </p>
+          <h3 class="text-lg font-black text-gray-900">Danh sách lịch khám</h3>
+          <p class="mt-1 text-xs font-semibold text-gray-400">Hiển thị {{ filteredAppointments.length }} kết quả</p>
         </div>
+        <span class="w-fit rounded-full bg-purple-50 px-3 py-1.5 text-xs font-black text-purple-700">Cập nhật theo dữ liệu backend</span>
       </div>
 
-      <div
-        v-if="loadingReport"
-        class="py-16 text-center text-gray-400"
-      >
-        <i
-          class="bi bi-arrow-clockwise animate-spin text-3xl text-purple-700"
-        ></i>
-
-        <p class="mt-3 font-semibold">
-          Đang tải báo cáo...
-        </p>
+      <div v-if="loadingReport" class="py-20 text-center text-gray-400">
+        <i class="bi bi-arrow-clockwise animate-spin text-4xl text-purple-700"></i>
+        <p class="mt-3 font-bold">Đang tải báo cáo...</p>
       </div>
 
-      <div
-        v-else-if="filteredAppointments.length === 0"
-        class="py-16 text-center text-gray-400"
-      >
-        <i class="bi bi-calendar-x text-4xl"></i>
-
-        <p class="mt-3 font-semibold">
-          Không có dữ liệu lịch khám
-        </p>
+      <div v-else-if="filteredAppointments.length === 0" class="py-20 text-center text-gray-400">
+        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-gray-100"><i class="bi bi-calendar-x text-2xl"></i></div>
+        <p class="mt-4 font-black text-gray-600">Không có dữ liệu lịch khám</p>
+        <p class="mt-1 text-sm">Hãy thay đổi bộ lọc hoặc kiểm tra lại dữ liệu.</p>
       </div>
 
       <div v-else class="overflow-x-auto">
-        <table class="w-full min-w-[1050px]">
-          <thead class="bg-gray-50">
+        <table class="w-full min-w-[1100px]">
+          <thead class="bg-gray-50/80">
             <tr>
-              <th
-                class="px-5 py-4 text-left text-xs font-black uppercase text-gray-500"
-              >
-                STT
-              </th>
-
-              <th
-                class="px-5 py-4 text-left text-xs font-black uppercase text-gray-500"
-              >
-                Bệnh nhân
-              </th>
-
-              <th
-                class="px-5 py-4 text-left text-xs font-black uppercase text-gray-500"
-              >
-                Bác sĩ
-              </th>
-
-              <th
-                class="px-5 py-4 text-left text-xs font-black uppercase text-gray-500"
-              >
-                Khoa
-              </th>
-
-              <th
-                class="px-5 py-4 text-left text-xs font-black uppercase text-gray-500"
-              >
-                Ngày hẹn
-              </th>
-
-              <th
-                class="px-5 py-4 text-left text-xs font-black uppercase text-gray-500"
-              >
-                Khung giờ
-              </th>
-
-              <th
-                class="px-5 py-4 text-left text-xs font-black uppercase text-gray-500"
-              >
-                Trạng thái
-              </th>
-
-              <th
-                class="px-5 py-4 text-left text-xs font-black uppercase text-gray-500"
-              >
-                Nguồn tạo
-              </th>
+              <th class="px-5 py-4 text-left text-[11px] font-black uppercase tracking-wider text-gray-500">STT</th>
+              <th class="px-5 py-4 text-left text-[11px] font-black uppercase tracking-wider text-gray-500">Bệnh nhân</th>
+              <th class="px-5 py-4 text-left text-[11px] font-black uppercase tracking-wider text-gray-500">Bác sĩ phụ trách</th>
+              <th class="px-5 py-4 text-left text-[11px] font-black uppercase tracking-wider text-gray-500">Chuyên khoa</th>
+              <th class="px-5 py-4 text-left text-[11px] font-black uppercase tracking-wider text-gray-500">Ngày & giờ</th>
+              <th class="px-5 py-4 text-left text-[11px] font-black uppercase tracking-wider text-gray-500">Trạng thái</th>
+              <th class="px-5 py-4 text-left text-[11px] font-black uppercase tracking-wider text-gray-500">Nguồn tạo</th>
             </tr>
           </thead>
-
           <tbody class="divide-y divide-gray-100">
-            <tr
-              v-for="(item, index) in filteredAppointments"
-              :key="item.id"
-              class="hover:bg-purple-50/30 transition-colors"
-            >
-              <td
-                class="px-5 py-4 text-sm font-semibold text-gray-400"
-              >
-                {{ index + 1 }}
-              </td>
-
-              <td
-                class="px-5 py-4 text-sm font-bold text-gray-800"
-              >
-                {{ item.tenBenhNhan || 'Chưa cập nhật' }}
-              </td>
-
-              <td
-                class="px-5 py-4 text-sm font-semibold text-gray-700"
-              >
-                {{ item.tenBacSi || 'Chưa cập nhật' }}
-              </td>
-
-              <td
-                class="px-5 py-4 text-sm text-gray-600"
-              >
-                {{ item.tenKhoa || 'Chưa cập nhật' }}
-              </td>
-
-              <td
-                class="px-5 py-4 text-sm font-semibold text-gray-700"
-              >
-                {{ formatDate(item.ngayHen) }}
-              </td>
-
-              <td
-                class="px-5 py-4 text-sm text-gray-600"
-              >
-                {{ item.khungGio || 'Chưa cập nhật' }}
-              </td>
-
-              <td class="px-5 py-4">
-                <span
-                  class="inline-flex px-3 py-1.5 rounded-full border text-xs font-bold"
-                  :class="getStatusClass(item.trangThai)"
-                >
-                  {{ getStatusLabel(item.trangThai) }}
-                </span>
-              </td>
-
-              <td
-                class="px-5 py-4 text-sm text-gray-600"
-              >
-                {{ getSourceLabel(item.nguonTao) }}
-              </td>
+            <tr v-for="(item, index) in filteredAppointments" :key="item.id" class="transition hover:bg-purple-50/40">
+              <td class="px-5 py-4 text-sm font-bold text-gray-400">{{ index + 1 }}</td>
+              <td class="px-5 py-4"><div class="flex items-center gap-3"><div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-purple-100 font-black text-purple-700">{{ (item.tenBenhNhan || 'B').charAt(0).toUpperCase() }}</div><div><p class="text-sm font-black text-gray-800">{{ item.tenBenhNhan || 'Chưa cập nhật' }}</p><p class="text-xs text-gray-400">Mã lịch: #{{ item.id }}</p></div></div></td>
+              <td class="px-5 py-4 text-sm font-bold text-gray-700">{{ item.tenBacSi || 'Chưa cập nhật' }}</td>
+              <td class="px-5 py-4"><span class="rounded-xl bg-indigo-50 px-3 py-1.5 text-xs font-black text-indigo-700">{{ item.tenKhoa || 'Chưa cập nhật' }}</span></td>
+              <td class="px-5 py-4"><p class="text-sm font-black text-gray-700">{{ formatDate(item.ngayHen) }}</p><p class="mt-1 text-xs text-gray-400"><i class="bi bi-clock mr-1"></i>{{ item.khungGio || 'Chưa cập nhật' }}</p></td>
+              <td class="px-5 py-4"><span class="inline-flex rounded-full border px-3 py-1.5 text-xs font-black" :class="getStatusClass(item.trangThai)">{{ getStatusLabel(item.trangThai) }}</span></td>
+              <td class="px-5 py-4 text-sm font-semibold text-gray-600"><i class="bi mr-2" :class="item.nguonTao === 'ONLINE' ? 'bi-globe2 text-cyan-600' : 'bi-building text-purple-600'"></i>{{ getSourceLabel(item.nguonTao) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
-    </div>
-
+    </section>
   </div>
 </template>

@@ -119,6 +119,7 @@ function redirectByRole(role) {
 }
 
 async function handleLogin() {
+
   hideAlert()
   
   // Bypass cho Giám đốc
@@ -141,6 +142,7 @@ async function handleLogin() {
     return
   }
 
+
   if (loginForm.value.usePhone) {
     if (!loginForm.value.phone || !loginForm.value.otp) {
       showAlert('Vui lòng điền đầy đủ số điện thoại và mã OTP!', 'error')
@@ -157,21 +159,34 @@ async function handleLogin() {
         password: '123456'
       })
       const user = res.data
+      const backendRole = user.role || user.vaiTro
+
       const mappedUser = {
-        id: user.id,
-        fullName: user.fullName,
-        gender: user.gender,
-        phone: user.phone,
-        email: user.email,
-        address: user.address,
-        role: mapRole(user.role),
-        ngaySinh: user.ngaySinh
+        id: user.id || user.maTaiKhoan,
+        maTaiKhoan: user.maTaiKhoan || user.id,
+        fullName: user.fullName || user.hoTen || user.name || '',
+        hoTen: user.hoTen || user.fullName || user.name || '',
+        gender: user.gender || user.gioiTinh || '',
+        gioiTinh: user.gioiTinh || user.gender || '',
+        phone: user.phone || user.soDienThoai || '',
+        soDienThoai: user.soDienThoai || user.phone || '',
+        email: user.email || '',
+        address: user.address || user.diaChi || '',
+        diaChi: user.diaChi || user.address || '',
+        role: mapRole(backendRole),
+        vaiTro: backendRole,
+        ngaySinh: user.ngaySinh || '',
+        ngayLam: user.ngayLam || '',
+        avatar: user.anhNhanVien || user.avatar || '',
+        anhNhanVien: user.anhNhanVien || user.avatar || ''
       }
+
       localStorage.setItem('currentUser', JSON.stringify(mappedUser))
       showAlert('Đăng nhập thành công bằng số điện thoại!', 'success')
       setTimeout(() => {
         router.push('/')
       }, 1000)
+
     } catch (err) {
       showAlert(err.response?.data?.message || 'Không tìm thấy tài khoản tương ứng với số điện thoại này!', 'error')
     }
@@ -187,15 +202,26 @@ async function handleLogin() {
         password: loginForm.value.password
       })
       const user = res.data
+      const backendRole = user.role || user.vaiTro
+
       const mappedUser = {
-        id: user.id,
-        fullName: user.fullName,
-        gender: user.gender,
-        phone: user.phone,
-        email: user.email,
-        address: user.address,
-        role: mapRole(user.role),
-        ngaySinh: user.ngaySinh
+        id: user.id || user.maTaiKhoan,
+        maTaiKhoan: user.maTaiKhoan || user.id,
+        fullName: user.fullName || user.hoTen || user.name || '',
+        hoTen: user.hoTen || user.fullName || user.name || '',
+        gender: user.gender || user.gioiTinh || '',
+        gioiTinh: user.gioiTinh || user.gender || '',
+        phone: user.phone || user.soDienThoai || '',
+        soDienThoai: user.soDienThoai || user.phone || '',
+        email: user.email || '',
+        address: user.address || user.diaChi || '',
+        diaChi: user.diaChi || user.address || '',
+        role: mapRole(backendRole),
+        vaiTro: backendRole,
+        ngaySinh: user.ngaySinh || '',
+        ngayLam: user.ngayLam || '',
+        avatar: user.anhNhanVien || user.avatar || '',
+        anhNhanVien: user.anhNhanVien || user.avatar || ''
       }
       localStorage.setItem('currentUser', JSON.stringify(mappedUser))
       showAlert(`Chào mừng ${mappedUser.fullName} quay trở lại!`, 'success')

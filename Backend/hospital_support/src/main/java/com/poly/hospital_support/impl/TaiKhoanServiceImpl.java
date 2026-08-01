@@ -2,6 +2,8 @@ package com.poly.hospital_support.impl;
 
 import com.poly.hospital_support.dto.TaiKhoanResponse;
 import com.poly.hospital_support.entity.TaiKhoan;
+import com.poly.hospital_support.repository.BenhNhanRepository;
+import com.poly.hospital_support.repository.NhanVienRepository;
 import com.poly.hospital_support.repository.TaiKhoanRepository;
 import com.poly.hospital_support.service.TaiKhoanService;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +19,8 @@ public class TaiKhoanServiceImpl
         implements TaiKhoanService {
 
     private final TaiKhoanRepository taiKhoanRepository;
+    private final BenhNhanRepository benhNhanRepository;
+    private final NhanVienRepository nhanVienRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -36,6 +40,9 @@ public class TaiKhoanServiceImpl
         return taiKhoanRepository.findAll()
                 .stream()
                 .filter(taiKhoan -> {
+                    String displayName =
+                            resolveDisplayName(taiKhoan);
+
                     boolean matchSearch =
                             keyword.isBlank()
                                     || containsIgnoreCase(
@@ -44,6 +51,10 @@ public class TaiKhoanServiceImpl
                             )
                                     || containsIgnoreCase(
                                     taiKhoan.getSoDienThoai(),
+                                    keyword
+                            )
+                                    || containsIgnoreCase(
+                                    displayName,
                                     keyword
                             )
                                     || String.valueOf(
@@ -127,6 +138,58 @@ public class TaiKhoanServiceImpl
                 .contains(keyword);
     }
 
+    private String resolveDisplayName(
+            TaiKhoan taiKhoan
+    ) {
+        if (taiKhoan == null || taiKhoan.getId() == null) {
+            return "";
+        }
+
+        String role = taiKhoan.getVaiTro();
+
+        if ("BENH_NHAN".equalsIgnoreCase(role)) {
+            return benhNhanRepository
+                    .findByTaiKhoanId(taiKhoan.getId())
+                    .map(benhNhan -> benhNhan.getHoTen())
+                    .filter(name ->
+                            name != null && !name.isBlank()
+                    )
+                    .orElseGet(() ->
+                            fallbackDisplayName(taiKhoan)
+                    );
+        }
+
+        return nhanVienRepository
+                .findByTaiKhoanId(taiKhoan.getId())
+                .map(nhanVien -> nhanVien.getHoTen())
+                .filter(name ->
+                        name != null && !name.isBlank()
+                )
+                .orElseGet(() ->
+                        fallbackDisplayName(taiKhoan)
+                );
+    }
+
+    private String fallbackDisplayName(
+            TaiKhoan taiKhoan
+    ) {
+        if (
+                taiKhoan.getEmail() != null
+                        && !taiKhoan.getEmail().isBlank()
+        ) {
+            return taiKhoan.getEmail();
+        }
+
+        if (
+                taiKhoan.getSoDienThoai() != null
+                        && !taiKhoan.getSoDienThoai().isBlank()
+        ) {
+            return taiKhoan.getSoDienThoai();
+        }
+
+        return "Tài khoản #" + taiKhoan.getId();
+    }
+
     private TaiKhoanResponse convertToResponse(
             TaiKhoan taiKhoan
     ) {
@@ -145,6 +208,7 @@ public class TaiKhoanServiceImpl
                                 .intValue()
                 )
                 .ngayTao(taiKhoan.getNgayTao())
+                .hoTen(resolveDisplayName(taiKhoan))
                 .build();
     }
 }

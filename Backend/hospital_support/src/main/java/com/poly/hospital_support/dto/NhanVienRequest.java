@@ -30,4 +30,6 @@ public class NhanVienRequest {
     private Integer maKhoa;
 
     private String tenKhoa;
+
+    private String anhNhanVien;
 }

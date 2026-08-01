@@ -1,9 +1,11 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 import axios from 'axios'
-import TrinhSoanThao from '../../components/TrinhSoanThao.vue'
 
-const API_NEWS = 'http://localhost:8080/api/tin-tuc'
+const API_NEWS =
+  'http://localhost:8080/api/tin-tuc'
+const API_UPLOAD =
+  'http://localhost:8080/api/cai-dat/upload'
 const API_CATEGORIES =
   'http://localhost:8080/api/danh-muc-tin-tuc'
 
@@ -24,6 +26,9 @@ const showAddNewsModal = ref(false)
 const isEditingNews = ref(false)
 const savingNews = ref(false)
 const uploadingImage = ref(false)
+const uploadingContentImage = ref(false)
+const contentEditor = ref(null)
+const contentImageInput = ref(null)
 
 const newsForm = ref({
   id: null,
@@ -55,21 +60,32 @@ function resetNewsForm() {
 async function openAddNewsModal() {
   isEditingNews.value = false
 
+  uploadingImage.value = false
+  uploadingContentImage.value = false
+
   if (categories.value.length === 0) {
     await loadCategories()
   }
 
   resetNewsForm()
   showAddNewsModal.value = true
+
+  await nextTick()
+  syncEditorFromModel()
 }
 
-function openEditNewsModal(item) {
+async function openEditNewsModal(item) {
   isEditingNews.value = true
+
+  uploadingImage.value = false
+  uploadingContentImage.value = false
 
   newsForm.value = {
     id: item.id,
     title: item.title || '',
-    content: item.content || '',
+    content: normalizeContentImages(
+  item.content || ''
+),
     category: item.category || '',
     image: item.image || '',
     ghim: item.ghim || false,
@@ -78,9 +94,64 @@ function openEditNewsModal(item) {
   }
 
   showAddNewsModal.value = true
+
+  await nextTick()
+  syncEditorFromModel()
 }
 
-async function handleNewsImageFile(event) {
+function syncEditorFromModel() {
+  if (!contentEditor.value) {
+    return
+  }
+
+  const normalizedContent = normalizeContentImages(
+    newsForm.value.content || ''
+  )
+
+  newsForm.value.content = normalizedContent
+  contentEditor.value.innerHTML = normalizedContent
+}
+
+function syncModelFromEditor() {
+  if (!contentEditor.value) {
+    return
+  }
+
+  newsForm.value.content =
+    contentEditor.value.innerHTML
+}
+
+function runEditorCommand(command, value = null) {
+  contentEditor.value?.focus()
+  document.execCommand(command, false, value)
+  syncModelFromEditor()
+}
+
+function setEditorBlock(event) {
+  const tag = event.target.value
+
+  if (!tag) {
+    return
+  }
+
+  runEditorCommand('formatBlock', tag)
+}
+
+function insertEditorLink() {
+  const url = prompt('Nhập đường dẫn liên kết:')
+
+  if (!url) {
+    return
+  }
+
+  runEditorCommand('createLink', url)
+}
+
+function openContentImagePicker() {
+  contentImageInput.value?.click()
+}
+
+async function handleContentImageFile(event) {
   const file = event.target.files?.[0]
 
   if (!file) {
@@ -103,12 +174,13 @@ async function handleNewsImageFile(event) {
 
   const formData = new FormData()
   formData.append('file', file)
+  formData.append('type', 'news')
 
-  uploadingImage.value = true
+  uploadingContentImage.value = true
 
   try {
     const response = await axios.post(
-      `${API_NEWS}/upload`,
+      API_UPLOAD,
       formData,
       {
         headers: {
@@ -117,11 +189,94 @@ async function handleNewsImageFile(event) {
       }
     )
 
-    if (response.data?.url) {
-      newsForm.value.image = response.data.url
-    } else {
-      throw new Error('Server không trả về đường dẫn ảnh')
+    const imageUrl = getImageUrl(
+      response.data?.url
+    )
+
+    if (!imageUrl) {
+      throw new Error(
+        'Server không trả về đường dẫn ảnh'
+      )
     }
+
+    contentEditor.value?.focus()
+
+    document.execCommand(
+      'insertHTML',
+      false,
+      `<p><img src="${imageUrl}" alt="Ảnh bài viết" style="max-width:100%;height:auto;border-radius:12px;margin:12px auto;display:block;"></p>`
+    )
+
+    syncModelFromEditor()
+  } catch (error) {
+    console.error(
+      'Lỗi tải ảnh nội dung:',
+      error
+    )
+
+    alert(
+      error.response?.data?.error ||
+        'Không thể tải ảnh nội dung lên server!'
+    )
+  } finally {
+    uploadingContentImage.value = false
+
+    if (event.target) {
+      event.target.value = ''
+    }
+  }
+}
+
+async function handleNewsImageFile(event) {
+  const input = event.target
+  const file = input?.files?.[0]
+
+  if (!file) {
+    return
+  }
+
+  if (!file.type.startsWith('image/')) {
+    alert('Vui lòng chọn đúng định dạng ảnh.')
+    input.value = ''
+    return
+  }
+
+  const maxSize = 5 * 1024 * 1024
+
+  if (file.size > maxSize) {
+    alert('Ảnh không được vượt quá 5MB.')
+    input.value = ''
+    return
+  }
+
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('type', 'news')
+
+  uploadingImage.value = true
+
+  try {
+    const response = await axios.post(
+      API_UPLOAD,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      }
+    )
+
+    const imageUrl = getImageUrl(
+      response.data?.url
+    )
+
+    if (!imageUrl) {
+      throw new Error(
+        'Server không trả về đường dẫn ảnh'
+      )
+    }
+
+    newsForm.value.image = imageUrl
   } catch (error) {
     console.error(
       'Lỗi khi tải ảnh tin tức lên server:',
@@ -130,12 +285,81 @@ async function handleNewsImageFile(event) {
 
     alert(
       error.response?.data?.error ||
+        error.message ||
         'Không thể tải ảnh tin tức lên server!'
     )
   } finally {
     uploadingImage.value = false
-    event.target.value = ''
+
+    if (input) {
+      input.value = ''
+    }
   }
+}
+
+function getImageUrl(image) {
+  if (!image) {
+    return ''
+  }
+
+  const normalizedImage = String(image)
+    .trim()
+    .replaceAll('\\', '/')
+    .replace(/^public\//, '')
+
+  if (
+    normalizedImage.startsWith('http://') ||
+    normalizedImage.startsWith('https://') ||
+    normalizedImage.startsWith('data:') ||
+    normalizedImage.startsWith('blob:')
+  ) {
+    return normalizedImage
+  }
+
+  if (normalizedImage.startsWith('/')) {
+    return normalizedImage
+  }
+
+  return `/${normalizedImage}`
+}
+
+function normalizeContentImages(html) {
+  if (!html) {
+    return ''
+  }
+
+  const container = document.createElement('div')
+  container.innerHTML = html
+
+  const images = container.querySelectorAll('img')
+
+  images.forEach((image) => {
+    const currentSrc = image.getAttribute('src')
+
+    if (!currentSrc) {
+      return
+    }
+
+    let normalizedSrc = currentSrc
+      .trim()
+      .replaceAll('\\', '/')
+      .replace(/^public\//, '')
+      .replace(/^https?:\/\/localhost:\d+\//, '/')
+
+    if (
+      !normalizedSrc.startsWith('http://') &&
+      !normalizedSrc.startsWith('https://') &&
+      !normalizedSrc.startsWith('data:') &&
+      !normalizedSrc.startsWith('blob:') &&
+      !normalizedSrc.startsWith('/')
+    ) {
+      normalizedSrc = `/${normalizedSrc}`
+    }
+
+    image.setAttribute('src', normalizedSrc)
+  })
+
+  return container.innerHTML
 }
 
 async function saveNews() {
@@ -700,7 +924,7 @@ onMounted(() => {
               class="h-28 overflow-hidden border rounded-2xl bg-gray-50 flex items-center justify-center"
             >
               <img
-                :src="newsForm.image"
+                :src="getImageUrl(newsForm.image)"
                 alt="Ảnh xem trước"
                 class="w-full h-full object-cover"
               />
@@ -714,9 +938,97 @@ onMounted(() => {
               Nội dung chi tiết bài viết
             </label>
 
-            <TrinhSoanThao
-              v-model="newsForm.content"
-            />
+            <div class="news-editor border border-gray-200 rounded-2xl overflow-hidden bg-white focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-100 transition-all">
+              <div class="news-editor-toolbar flex flex-wrap items-center gap-1.5 p-2.5 border-b border-gray-200 bg-gray-50">
+                <select
+                  class="h-9 px-3 border border-gray-200 rounded-lg bg-white text-sm font-semibold text-gray-700 focus:outline-none focus:border-purple-500"
+                  @change="setEditorBlock"
+                >
+                  <option value="p">Đoạn văn</option>
+                  <option value="h2">Tiêu đề lớn</option>
+                  <option value="h3">Tiêu đề nhỏ</option>
+                  <option value="blockquote">Trích dẫn</option>
+                </select>
+
+                <span class="w-px h-6 bg-gray-200 mx-1"></span>
+
+                <button type="button" class="editor-tool" title="In đậm" @click="runEditorCommand('bold')">
+                  <i class="bi bi-type-bold"></i>
+                </button>
+
+                <button type="button" class="editor-tool" title="In nghiêng" @click="runEditorCommand('italic')">
+                  <i class="bi bi-type-italic"></i>
+                </button>
+
+                <button type="button" class="editor-tool" title="Gạch chân" @click="runEditorCommand('underline')">
+                  <i class="bi bi-type-underline"></i>
+                </button>
+
+                <button type="button" class="editor-tool" title="Chèn liên kết" @click="insertEditorLink">
+                  <i class="bi bi-link-45deg"></i>
+                </button>
+
+                <span class="w-px h-6 bg-gray-200 mx-1"></span>
+
+                <button type="button" class="editor-tool" title="Danh sách chấm" @click="runEditorCommand('insertUnorderedList')">
+                  <i class="bi bi-list-ul"></i>
+                </button>
+
+                <button type="button" class="editor-tool" title="Danh sách số" @click="runEditorCommand('insertOrderedList')">
+                  <i class="bi bi-list-ol"></i>
+                </button>
+
+                <button type="button" class="editor-tool" title="Căn trái" @click="runEditorCommand('justifyLeft')">
+                  <i class="bi bi-text-left"></i>
+                </button>
+
+                <button type="button" class="editor-tool" title="Căn giữa" @click="runEditorCommand('justifyCenter')">
+                  <i class="bi bi-text-center"></i>
+                </button>
+
+                <button type="button" class="editor-tool" title="Căn phải" @click="runEditorCommand('justifyRight')">
+                  <i class="bi bi-text-right"></i>
+                </button>
+
+                <span class="w-px h-6 bg-gray-200 mx-1"></span>
+
+                <button
+                  type="button"
+                  class="editor-tool text-purple-700"
+                  title="Thêm ảnh vào nội dung"
+                  :disabled="uploadingContentImage"
+                  @click="openContentImagePicker"
+                >
+                  <i
+                    :class="uploadingContentImage ? 'bi bi-arrow-clockwise animate-spin' : 'bi bi-image-fill'"
+                  ></i>
+                </button>
+
+                <input
+                  ref="contentImageInput"
+                  type="file"
+                  accept="image/*"
+                  class="hidden"
+                  @change="handleContentImageFile"
+                />
+
+                <button type="button" class="editor-tool" title="Hoàn tác" @click="runEditorCommand('undo')">
+                  <i class="bi bi-arrow-counterclockwise"></i>
+                </button>
+
+                <button type="button" class="editor-tool" title="Làm lại" @click="runEditorCommand('redo')">
+                  <i class="bi bi-arrow-clockwise"></i>
+                </button>
+              </div>
+
+              <div
+                ref="contentEditor"
+                contenteditable="true"
+                class="news-editor-content min-h-[260px] px-5 py-4 text-sm leading-7 text-gray-700 focus:outline-none"
+                data-placeholder="Nhập nội dung chi tiết bài viết..."
+                @input="syncModelFromEditor"
+              ></div>
+            </div>
           </div>
 
           <div class="flex gap-3 pt-4 border-t">
@@ -951,3 +1263,86 @@ onMounted(() => {
 
   </div>
 </template>
+
+<style scoped>
+.editor-tool {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  color: #4b5563;
+  transition: 0.2s ease;
+}
+
+.editor-tool:hover:not(:disabled) {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.editor-tool:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.news-editor-toolbar {
+  overflow: visible;
+}
+
+.news-editor-content:empty::before {
+  content: attr(data-placeholder);
+  color: #9ca3af;
+  pointer-events: none;
+}
+
+.news-editor-content :deep(h2) {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 800;
+  color: #1f2937;
+  margin: 1rem 0 0.5rem;
+}
+
+.news-editor-content :deep(h3) {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 800;
+  color: #374151;
+  margin: 0.9rem 0 0.4rem;
+}
+
+.news-editor-content :deep(p) {
+  margin: 0.45rem 0;
+}
+
+.news-editor-content :deep(ul) {
+  list-style: disc;
+  padding-left: 1.5rem;
+}
+
+.news-editor-content :deep(ol) {
+  list-style: decimal;
+  padding-left: 1.5rem;
+}
+
+.news-editor-content :deep(blockquote) {
+  border-left: 4px solid #7c3aed;
+  background: #f5f3ff;
+  color: #4c1d95;
+  padding: 0.75rem 1rem;
+  margin: 0.75rem 0;
+  border-radius: 0 0.75rem 0.75rem 0;
+}
+
+.news-editor-content :deep(a) {
+  color: #6d28d9;
+  text-decoration: underline;
+}
+
+.news-editor-content :deep(img) {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+}
+</style>

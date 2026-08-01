@@ -16,6 +16,16 @@ public class ThongTinLienHeController {
 
     @GetMapping
     public ResponseEntity<ThongTinLienHe> getThongTinLienHe() {
-        return ResponseEntity.ok(service.getThongTinLienHe());
+
+        return ResponseEntity.ok(
+                service.getThongTinLienHe());
+    }
+
+    @PutMapping
+    public ResponseEntity<ThongTinLienHe> updateThongTinLienHe(
+            @RequestBody ThongTinLienHe thongTinLienHe) {
+
+        return ResponseEntity.ok(
+                service.updateThongTinLienHe(thongTinLienHe));
     }
 }

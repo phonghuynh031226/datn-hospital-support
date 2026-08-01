@@ -1,8 +1,17 @@
 <script setup>
-import { ref, watch } from 'vue'
+import {
+  ref,
+  watch,
+  onMounted,
+  nextTick
+} from 'vue'
 import axios from 'axios'
 
 const API_UPLOAD = 'http://localhost:8080/api/cai-dat/upload'
+const API_CONTACT =
+  'http://localhost:8080/api/thong-tin-lien-he'
+const API_INTRO =
+'http://localhost:8080/api/gioi-thieu'
 
 const props = defineProps({
   systemConfig: {
@@ -29,6 +38,28 @@ const localConfig = ref({
 })
 
 const saving = ref(false)
+const savingContact = ref(false)
+
+const contact = ref({
+  id: 1,
+  diaChi: '',
+  soDienThoai: '',
+  email: '',
+  gioLamViec: '',
+  linkBanDo: ''
+})
+
+const intro = ref({
+  id: 1,
+  tieuDe: '',
+  noiDung: '',
+  ngayCapNhat: null
+})
+
+const savingIntro = ref(false)
+const introEditor = ref(null)
+const introImageInput = ref(null)
+const uploadingIntroImage = ref(false)
 
 const uploading = ref({
   logo: false,
@@ -157,6 +188,346 @@ function deleteBanner(key, bannerName) {
   localConfig.value[key] = ''
 }
 
+async function loadContact() {
+  try {
+    const { data } = await axios.get(API_CONTACT)
+
+    contact.value = {
+      id: data.id,
+      diaChi: data.diaChi || '',
+      soDienThoai: data.soDienThoai || '',
+      email: data.email || '',
+      gioLamViec: data.gioLamViec || '',
+      linkBanDo: data.linkBanDo || ''
+    }
+  } catch (error) {
+    console.error(
+      'Không tải được thông tin liên hệ',
+      error
+    )
+  }
+}
+
+async function loadIntroduction() {
+  try {
+    const { data } =
+      await axios.get(API_INTRO)
+
+    intro.value = {
+      id: data.id,
+      tieuDe: data.tieuDe || '',
+      noiDung: data.noiDung || '',
+      ngayCapNhat: data.ngayCapNhat
+    }
+
+    await nextTick()
+    syncIntroEditorFromModel()
+
+  } catch (e) {
+    console.error(
+      'Không tải được giới thiệu',
+      e
+    )
+  }
+}
+
+async function saveIntroduction() {
+
+  if (!intro.value.tieuDe.trim()) {
+
+    alert('Chưa nhập tiêu đề.')
+
+    return
+
+  }
+
+  savingIntro.value = true
+
+  try {
+
+    const { data } =
+      await axios.put(
+        API_INTRO,
+        intro.value
+      )
+
+    intro.value = data
+
+    alert(
+      'Đã lưu phần giới thiệu.'
+    )
+
+  } catch (e) {
+
+    console.error(e)
+
+    alert(
+      'Không thể lưu.'
+    )
+
+  } finally {
+
+    savingIntro.value = false
+
+  }
+
+}
+
+function syncIntroEditorFromModel() {
+  if (!introEditor.value) {
+    return
+  }
+
+  introEditor.value.innerHTML =
+    intro.value.noiDung || ''
+}
+
+function syncIntroModelFromEditor() {
+  if (!introEditor.value) {
+    return
+  }
+
+  intro.value.noiDung =
+    introEditor.value.innerHTML
+}
+
+function runIntroEditorCommand(
+  command,
+  value = null
+) {
+  introEditor.value?.focus()
+
+  document.execCommand(
+    command,
+    false,
+    value
+  )
+
+  syncIntroModelFromEditor()
+}
+
+function setIntroEditorBlock(event) {
+
+  const tag = event.target.value
+
+  if (!tag) {
+    return
+  }
+
+  runIntroEditorCommand(
+    'formatBlock',
+    tag
+  )
+
+}
+
+function insertIntroEditorLink() {
+
+  const url = prompt(
+    'Nhập đường dẫn liên kết:'
+  )
+
+  if (!url) {
+    return
+  }
+
+  runIntroEditorCommand(
+    'createLink',
+    url
+  )
+
+}
+
+function openIntroImagePicker() {
+
+  introImageInput.value?.click()
+
+}
+
+async function handleIntroImageFile(
+    event
+) {
+
+  const file =
+      event.target.files?.[0]
+
+  if (!file) return
+
+  if (
+      !file.type.startsWith(
+          'image/'
+      )
+  ) {
+
+      alert(
+          'Vui lòng chọn ảnh.'
+      )
+
+      return
+
+  }
+
+  const formData =
+      new FormData()
+
+  formData.append(
+      'file',
+      file
+  )
+
+  formData.append(
+      'type',
+      'news'
+  )
+
+  uploadingIntroImage.value = true
+
+  try {
+
+      const response =
+          await axios.post(
+              API_UPLOAD,
+              formData,
+              {
+                  headers: {
+                      'Content-Type':
+                          'multipart/form-data'
+                  }
+              }
+          )
+
+      const image =
+          response.data.url
+
+      introEditor.value.focus()
+
+      document.execCommand(
+          'insertHTML',
+          false,
+          `<p>
+<img
+src="${image}"
+style="
+max-width:100%;
+height:auto;
+border-radius:12px;
+margin:12px auto;
+display:block;
+">
+</p>`
+      )
+
+      syncIntroModelFromEditor()
+
+  } catch (e) {
+
+      console.error(e)
+
+      alert(
+          'Không upload được ảnh.'
+      )
+
+  } finally {
+
+      uploadingIntroImage.value = false
+
+      event.target.value = ''
+
+  }
+
+}
+
+async function saveContact() {
+  if (!contact.value.diaChi?.trim()) {
+    alert('Địa chỉ không được để trống.')
+    return
+  }
+
+  if (!contact.value.soDienThoai?.trim()) {
+    alert('Số điện thoại không được để trống.')
+    return
+  }
+
+  if (!contact.value.email?.trim()) {
+    alert('Email không được để trống.')
+    return
+  }
+
+  savingContact.value = true
+
+  try {
+    const payload = {
+      id: contact.value.id,
+      diaChi: contact.value.diaChi.trim(),
+      soDienThoai:
+        contact.value.soDienThoai.trim(),
+      email: contact.value.email.trim(),
+      gioLamViec:
+        contact.value.gioLamViec?.trim() || '',
+      linkBanDo:
+        contact.value.linkBanDo?.trim() || ''
+    }
+
+    const response = await axios.put(
+      API_CONTACT,
+      payload
+    )
+
+    contact.value = {
+      id: response.data.id,
+      diaChi: response.data.diaChi || '',
+      soDienThoai:
+        response.data.soDienThoai || '',
+      email: response.data.email || '',
+      gioLamViec:
+        response.data.gioLamViec || '',
+      linkBanDo:
+        response.data.linkBanDo || ''
+    }
+
+    alert(
+      'Cập nhật thông tin liên hệ thành công.'
+    )
+  } catch (error) {
+    console.error(
+      'Lỗi cập nhật thông tin liên hệ:',
+      error
+    )
+
+    alert(
+      error.response?.data?.message ||
+        'Không thể cập nhật thông tin liên hệ.'
+    )
+  } finally {
+    savingContact.value = false
+  }
+}
+
+function getMapUrl(value) {
+  if (!value) {
+    return ''
+  }
+
+  const text = String(value).trim()
+
+  const match = text.match(
+    /src=["']([^"']+)["']/i
+  )
+
+  if (match?.[1]) {
+    return match[1]
+  }
+
+  if (
+    text.startsWith('http://') ||
+    text.startsWith('https://')
+  ) {
+    return text
+  }
+
+  return ''
+}
+
 async function submitForm() {
   if (!localConfig.value.tenBenhVien?.trim()) {
     alert('Tên bệnh viện không được để trống.')
@@ -192,6 +563,14 @@ async function submitForm() {
     }, 800)
   }
 }
+
+onMounted(() => {
+
+    loadContact()
+
+    loadIntroduction()
+
+})  
 </script>
 
 <template>
@@ -321,6 +700,467 @@ async function submitForm() {
               </div>
             </div>
           </div>
+        </div>
+        <!-- THÔNG TIN LIÊN HỆ -->
+
+        <div class="pt-2">
+          <div class="border-b pb-3">
+            <h3
+              class="text-base font-bold text-purple-800"
+            >
+              <i class="bi bi-telephone-fill mr-2"></i>
+              Thông tin liên hệ
+            </h3>
+
+            <p class="text-xs text-gray-400 mt-1">
+              Cập nhật địa chỉ, số điện thoại, email,
+              giờ làm việc và bản đồ bệnh viện.
+            </p>
+          </div>
+
+          <div
+            class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5"
+          >
+            <!-- ĐỊA CHỈ -->
+
+            <div class="space-y-2">
+              <label
+                for="contact-address"
+                class="block text-xs text-gray-500 font-bold uppercase"
+              >
+                Địa chỉ
+              </label>
+
+              <input
+                id="contact-address"
+                v-model="contact.diaChi"
+                type="text"
+                placeholder="Nhập địa chỉ bệnh viện..."
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all text-sm"
+              />
+            </div>
+
+            <!-- SỐ ĐIỆN THOẠI -->
+
+            <div class="space-y-2">
+              <label
+                for="contact-phone"
+                class="block text-xs text-gray-500 font-bold uppercase"
+              >
+                Số điện thoại
+              </label>
+
+              <input
+                id="contact-phone"
+                v-model="contact.soDienThoai"
+                type="text"
+                placeholder="Nhập số điện thoại..."
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all text-sm"
+              />
+            </div>
+
+            <!-- EMAIL -->
+
+            <div class="space-y-2">
+              <label
+                for="contact-email"
+                class="block text-xs text-gray-500 font-bold uppercase"
+              >
+                Email
+              </label>
+
+              <input
+                id="contact-email"
+                v-model="contact.email"
+                type="email"
+                placeholder="Nhập email liên hệ..."
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all text-sm"
+              />
+            </div>
+
+            <!-- GIỜ LÀM VIỆC -->
+
+            <div class="space-y-2">
+              <label
+                for="contact-working-time"
+                class="block text-xs text-gray-500 font-bold uppercase"
+              >
+                Giờ làm việc
+              </label>
+
+              <input
+                id="contact-working-time"
+                v-model="contact.gioLamViec"
+                type="text"
+                placeholder="Ví dụ: Thứ 2 - Thứ 7, 7:00 - 17:00"
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all text-sm"
+              />
+            </div>
+          </div>
+
+          <!-- GOOGLE MAPS -->
+
+          <div class="space-y-2 mt-5">
+            <label
+              for="contact-map"
+              class="block text-xs text-gray-500 font-bold uppercase"
+            >
+              Google Maps
+            </label>
+
+
+            <p class="text-xs text-gray-400">
+              Có thể dán URL Google Maps Embed hoặc toàn bộ
+              mã iframe.
+            </p>
+          </div>
+
+          <!-- XEM TRƯỚC BẢN ĐỒ -->
+
+          <div
+            v-if="getMapUrl(contact.linkBanDo)"
+            class="mt-5 border border-gray-200 rounded-2xl overflow-hidden bg-gray-50"
+          >
+            <div
+              class="px-4 py-3 border-b border-gray-200 bg-white"
+            >
+              <p class="text-xs font-bold text-gray-600">
+                <i class="bi bi-map-fill mr-1"></i>
+                Xem trước bản đồ
+              </p>
+            </div>
+
+            <iframe
+              :src="getMapUrl(contact.linkBanDo)"
+              class="w-full h-72 border-0"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen
+            ></iframe>
+          </div>
+
+          <div
+            v-else
+            class="mt-5 h-40 border-2 border-dashed border-gray-200 rounded-2xl bg-gray-50 flex flex-col items-center justify-center text-gray-400"
+          >
+            <i class="bi bi-geo-alt text-3xl"></i>
+
+            <span class="text-xs font-semibold mt-2">
+              Chưa có bản đồ hợp lệ
+            </span>
+          </div>
+
+          <!-- NÚT LƯU LIÊN HỆ -->
+
+          <div class="flex justify-end mt-5">
+            <button
+              type="button"
+              :disabled="savingContact"
+              @click="saveContact"
+              class="py-3 px-6 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-2xl text-sm shadow transition-all"
+            >
+              <i
+                v-if="savingContact"
+                class="bi bi-arrow-clockwise animate-spin mr-2"
+              ></i>
+
+              <i
+                v-else
+                class="bi bi-floppy-fill mr-2"
+              ></i>
+
+              {{
+                savingContact
+                  ? 'Đang lưu thông tin liên hệ...'
+                  : 'Lưu thông tin liên hệ'
+              }}
+            </button>
+          </div>
+        </div>
+
+        <!-- GIỚI THIỆU BỆNH VIỆN -->
+
+        <div class="pt-2">
+          <div class="border-b pb-3">
+            <h3 class="text-base font-bold text-purple-800">
+              <i class="bi bi-file-earmark-richtext mr-2"></i>
+              Giới thiệu bệnh viện
+            </h3>
+
+            <p class="text-xs text-gray-400 mt-1">
+              Quản lý nội dung hiển thị tại trang Giới thiệu trên website.
+            </p>
+          </div>
+
+          <!-- Tiêu đề -->
+
+          <div class="mt-5 space-y-2">
+            <label
+              class="block text-xs text-gray-500 font-bold uppercase"
+            >
+              Tiêu đề
+            </label>
+
+            <input
+              v-model="intro.tieuDe"
+              type="text"
+              placeholder="Nhập tiêu đề..."
+              class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none"
+            />
+          </div>
+
+          <!-- Nội dung -->
+
+          <div class="mt-5 space-y-2">
+
+            <label
+              class="block text-xs text-gray-500 font-bold uppercase"
+            >
+              Nội dung giới thiệu
+            </label>
+
+            <div
+  class="intro-editor border border-gray-200 rounded-2xl overflow-hidden bg-white focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-100 transition-all"
+>
+  <!-- THANH CÔNG CỤ -->
+
+  <div
+    class="intro-editor-toolbar flex flex-wrap items-center gap-1.5 p-2.5 border-b border-gray-200 bg-gray-50"
+  >
+    <select
+      class="h-9 px-3 border border-gray-200 rounded-lg bg-white text-sm font-semibold text-gray-700 focus:outline-none focus:border-purple-500"
+      @change="setIntroEditorBlock"
+    >
+      <option value="p">Đoạn văn</option>
+      <option value="h2">Tiêu đề lớn</option>
+      <option value="h3">Tiêu đề nhỏ</option>
+      <option value="blockquote">Trích dẫn</option>
+    </select>
+
+    <span class="w-px h-6 bg-gray-200 mx-1"></span>
+
+    <button
+      type="button"
+      class="intro-editor-tool"
+      title="In đậm"
+      @click="runIntroEditorCommand('bold')"
+    >
+      <i class="bi bi-type-bold"></i>
+    </button>
+
+    <button
+      type="button"
+      class="intro-editor-tool"
+      title="In nghiêng"
+      @click="runIntroEditorCommand('italic')"
+    >
+      <i class="bi bi-type-italic"></i>
+    </button>
+
+    <button
+      type="button"
+      class="intro-editor-tool"
+      title="Gạch chân"
+      @click="runIntroEditorCommand('underline')"
+    >
+      <i class="bi bi-type-underline"></i>
+    </button>
+
+    <button
+      type="button"
+      class="intro-editor-tool"
+      title="Chèn liên kết"
+      @click="insertIntroEditorLink"
+    >
+      <i class="bi bi-link-45deg"></i>
+    </button>
+
+    <span class="w-px h-6 bg-gray-200 mx-1"></span>
+
+    <button
+      type="button"
+      class="intro-editor-tool"
+      title="Danh sách chấm"
+      @click="runIntroEditorCommand('insertUnorderedList')"
+    >
+      <i class="bi bi-list-ul"></i>
+    </button>
+
+    <button
+      type="button"
+      class="intro-editor-tool"
+      title="Danh sách số"
+      @click="runIntroEditorCommand('insertOrderedList')"
+    >
+      <i class="bi bi-list-ol"></i>
+    </button>
+
+    <button
+      type="button"
+      class="intro-editor-tool"
+      title="Căn trái"
+      @click="runIntroEditorCommand('justifyLeft')"
+    >
+      <i class="bi bi-text-left"></i>
+    </button>
+
+    <button
+      type="button"
+      class="intro-editor-tool"
+      title="Căn giữa"
+      @click="runIntroEditorCommand('justifyCenter')"
+    >
+      <i class="bi bi-text-center"></i>
+    </button>
+
+    <button
+      type="button"
+      class="intro-editor-tool"
+      title="Căn phải"
+      @click="runIntroEditorCommand('justifyRight')"
+    >
+      <i class="bi bi-text-right"></i>
+    </button>
+
+    <span class="w-px h-6 bg-gray-200 mx-1"></span>
+
+    <button
+      type="button"
+      class="intro-editor-tool text-purple-700"
+      title="Thêm ảnh vào nội dung"
+      :disabled="uploadingIntroImage"
+      @click="openIntroImagePicker"
+    >
+      <i
+        :class="
+          uploadingIntroImage
+            ? 'bi bi-arrow-clockwise animate-spin'
+            : 'bi bi-image-fill'
+        "
+      ></i>
+    </button>
+
+    <input
+      ref="introImageInput"
+      type="file"
+      accept="image/*"
+      class="hidden"
+      @change="handleIntroImageFile"
+    />
+
+    <button
+      type="button"
+      class="intro-editor-tool"
+      title="Hoàn tác"
+      @click="runIntroEditorCommand('undo')"
+    >
+      <i class="bi bi-arrow-counterclockwise"></i>
+    </button>
+
+    <button
+      type="button"
+      class="intro-editor-tool"
+      title="Làm lại"
+      @click="runIntroEditorCommand('redo')"
+    >
+      <i class="bi bi-arrow-clockwise"></i>
+    </button>
+  </div>
+
+  <!-- VÙNG SOẠN THẢO -->
+
+  <div
+    ref="introEditor"
+    contenteditable="true"
+    class="intro-editor-content min-h-[280px] px-5 py-4 text-sm leading-7 text-gray-700 focus:outline-none"
+    data-placeholder="Nhập nội dung giới thiệu bệnh viện..."
+    @input="syncIntroModelFromEditor"
+  ></div>
+</div>
+
+          </div>
+
+          <!-- Xem trước -->
+
+          <div class="mt-6">
+
+            <div
+              class="flex items-center justify-between border-b pb-2"
+            >
+
+              <h4 class="font-bold text-gray-700">
+
+                <i class="bi bi-eye-fill mr-2"></i>
+
+                Xem trước
+
+              </h4>
+
+              <span
+                class="text-xs text-gray-400"
+              >
+
+                HTML Preview
+
+              </span>
+
+            </div>
+
+            <div
+              class="mt-4 rounded-2xl border border-gray-200 bg-white p-6 min-h-[250px] overflow-auto"
+              v-html="intro.noiDung"
+            ></div>
+
+          </div>
+
+          <!-- Ngày cập nhật -->
+
+          <div
+            class="mt-4 text-xs text-gray-500"
+          >
+
+            <i class="bi bi-clock-history mr-1"></i>
+
+            Cập nhật:
+
+            <strong>
+
+              {{ intro.ngayCapNhat || 'Chưa có dữ liệu' }}
+
+            </strong>
+
+          </div>
+
+          <!-- Nút lưu -->
+
+          <div class="flex justify-end mt-6">
+
+            <button
+              type="button"
+              @click="saveIntroduction"
+              :disabled="savingIntro"
+              class="py-3 px-7 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white rounded-2xl font-bold"
+            >
+
+              <i
+                v-if="savingIntro"
+                class="bi bi-arrow-clockwise animate-spin mr-2"
+              ></i>
+
+              <i
+                v-else
+                class="bi bi-floppy-fill mr-2"
+              ></i>
+
+              {{ savingIntro
+                  ? 'Đang lưu...'
+                  : 'Lưu giới thiệu'
+              }}
+
+            </button>
+
+          </div>
+
         </div>
 
         <!-- DANH SÁCH BANNER -->

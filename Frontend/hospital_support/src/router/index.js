@@ -148,7 +148,22 @@ const router = createRouter({
 
 router.beforeEach((to, from) => {
   const userJson = localStorage.getItem('currentUser')
-  const currentUser = userJson ? JSON.parse(userJson) : null
+  let currentUser = null
+
+  try {
+    currentUser = userJson ? JSON.parse(userJson) : null
+  } catch (error) {
+    console.error('Dữ liệu đăng nhập không hợp lệ:', error)
+    localStorage.removeItem('currentUser')
+  }
+
+  // Xóa phiên đăng nhập giả cũ từng dùng id = 999.
+  // Người dùng phải đăng nhập lại bằng tài khoản thật từ backend.
+  if (currentUser?.id === 999) {
+    localStorage.removeItem('currentUser')
+    currentUser = null
+  }
+
   const userRole = currentUser ? currentUser.role : null
 
   // 1. Danh sách đường dẫn cho từng vai trò
