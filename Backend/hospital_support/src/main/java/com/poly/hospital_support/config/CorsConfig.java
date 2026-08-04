@@ -50,10 +50,8 @@ public class CorsConfig {
                                  * tới thư mục vật lý:
                                  * hospital_support/uploads/images/...
                                  */
-                                Path imageDirectory = Paths.get(
-                                                System.getProperty("user.dir"),
-                                                "uploads",
-                                                "images").toAbsolutePath().normalize();
+                                Path imageDirectory = Paths.get("d:/CODE/DU AN TOT NGHIEP/Backend/hospital_support/uploads/images")
+                                                .toAbsolutePath().normalize();
 
                                 String resourceLocation = imageDirectory.toUri().toString();
 

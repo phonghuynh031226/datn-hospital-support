@@ -113,7 +113,7 @@ async function loadNews() {
     const list = (response.data && response.data.content) || [];
     const pinnedList = list.filter(item => item.ghim === true || item.ghim == 1);
     if (pinnedList.length > 0) {
-      news.value = pinnedList.slice(0, 3).map(function (item) {
+      news.value = pinnedList.slice(0, 6).map(function (item) {
         let formattedDate = "";
         if (item.ngayTao) {
           const d = new Date(item.ngayTao);

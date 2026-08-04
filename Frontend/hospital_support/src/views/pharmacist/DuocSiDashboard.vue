@@ -2298,49 +2298,51 @@ const createVNPayPayment = async () => {
     <h2 class="text-xl font-bold mb-4 text-center text-slate-800">HÓA ĐƠN BIÊN LAI</h2>
     
     <table class="w-full text-left border-collapse mb-6">
-      <tr class="border-b">
-        <td class="py-2 font-semibold text-slate-600">Mã Đơn thuốc</td>
-        <td class="py-2 text-slate-900">{{ receiptPrescription?.code }}</td>
-      </tr>
-      <tr class="border-b">
-        <td class="py-2 font-semibold text-slate-600">Tên Bệnh nhân</td>
-        <td class="py-2 text-slate-900">{{ receiptPrescription?.patientName }}</td>
-      </tr>
-      <tr class="border-b">
-        <td class="py-2 font-semibold text-slate-600">Chuẩn đoán bác sĩ</td>
-        <td class="py-2 text-slate-900">{{ receiptPrescription?.diagnose }}</td>
-      </tr>
-      <tr class="border-b">
-        <td colspan="2" class="py-2 font-semibold text-slate-600">Loại thuốc:</td>
-      </tr>
-      <tr class="bg-slate-50">
-        <th class="py-2 px-2 border">Thuốc</th>
-        <th class="py-2 px-2 border">Số lượng</th>
-      </tr>
+      <tbody>
+        <tr class="border-b">
+          <td class="py-2 font-semibold text-slate-600">Mã Đơn thuốc</td>
+          <td class="py-2 text-slate-900">{{ receiptPrescription?.code }}</td>
+        </tr>
+        <tr class="border-b">
+          <td class="py-2 font-semibold text-slate-600">Tên Bệnh nhân</td>
+          <td class="py-2 text-slate-900">{{ receiptPrescription?.patientName }}</td>
+        </tr>
+        <tr class="border-b">
+          <td class="py-2 font-semibold text-slate-600">Chuẩn đoán bác sĩ</td>
+          <td class="py-2 text-slate-900">{{ receiptPrescription?.diagnose }}</td>
+        </tr>
+        <tr class="border-b">
+          <td colspan="2" class="py-2 font-semibold text-slate-600">Loại thuốc:</td>
+        </tr>
+        <tr class="bg-slate-50">
+          <th class="py-2 px-2 border">Thuốc</th>
+          <th class="py-2 px-2 border">Số lượng</th>
+        </tr>
 
 
-      <!-- Vòng lặp lấy từ danh sách 'medicines' -->
-    <!-- Vòng lặp lấy từ danh sách 'medicines' -->
-<tr v-for="(item, index) in receiptPrescription?.medicines" :key="index" class="border-b">
-  <!-- Sửa 'item.medicine?.name' thành 'item.medicine?.tenThuoc' hoặc 'item.medicine?.name' -->
-  <!-- Kiểm tra trong console xem tên thuộc tính hiển thị tên thuốc là gì (ví dụ: name, tenThuoc, hay ten) -->
-  <td class="py-2 px-2 border">
-    {{ item.medicine?.name || item.medicine?.tenThuoc || 'Chưa có tên' }}
-  </td>
-  <td class="py-2 px-2 border text-center">{{ item.soLuong }}</td>
-</tr>
+        <!-- Vòng lặp lấy từ danh sách 'medicines' -->
+        <!-- Vòng lặp lấy từ danh sách 'medicines' -->
+        <tr v-for="(item, index) in receiptPrescription?.medicines" :key="index" class="border-b">
+          <!-- Sửa 'item.medicine?.name' thành 'item.medicine?.tenThuoc' hoặc 'item.medicine?.name' -->
+          <!-- Kiểm tra trong console xem tên thuộc tính hiển thị tên thuốc là gì (ví dụ: name, tenThuoc, hay ten) -->
+          <td class="py-2 px-2 border">
+            {{ item.medicine?.name || item.medicine?.tenThuoc || 'Chưa có tên' }}
+          </td>
+          <td class="py-2 px-2 border text-center">{{ item.soLuong }}</td>
+        </tr>
 
 
-  <tr class="border-t-2 border-slate-300">
-  <td class="py-2 font-bold text-slate-800">Tổng tiền</td>
-  <td class="py-2 font-bold text-red-600">
-{{ activePrescriptionCosts.total.toLocaleString('vi-VN') }}đ
-  </td>
-</tr>
-      <tr>
-        <td class="py-2 font-semibold text-slate-600">Ngày</td>
-        <td class="py-2 text-slate-900">{{ receiptPrescription?.date }}</td>
-      </tr>
+        <tr class="border-t-2 border-slate-300">
+          <td class="py-2 font-bold text-slate-800">Tổng tiền</td>
+          <td class="py-2 font-bold text-red-600">
+            {{ activePrescriptionCosts.total.toLocaleString('vi-VN') }}đ
+          </td>
+        </tr>
+        <tr>
+          <td class="py-2 font-semibold text-slate-600">Ngày</td>
+          <td class="py-2 text-slate-900">{{ receiptPrescription?.date }}</td>
+        </tr>
+      </tbody>
     </table>
 
 
