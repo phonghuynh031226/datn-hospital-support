@@ -109,6 +109,9 @@ async function loadStock() {
 
     const thuocList = thuocRes.data
     const loList = nhapRes.data
+medicines.value = thuocList
+
+console.log("MEDICINES =", medicines.value)
 
     stock.value = thuocList.map(thuoc => {
 
@@ -275,16 +278,33 @@ function handleQuickRestock() {
 async function handleImportSubmit(f) {
     try {
 
-        const data = {
-            thuoc: {
+        let thuoc = {}
+
+        // Nếu chọn thuốc có sẵn
+        if (f.medicineId) {
+
+            thuoc = {
+                id: f.medicineId
+            }
+
+        } else {
+
+            // Nếu tự nhập thuốc mới
+            thuoc = {
                 tenThuoc: f.tenThuoc,
                 donViTinh: f.donViTinh,
                 donGia: f.donGiaNhap,
                 soLuongToiThieu: 10
-            },
+            }
+
+        }
+
+        const data = {
+
+            thuoc,
 
             nhanVien: {
-                id: 26
+                id: 1
             },
 
             soLo: f.soLo,
@@ -294,8 +314,10 @@ async function handleImportSubmit(f) {
             trangThai: f.trangThai
         }
 
-        console.log(data)
-
+        console.log("DATA GỬI =", data)
+console.log("f =", f)
+console.log("thuoc =", thuoc)
+console.log("data =", JSON.stringify(data, null, 2))
         await axios.post(API_NHAP, data)
 
         await loadStock()
@@ -309,7 +331,7 @@ async function handleImportSubmit(f) {
         alert(e.response?.data?.message || e.message)
 
     }
-}
+} 
 
 // function handleUpdateClassification(payload) {
 //   const list = [...stock.value]

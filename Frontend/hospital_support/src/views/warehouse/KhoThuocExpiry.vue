@@ -26,7 +26,7 @@ async function confirmDestroy() {
         return
     }
 
-    if (destroyQuantity.value > selectedMedicine.value.soLuongConLai) {
+   if (destroyQuantity.value > selectedMedicine.value.soLuongTon) {
         alert("Số lượng hủy lớn hơn tồn kho!")
         return
     }
@@ -38,9 +38,9 @@ async function confirmDestroy() {
                 id: selectedMedicine.value.id
             },
             nhanVien: {
-                id: 26
+                id: 1
             },
-            soLuongXuat: Number(destroyQuantity.value),
+               soLuongXuat: Number(destroyQuantity.value),
             lyDo: "HET_HAN",
             ghiChu: destroyNote.value
         }
@@ -88,6 +88,7 @@ watch(selectedMedicine, (value) => {
     console.log("Tên thuốc:", value?.tenThuoc)
     console.log("HSD:", value?.hanSuDung)
     console.log("Số lượng:", value?.soLuongConLai)
+// console.log("THUỐC ĐƯỢC CHỌN:", JSON.stringify(value, null, 2))
 
     console.log(value)
 })
@@ -337,7 +338,30 @@ Xuất thuốc hủy
     </option>
 </select>
 
+<!-- <pre>{{ selectedMedicine }}</pre> -->
 </div>
+
+<div
+  v-if="selectedMedicine"
+  class="mt-3 p-3 rounded-lg bg-blue-50 border border-blue-200"
+>
+    <p class="font-semibold">
+        📦 Thuốc:
+        {{ selectedMedicine.tenThuoc }}
+    </p>
+
+    <p>
+        📋 Lô:
+        {{ selectedMedicine.lots[0]?.soLo }}
+    </p>
+
+    <p>
+        💊 Còn:
+        {{ selectedMedicine.lots[0]?.soLuongConLai }}
+        {{ selectedMedicine.donViTinh }}
+    </p>
+</div>
+
 
 <div>
 
