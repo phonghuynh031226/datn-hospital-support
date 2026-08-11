@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 
 const props = defineProps({
   staff: {
@@ -11,192 +11,75 @@ const props = defineProps({
 const activePeriod = ref('month')
 
 // ===============================
-// DỮ LIỆU TỔNG QUAN HIỆN TẠI
+// DỮ LIỆU TỔNG QUAN TỪ BACKEND
 // ===============================
 
-const analyticsData = {
-  week: {
-    revenue: 32400000,
-    patients: 310,
-    efficiency: [
-      {
-        name: 'Khoa Tim mạch',
-        patients: 78,
-        rate: 82,
-        color: 'bg-indigo-600'
-      },
-      {
-        name: 'Khoa Nội tổng quát',
-        patients: 105,
-        rate: 88,
-        color: 'bg-emerald-600'
-      },
-      {
-        name: 'Khoa Ngoại khoa',
-        patients: 45,
-        rate: 60,
-        color: 'bg-amber-600'
-      },
-      {
-        name: 'Khoa Sản phụ khoa',
-        patients: 38,
-        rate: 70,
-        color: 'bg-rose-600'
-      },
-      {
-        name: 'Khoa Mắt',
-        patients: 44,
-        rate: 75,
-        color: 'bg-purple-600'
-      }
-    ]
-  },
+const loadingAnalytics = ref(false)
+const dbAnalytics = ref({
+  revenue: 0,
+  tienKham: 0,
+  tienThuoc: 0,
+  patients: 0,
+  dispensedPrescriptions: 0,
+  receptionsOnline: 0,
+  receptionsCounter: 0,
+  receptionsTotal: 0,
+  completedExams: 0,
+  efficiency: [],
+  chart: {
+    labels: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
+    values: [0, 0, 0, 0, 0, 0, 0]
+  }
+})
 
-  month: {
-    revenue: 154200000,
-    patients: 1420,
-    efficiency: [
-      {
-        name: 'Khoa Tim mạch',
-        patients: 350,
-        rate: 85,
-        color: 'bg-indigo-600'
-      },
-      {
-        name: 'Khoa Nội tổng quát',
-        patients: 480,
-        rate: 92,
-        color: 'bg-emerald-600'
-      },
-      {
-        name: 'Khoa Ngoại khoa',
-        patients: 210,
-        rate: 65,
-        color: 'bg-amber-600'
-      },
-      {
-        name: 'Khoa Sản phụ khoa',
-        patients: 180,
-        rate: 78,
-        color: 'bg-rose-600'
-      },
-      {
-        name: 'Khoa Mắt',
-        patients: 200,
-        rate: 80,
-        color: 'bg-purple-600'
-      }
-    ]
-  },
+const loadAnalyticsData = async () => {
+  loadingAnalytics.value = true
+  try {
+    const response = await fetch(`http://localhost:8080/api/giam-doc/bao-cao-kham-benh/analytics?period=${activePeriod.value}`)
+    if (!response.ok) throw new Error('Không tải được phân tích doanh thu')
+    const data = await response.json()
+    
+    // Đổi đơn vị sang triệu đồng cho biểu đồ nếu cần
+    let chartValues = data.chart?.values ?? [];
+    let convertedValues = chartValues.map(val => Number((val / 1000000).toFixed(2)));
 
-  quarter: {
-    revenue: 462600000,
-    patients: 4260,
-    efficiency: [
-      {
-        name: 'Khoa Tim mạch',
-        patients: 1050,
-        rate: 87,
-        color: 'bg-indigo-600'
-      },
-      {
-        name: 'Khoa Nội tổng quát',
-        patients: 1440,
-        rate: 93,
-        color: 'bg-emerald-600'
-      },
-      {
-        name: 'Khoa Ngoại khoa',
-        patients: 630,
-        rate: 68,
-        color: 'bg-amber-600'
-      },
-      {
-        name: 'Khoa Sản phụ khoa',
-        patients: 540,
-        rate: 79,
-        color: 'bg-rose-600'
-      },
-      {
-        name: 'Khoa Mắt',
-        patients: 600,
-        rate: 82,
-        color: 'bg-purple-600'
+    dbAnalytics.value = {
+      revenue: data.revenue ?? 0,
+      tienKham: data.tienKham ?? 0,
+      tienThuoc: data.tienThuoc ?? 0,
+      patients: data.patients ?? 0,
+      dispensedPrescriptions: data.dispensedPrescriptions ?? 0,
+      receptionsOnline: data.receptionsOnline ?? 0,
+      receptionsCounter: data.receptionsCounter ?? 0,
+      receptionsTotal: data.receptionsTotal ?? 0,
+      completedExams: data.completedExams ?? 0,
+      efficiency: Array.isArray(data.efficiency) ? data.efficiency : [],
+      chart: {
+        labels: data.chart?.labels ?? [],
+        values: convertedValues.length ? convertedValues : [0, 0, 0, 0, 0, 0, 0]
       }
-    ]
-  },
-
-  year: {
-    revenue: 1895000000,
-    patients: 16800,
-    efficiency: [
-      {
-        name: 'Khoa Tim mạch',
-        patients: 4200,
-        rate: 89,
-        color: 'bg-indigo-600'
-      },
-      {
-        name: 'Khoa Nội tổng quát',
-        patients: 5600,
-        rate: 94,
-        color: 'bg-emerald-600'
-      },
-      {
-        name: 'Khoa Ngoại khoa',
-        patients: 2500,
-        rate: 72,
-        color: 'bg-amber-600'
-      },
-      {
-        name: 'Khoa Sản phụ khoa',
-        patients: 2100,
-        rate: 81,
-        color: 'bg-rose-600'
-      },
-      {
-        name: 'Khoa Mắt',
-        patients: 2400,
-        rate: 84,
-        color: 'bg-purple-600'
-      }
-    ]
+    }
+  } catch (error) {
+    console.error('Lỗi tải dữ liệu phân tích:', error)
+  } finally {
+    loadingAnalytics.value = false
   }
 }
 
 const currentRevenue = computed(
-  () => analyticsData[activePeriod.value].revenue
+  () => dbAnalytics.value.revenue
 )
 
 const currentPatients = computed(
-  () => analyticsData[activePeriod.value].patients
+  () => dbAnalytics.value.patients
 )
 
 const currentEfficiency = computed(
-  () => analyticsData[activePeriod.value].efficiency
+  () => dbAnalytics.value.efficiency
 )
 
-const revenueChartData = {
-  week: {
-    labels: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
-    values: [3.8, 4.6, 4.1, 5.3, 4.7, 5.1, 4.8]
-  },
-  month: {
-    labels: ['Tuần 1', 'Tuần 2', 'Tuần 3', 'Tuần 4'],
-    values: [32.4, 36.8, 39.5, 45.5]
-  },
-  quarter: {
-    labels: ['Tháng 1', 'Tháng 2', 'Tháng 3'],
-    values: [142.8, 151.6, 168.2]
-  },
-  year: {
-    labels: ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'],
-    values: [128, 136, 145, 151, 158, 164, 149, 172, 181, 176, 192, 243]
-  }
-}
-
 const currentRevenueChart = computed(
-  () => revenueChartData[activePeriod.value]
+  () => dbAnalytics.value.chart
 )
 
 const chartWidth = 760
@@ -431,6 +314,11 @@ const getSourceLabel = source => {
 
 onMounted(() => {
   loadMedicalReport()
+  loadAnalyticsData()
+})
+
+watch(activePeriod, () => {
+  loadAnalyticsData()
 })
 </script>
 
@@ -492,59 +380,123 @@ onMounted(() => {
     </section>
 
     <!-- KPI CARDS -->
-    <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+    <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+      <!-- Card 1: Doanh thu -->
       <article class="group relative overflow-hidden rounded-3xl border border-purple-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
         <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-purple-100/70"></div>
-        <div class="relative flex items-start justify-between gap-4">
-          <div>
-            <p class="text-[11px] font-black uppercase tracking-wider text-gray-400">Tổng doanh thu</p>
-            <h3 class="mt-2 text-2xl font-black text-gray-900">{{ currentRevenue.toLocaleString('vi-VN') }}đ</h3>
-            <p class="mt-2 text-xs font-bold text-emerald-600"><i class="bi bi-arrow-up-right mr-1"></i>Tăng 12% so với kỳ trước</p>
+        <div class="relative flex flex-col justify-between h-full min-h-[110px]">
+          <div class="relative flex items-start justify-between gap-4">
+            <div>
+              <p class="text-[11px] font-black uppercase tracking-wider text-gray-400">Tổng doanh thu</p>
+              <h3 class="mt-2 text-2xl font-black text-gray-900">{{ currentRevenue.toLocaleString('vi-VN') }}đ</h3>
+            </div>
+            <div class="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-700 text-white shadow-lg shadow-purple-200">
+              <i class="bi bi-cash-stack text-xl"></i>
+            </div>
           </div>
-          <div class="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-700 text-white shadow-lg shadow-purple-200">
-            <i class="bi bi-cash-stack text-xl"></i>
-          </div>
-        </div>
-      </article>
-
-      <article class="group relative overflow-hidden rounded-3xl border border-cyan-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-        <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-cyan-100/70"></div>
-        <div class="relative flex items-start justify-between gap-4">
-          <div>
-            <p class="text-[11px] font-black uppercase tracking-wider text-gray-400">Lượt bệnh nhân</p>
-            <h3 class="mt-2 text-2xl font-black text-gray-900">{{ currentPatients.toLocaleString('vi-VN') }} lượt</h3>
-            <p class="mt-2 text-xs font-bold text-cyan-700"><i class="bi bi-people-fill mr-1"></i>Lưu lượng trong kỳ</p>
-          </div>
-          <div class="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-600 text-white shadow-lg shadow-cyan-200">
-            <i class="bi bi-person-heart text-xl"></i>
+          <div class="mt-3 pt-3 border-t border-gray-100 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+            <div>
+              <span class="text-gray-400 font-medium">Tiền khám:</span>
+              <span class="ml-1 font-bold text-indigo-600">{{ dbAnalytics.tienKham.toLocaleString('vi-VN') }}đ</span>
+            </div>
+            <div>
+              <span class="text-gray-400 font-medium">Tiền thuốc:</span>
+              <span class="ml-1 font-bold text-purple-600">{{ dbAnalytics.tienThuoc.toLocaleString('vi-VN') }}đ</span>
+            </div>
           </div>
         </div>
       </article>
 
+      <!-- Card 2: Ca tiếp đón (Online vs Quầy) -->
+      <article class="group relative overflow-hidden rounded-3xl border border-blue-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+        <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-blue-100/70"></div>
+        <div class="relative flex flex-col justify-between h-full min-h-[110px]">
+          <div class="relative flex items-start justify-between gap-4">
+            <div>
+              <p class="text-[11px] font-black uppercase tracking-wider text-gray-400">Ca tiếp đón bệnh nhân</p>
+              <h3 class="mt-2 text-2xl font-black text-gray-900">{{ dbAnalytics.receptionsTotal }} ca</h3>
+            </div>
+            <div class="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-200">
+              <i class="bi bi-people-fill text-xl"></i>
+            </div>
+          </div>
+          <div class="mt-3 pt-3 border-t border-gray-100 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+            <div>
+              <span class="text-gray-400 font-medium">Online:</span>
+              <span class="ml-1 font-bold text-cyan-600">{{ dbAnalytics.receptionsOnline }} ca</span>
+            </div>
+            <div>
+              <span class="text-gray-400 font-medium">Tại quầy:</span>
+              <span class="ml-1 font-bold text-blue-650">{{ dbAnalytics.receptionsCounter }} ca</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 3: Số đơn thuốc đã cấp phát -->
       <article class="group relative overflow-hidden rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
         <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-emerald-100/70"></div>
-        <div class="relative flex items-start justify-between gap-4">
-          <div>
-            <p class="text-[11px] font-black uppercase tracking-wider text-gray-400">Lịch đã xác nhận</p>
-            <h3 class="mt-2 text-2xl font-black text-gray-900">{{ medicalReport.daXacNhan }}</h3>
-            <p class="mt-2 text-xs font-bold text-emerald-700"><i class="bi bi-check-circle-fill mr-1"></i>Đã sẵn sàng khám</p>
-          </div>
-          <div class="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-200">
-            <i class="bi bi-calendar2-check text-xl"></i>
+        <div class="relative flex flex-col justify-between h-full min-h-[110px]">
+          <div class="relative flex items-start justify-between gap-4">
+            <div>
+              <p class="text-[11px] font-black uppercase tracking-wider text-gray-400">Đơn thuốc đã cấp phát</p>
+              <h3 class="mt-2 text-2xl font-black text-gray-900">{{ dbAnalytics.dispensedPrescriptions }} đơn</h3>
+              <p class="mt-2 text-xs font-bold text-emerald-700"><i class="bi bi-capsule-hd mr-1"></i>Trạng thái đã phát thuốc</p>
+            </div>
+            <div class="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-200">
+              <i class="bi bi-capsule text-xl"></i>
+            </div>
           </div>
         </div>
       </article>
 
+      <!-- Card 4: Số ca đã khám xong -->
+      <article class="group relative overflow-hidden rounded-3xl border border-cyan-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+        <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-cyan-100/70"></div>
+        <div class="relative flex flex-col justify-between h-full min-h-[110px]">
+          <div class="relative flex items-start justify-between gap-4">
+            <div>
+              <p class="text-[11px] font-black uppercase tracking-wider text-gray-400">Số ca khám hoàn thành</p>
+              <h3 class="mt-2 text-2xl font-black text-gray-900">{{ dbAnalytics.completedExams }} ca</h3>
+              <p class="mt-2 text-xs font-bold text-cyan-700"><i class="bi bi-clipboard2-pulse mr-1"></i>Đã hoàn thành khám & kê đơn</p>
+            </div>
+            <div class="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-600 text-white shadow-lg shadow-cyan-200">
+              <i class="bi bi-activity text-xl"></i>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 5: Lịch đã xác nhận -->
+      <article class="group relative overflow-hidden rounded-3xl border border-indigo-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+        <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-indigo-100/70"></div>
+        <div class="relative flex flex-col justify-between h-full min-h-[110px]">
+          <div class="relative flex items-start justify-between gap-4">
+            <div>
+              <p class="text-[11px] font-black uppercase tracking-wider text-gray-400">Lịch đã xác nhận</p>
+              <h3 class="mt-2 text-2xl font-black text-gray-900">{{ medicalReport.daXacNhan }} ca</h3>
+              <p class="mt-2 text-xs font-bold text-indigo-700"><i class="bi bi-calendar-check mr-1"></i>Sắp diễn ra</p>
+            </div>
+            <div class="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-200">
+              <i class="bi bi-calendar2-check text-xl"></i>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 6: Chờ xác nhận -->
       <article class="group relative overflow-hidden rounded-3xl border border-amber-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
         <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-amber-100/70"></div>
-        <div class="relative flex items-start justify-between gap-4">
-          <div>
-            <p class="text-[11px] font-black uppercase tracking-wider text-gray-400">Chờ xác nhận</p>
-            <h3 class="mt-2 text-2xl font-black text-gray-900">{{ medicalReport.choXacNhan }}</h3>
-            <p class="mt-2 text-xs font-bold text-amber-700"><i class="bi bi-hourglass-split mr-1"></i>Cần xử lý sớm</p>
-          </div>
-          <div class="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-lg shadow-amber-200">
-            <i class="bi bi-hourglass-bottom text-xl"></i>
+        <div class="relative flex flex-col justify-between h-full min-h-[110px]">
+          <div class="relative flex items-start justify-between gap-4">
+            <div>
+              <p class="text-[11px] font-black uppercase tracking-wider text-gray-400">Chờ xác nhận</p>
+              <h3 class="mt-2 text-2xl font-black text-gray-900">{{ medicalReport.choXacNhan }} ca</h3>
+              <p class="mt-2 text-xs font-bold text-amber-700"><i class="bi bi-hourglass-split mr-1"></i>Cần duyệt gấp</p>
+            </div>
+            <div class="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-lg shadow-amber-200">
+              <i class="bi bi-hourglass-bottom text-xl"></i>
+            </div>
           </div>
         </div>
       </article>
@@ -736,6 +688,34 @@ onMounted(() => {
               <p class="text-sm font-black">Ưu tiên xử lý lịch chờ</p>
               <p class="mt-1 text-xs leading-relaxed text-gray-300">Hiện có {{ medicalReport.choXacNhan }} lịch cần xác nhận sớm để tránh ảnh hưởng thời gian khám.</p>
             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEPARTMENT PERFORMANCE (HIỆU SUẤT CÁC KHOA) -->
+    <section class="rounded-3xl border border-gray-100 bg-white p-5 md:p-6 shadow-sm">
+      <div class="mb-6">
+        <p class="text-xs font-black uppercase tracking-wider text-purple-600">Vận hành chuyên khoa</p>
+        <h3 class="mt-1 text-xl font-black text-gray-900">Hiệu suất hoạt động các khoa</h3>
+        <p class="mt-1 text-sm text-gray-400">Tỷ lệ đóng góp lượt khám và số lượng bệnh nhân của từng chuyên khoa trong kỳ.</p>
+      </div>
+
+      <div v-if="currentEfficiency.length === 0" class="py-8 text-center text-gray-400 font-bold">
+        Chưa có dữ liệu hiệu suất khoa cho kỳ này.
+      </div>
+      <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <div v-for="dept in currentEfficiency" :key="dept.name" class="rounded-2xl border border-gray-100 bg-gray-50/50 p-4 transition hover:bg-white hover:shadow-md">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-black text-gray-800">{{ dept.name }}</span>
+            <span class="rounded-full bg-purple-50 px-2.5 py-1 text-xs font-black text-purple-700">{{ dept.patients }} lượt</span>
+          </div>
+          <div class="relative w-full h-3 rounded-full bg-gray-100 overflow-hidden">
+            <div class="absolute top-0 left-0 h-full rounded-full transition-all duration-500" :class="dept.color || 'bg-purple-600'" :style="{ width: `${dept.rate}%` }"></div>
+          </div>
+          <div class="flex justify-between items-center mt-2 text-xs font-bold text-gray-400">
+            <span>Hiệu suất/Tỷ lệ</span>
+            <span class="text-gray-700 font-extrabold">{{ dept.rate }}%</span>
           </div>
         </div>
       </div>

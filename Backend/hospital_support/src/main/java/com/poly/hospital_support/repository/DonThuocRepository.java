@@ -38,6 +38,9 @@ public interface DonThuocRepository extends JpaRepository<DonThuoc, Integer> {
     @Query(value = "SELECT SUM(tong_tien) FROM don_thuoc WHERE trang_thai = 'DA_PHAT_THUOC' AND DATE(ngay_tao) BETWEEN :from AND :to", nativeQuery = true)
     BigDecimal tinhDoanhThuThuocTheoThoiGian(@Param("from") LocalDate from, @Param("to") LocalDate to);
 
+    @Query(value = "SELECT COUNT(*) FROM don_thuoc WHERE trang_thai = 'DA_PHAT_THUOC' AND DATE(ngay_tao) BETWEEN :from AND :to", nativeQuery = true)
+    long countPrescriptionsDispensed(@Param("from") LocalDate from, @Param("to") LocalDate to);
+
     List<DonThuoc> findByTrangThai(String trangThai);
 
 }

@@ -8,8 +8,12 @@ const API_CA_LAM_VIEC =
 const API_NHAN_VIEN =
   'http://localhost:8080/api/bac-si/giam-doc/nhan-vien'
 
+const API_VI_TRI_PHONG =
+  'http://localhost:8080/api/vi-tri-phong'
+
 const schedules = ref([])
 const doctors = ref([])
+const rooms = ref([])
 
 const searchKeyword = ref('')
 const loading = ref(false)
@@ -164,6 +168,28 @@ async function loadDoctors() {
 
     showToast(
       'Không thể tải danh sách bác sĩ',
+      'error'
+    )
+  }
+}
+
+async function loadRooms() {
+  try {
+    const response = await axios.get(
+      API_VI_TRI_PHONG
+    )
+
+    rooms.value = Array.isArray(response.data)
+      ? response.data
+      : []
+  } catch (error) {
+    console.error(
+      'Lỗi tải danh sách phòng khám:',
+      error
+    )
+    rooms.value = []
+    showToast(
+      'Không thể tải danh sách phòng khám',
       'error'
     )
   }
@@ -468,7 +494,8 @@ function shiftClass(caLam) {
 onMounted(async () => {
   await Promise.all([
     loadSchedules(),
-    loadDoctors()
+    loadDoctors(),
+    loadRooms()
   ])
 })
 </script>
@@ -998,18 +1025,24 @@ onMounted(async () => {
               <span class="text-red-500">*</span>
             </label>
 
-            <input
+            <select
               v-model="form.phongKham"
-              type="text"
-              maxlength="50"
-              placeholder="Ví dụ: A001 - Phòng khám tim mạch"
               class="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-purple-400 focus:ring-2 focus:ring-purple-100"
               :class="
                 formErrors.phongKham
                   ? 'border-red-400'
                   : 'border-gray-200'
               "
-            />
+            >
+              <option value="">-- Chọn phòng khám --</option>
+              <option
+                v-for="room in rooms"
+                :key="room.id"
+                :value="room.soPhong + ' - ' + room.tenPhong"
+              >
+                {{ room.soPhong }} - {{ room.tenPhong }}
+              </option>
+            </select>
 
             <p
               v-if="formErrors.phongKham"

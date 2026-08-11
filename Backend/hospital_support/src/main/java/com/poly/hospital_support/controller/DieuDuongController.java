@@ -80,39 +80,25 @@ public class DieuDuongController {
         }
     }
 
-    /**
-     * Chức năng 4: Điều phối bệnh nhân sang phòng cận lâm sàng
-     * GET /api/dieu-duong/can-lam-sang
-     */
-    @GetMapping("/can-lam-sang")
-    public ResponseEntity<List<CanLamSangResponse>> getDanhSachCanLamSang() {
-        return ResponseEntity.ok(service.getDanhSachCanLamSang());
-    }
-
-    /**
-     * PUT /api/dieu-duong/dieu-phoi-can-lam-sang/{yeuCauId}
-     */
-    @PutMapping("/dieu-phoi-can-lam-sang/{yeuCauId}")
-    public ResponseEntity<?> dieuPhoiCanLamSang(
-            @PathVariable Integer yeuCauId,
-            @RequestBody DieuPhoiCanLamSangRequest request
-    ) {
+    @PostMapping("/dang-ky-truoc-tiep")
+    public ResponseEntity<?> dangKyTruocTiep(@RequestBody DangKyTruocTiepRequest request) {
         try {
-            CanLamSangResponse response = service.dieuPhoiCanLamSang(yeuCauId, request);
+            LichHenResponse response = service.dangKyTruocTiep(request);
             return ResponseEntity.ok(response);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
     }
 
-    /**
-     * DELETE /api/dieu-duong/dieu-phoi-can-lam-sang/{yeuCauId}
-     */
-    @DeleteMapping("/dieu-phoi-can-lam-sang/{yeuCauId}")
-    public ResponseEntity<?> huyDieuPhoiCanLamSang(@PathVariable Integer yeuCauId) {
+    @PutMapping("/chuyen-lan-kham/{lichHenId}")
+    public ResponseEntity<?> chuyenLanKham(
+            @PathVariable Integer lichHenId,
+            @RequestParam(required = false) String lanKham,
+            @RequestParam(required = false) String trangThai
+    ) {
         try {
-            service.huyDieuPhoiCanLamSang(yeuCauId);
-            return ResponseEntity.ok(Map.of("message", "Đã hủy điều phối cận lâm sàng thành công!"));
+            service.chuyenLanKham(lichHenId, lanKham, trangThai);
+            return ResponseEntity.ok(Map.of("message", "Cập nhật làn khám thành công"));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }

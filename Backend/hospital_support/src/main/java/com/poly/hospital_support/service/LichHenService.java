@@ -14,4 +14,5 @@ public interface LichHenService {
     List<LichHenResponse> getTodayAppointments();
     LichHenResponse updateLichHenStatus(Integer id, String status);
     java.util.Map<String, Long> getBookedSlotCounts(Integer doctorId, String ngayHen);
+    void hoanThanhKham(com.poly.hospital_support.dto.HoanThanhKhamRequest request);
 }

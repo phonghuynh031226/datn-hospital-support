@@ -56,9 +56,11 @@ async function loadConfig() {
   // Load danh sách chuyên khoa từ database
   try {
     const response = await axios.get("http://localhost:8080/api/khoa")
-    if (response.data && Array.isArray(response.data)) {
-      departments.value = response.data
-        .sort((a, b) => a.id - b.id)
+    const data = response.data
+    const list = Array.isArray(data) ? data : (data?.content || [])
+    if (list.length > 0) {
+      departments.value = list
+        .sort((a, b) => (a.id || 0) - (b.id || 0))
         .slice(0, 6)
     }
   } catch (error) {

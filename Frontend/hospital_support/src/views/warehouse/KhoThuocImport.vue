@@ -23,11 +23,14 @@ const props = defineProps({
 const emit = defineEmits(['submit-import'])
 
 const defaultForm = {
+  id: null,
   name: '',
   soLo: '',
   qty: 1,
   unit: 'Viên',
-  price: 0,
+  price: 0, // Giá nhập
+  donGia: 0, // Giá bán
+  soLuongToiThieu: 10,
   ngayNhap: new Date().toISOString().split('T')[0],
   expiryDate: ''
 }
@@ -67,6 +70,7 @@ function selectExistingMedicine(event) {
   const medicineId = Number(event.target.value)
 
   if (!medicineId) {
+    importForm.value.id = null
     return
   }
 
@@ -78,15 +82,13 @@ function selectExistingMedicine(event) {
     return
   }
 
-  // Tự điền tên thuốc
+  importForm.value.id = medicine.id
   importForm.value.name = medicine.tenThuoc
-
-  // Tự điền đơn vị
   importForm.value.unit = medicine.donViTinh
-
-  // Tự điền giá nếu muốn
-  importForm.value.price = medicine.donGia
+  importForm.value.donGia = medicine.donGia // Giá bán
+  importForm.value.soLuongToiThieu = medicine.soLuongToiThieu || 10
 }
+
 function submitImport() {
   if (!importForm.value.name.trim()) {
     alert('Vui lòng nhập tên dược phẩm!')
@@ -103,18 +105,34 @@ function submitImport() {
     return
   }
 
-emit('submit-import', {
-  id: Date.now(),
-  tenThuoc: importForm.value.name,
-  soLo: importForm.value.soLo,
-  soLuongNhap: importForm.value.qty,
-  soLuongConLai: importForm.value.qty,
-  donViTinh: importForm.value.unit,
-  donGiaNhap: importForm.value.price,
-  ngayNhap: importForm.value.ngayNhap,
-  hanSuDung: importForm.value.expiryDate,
-  trangThai: 'HOAT_DONG'
-})
+  // Tự động tìm kiếm nếu tên thuốc nhập khớp với thuốc đã có để tránh trùng
+  let resolvedId = importForm.value.id
+  let minQty = importForm.value.soLuongToiThieu
+  if (!resolvedId && props.medicines) {
+    const matchedMed = props.medicines.find(
+      m => m.tenThuoc?.trim().toLowerCase() === importForm.value.name.trim().toLowerCase()
+    )
+    if (matchedMed) {
+      resolvedId = matchedMed.id
+      minQty = matchedMed.soLuongToiThieu || minQty
+    }
+  }
+
+  emit('submit-import', {
+    id: Date.now(),
+    thuocId: resolvedId,
+    tenThuoc: importForm.value.name,
+    soLo: importForm.value.soLo,
+    soLuongNhap: importForm.value.qty,
+    soLuongConLai: importForm.value.qty,
+    donViTinh: importForm.value.unit,
+    donGiaNhap: importForm.value.price, // Giá nhập
+    donGiaBan: importForm.value.donGia, // Giá bán
+    soLuongToiThieu: minQty,
+    ngayNhap: importForm.value.ngayNhap,
+    hanSuDung: importForm.value.expiryDate,
+    trangThai: 'HOAT_DONG'
+  })
 
   // Reset form
   importForm.value = { ...defaultForm }
@@ -218,19 +236,24 @@ emit('submit-import', {
 
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label for="med-price-import" class="block text-xs text-gray-450 font-bold uppercase mb-1">Giá bán / Đơn vị (đ)</label>
-            <input id="med-price-import" type="number" min="500" step="500" v-model="importForm.price" required class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl text-center" />
+            <label for="med-price-import" class="block text-xs text-gray-400 font-bold uppercase mb-1">Giá nhập / Đơn vị (đ)</label>
+            <input id="med-price-import" type="number" min="100" step="100" v-model="importForm.price" required class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl text-center font-semibold" />
           </div>
-          
-        </div>
-
-        <div>
-          <label for="med-exp-import" class="block text-xs text-gray-450 font-bold uppercase mb-1">Hạn sử dụng (HSD)</label>
-          <input id="med-exp-import" type="date" v-model="importForm.expiryDate" required class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl" />
+          <div>
+            <label for="med-selling-price-import" class="block text-xs text-gray-400 font-bold uppercase mb-1">Giá bán / Đơn vị (đ)</label>
+            <input id="med-selling-price-import" type="number" min="100" step="100" v-model="importForm.donGia" required class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl text-center font-semibold" />
+          </div>
         </div>
 
         <div class="grid grid-cols-2 gap-4">
-        
+          <div>
+            <label for="med-min-qty-import" class="block text-xs text-gray-400 font-bold uppercase mb-1">SL tối thiểu cảnh báo</label>
+            <input id="med-min-qty-import" type="number" min="0" v-model="importForm.soLuongToiThieu" required class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl text-center font-semibold" />
+          </div>
+          <div>
+            <label for="med-exp-import" class="block text-xs text-gray-400 font-bold uppercase mb-1">Hạn sử dụng (HSD)</label>
+            <input id="med-exp-import" type="date" v-model="importForm.expiryDate" required class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200 rounded-xl" />
+          </div>
         </div>
 
         <button type="submit" class="w-full py-3 bg-amber-700 hover:bg-amber-850 text-white font-bold rounded-xl shadow-md transition-all mt-4">

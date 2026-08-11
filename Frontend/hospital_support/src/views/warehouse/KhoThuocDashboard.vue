@@ -1,18 +1,24 @@
-ines<script setup>
-import { ref, onMounted } from 'vue'
+<script setup>
+import { ref, onMounted, computed } from 'vue'
 import axios from 'axios'
 // Import components
 import KhoThuocCatalog from './KhoThuocCatalog.vue'
-import KhoThuocImport from './KhoThuocImport.vue'
- import KhoThuocExportHistory from './KhoThuocExportHistory.vue'
 import KhoThuocExpiry from './KhoThuocExpiry.vue'
-// import KhoThuocHistory from './KhoThuocHistory.vue'
 import KhoThuocProfile from './KhoThuocProfile.vue'
 
 const activeMenu = ref('catalog') // catalog, import, classification, expiry
 const stock = ref([])
 const medicines = ref([])
 const profile = ref({})
+const currentUser = ref(null)
+const employeeProfile = ref(null)
+
+const avatarUrl = computed(() => {
+  const path = employeeProfile.value?.anhNhanVien || currentUser.value?.anhNhanVien || currentUser.value?.avatar
+  if (!path) return null
+  if (path.startsWith('http')) return path
+  return `http://localhost:8080${path}`
+})
 const API_THUOC = "http://localhost:8080/api/thuoc"
 const API_NHAP = "http://localhost:8080/api/nhap-kho"
 // async function loadMedicines() {
@@ -91,7 +97,20 @@ const stats = ref({
   expiredCount: 0
 })
 
-onMounted(() => {
+onMounted(async () => {
+  const userJson = localStorage.getItem('currentUser')
+  if (userJson) {
+    currentUser.value = JSON.parse(userJson)
+    if (currentUser.value?.id) {
+      try {
+        const res = await axios.get(`http://localhost:8080/api/bac-si/profile/${currentUser.value.id}`)
+        employeeProfile.value = res.data
+        console.log("Dashboard loaded employee profile:", employeeProfile.value)
+      } catch (err) {
+        console.error("Lỗi lấy hồ sơ nhân viên trong Dashboard:", err)
+      }
+    }
+  }
   loadStock()
 })
 
@@ -109,6 +128,8 @@ async function loadStock() {
 
     const thuocList = thuocRes.data
     const loList = nhapRes.data
+
+    medicines.value = thuocList
 
     stock.value = thuocList.map(thuoc => {
 
@@ -277,14 +298,15 @@ async function handleImportSubmit(f) {
 
         const data = {
             thuoc: {
+                id: f.thuocId || null,
                 tenThuoc: f.tenThuoc,
                 donViTinh: f.donViTinh,
-                donGia: f.donGiaNhap,
-                soLuongToiThieu: 10
+                donGia: f.donGiaBan,
+                soLuongToiThieu: f.soLuongToiThieu !== undefined ? f.soLuongToiThieu : 10
             },
 
             nhanVien: {
-                id: 26
+                id: employeeProfile.value?.id || 26
             },
 
             soLo: f.soLo,
@@ -294,13 +316,13 @@ async function handleImportSubmit(f) {
             trangThai: f.trangThai
         }
 
-        console.log(data)
+        console.log("Submitting import batch data:", data)
 
         await axios.post(API_NHAP, data)
 
         await loadStock()
 
-        alert("🎉 Nhập kho thành công")
+        alert("🎉 Nhập kho lô thuốc mới thành công!")
 
     } catch (e) {
 
@@ -334,16 +356,19 @@ async function handleImportSubmit(f) {
     <!-- Left Navigation Sidebar -->
     <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 flex-shrink-0">
       <div class="space-y-6">
-        <!-- Logo and header -->
+        <!-- Brand/User Header -->
         <div class="flex items-center gap-3 p-2 pb-4 border-b border-gray-100">
-          <img 
-            src="https://i.ibb.co/4gXZ9qs4/z7939748517288-6fea6e7a88629fd0c0ef6ce9326fd25f.png" 
-            alt="Logo" 
-            class="w-10 h-10 object-contain rounded-lg bg-gray-50 p-0.5 shadow-sm"
-          />
+          <div v-if="avatarUrl" class="w-10 h-10 rounded-full shadow-sm border border-amber-100 overflow-hidden bg-white flex-shrink-0">
+            <img :src="avatarUrl" alt="Avatar" class="w-full h-full object-cover" />
+          </div>
+          <div v-else class="w-10 h-10 rounded-full shadow-sm border border-amber-100 bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-white text-base font-bold flex-shrink-0">
+            {{ (employeeProfile?.hoTen || currentUser?.fullName || 'K').charAt(0).toUpperCase() }}
+          </div>
           <div>
             <h4 class="text-sm font-bold text-gray-800">Kho Dược Phẩm</h4>
-            <span class="text-xs text-amber-600 font-semibold">Thủ kho Phạm M. Tuấn</span>
+            <span class="text-xs font-bold text-amber-700 leading-tight">
+              {{ employeeProfile?.hoTen || currentUser?.hoTen || currentUser?.fullName || 'Nguyễn Minh Nhựt' }}
+            </span>
           </div>
         </div>
 
@@ -356,15 +381,6 @@ async function handleImportSubmit(f) {
           >
             <i class="bi bi-box-seam text-lg"></i>
             Xem tồn kho thuốc
-          </button>
-          
-          <button 
-            @click="activeMenu = 'import'"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'import' ? 'bg-amber-50 text-amber-850 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
-          >
-            <i class="bi bi-file-earmark-plus text-lg"></i>
-            Nhập lô thuốc
           </button>
 
           <!-- <button 
@@ -382,31 +398,8 @@ async function handleImportSubmit(f) {
             :class="activeMenu === 'expiry' ? 'bg-amber-50 text-amber-850 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-calendar-x-fill text-lg text-rose-600"></i>
-            Báo cáo thuốc hết hạn
+            Báo cáo & Lịch sử xuất
           </button>
-          <!-- <button
-  @click="activeMenu = 'history'"
-  class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-  :class="activeMenu === 'history'
-    ? 'bg-amber-50 text-amber-850 shadow-sm'
-    : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
->
-  <i class="bi bi-clock-history text-lg text-sky-600"></i>
-  Lịch sử nhập kho
-</button> -->
-
-
-
-<button
-  @click="activeMenu = 'export-history'"
-  class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-  :class="activeMenu === 'export-history'
-    ? 'bg-amber-50 text-amber-850 shadow-sm'
-    : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
->
-  <i class="bi bi-box-arrow-up text-lg text-red-600"></i>
-  Lịch sử xuất kho
-</button>
 
 
 
@@ -424,16 +417,14 @@ async function handleImportSubmit(f) {
         </nav>
       </div>
 
-      <div class="p-2 border-t text-xs text-gray-400 text-center">
-        Hospital Inventory v3.0
-      </div>
+
     </aside>
 
     <!-- Main Content Area -->
     <main class="flex-1 p-6 md:p-8 overflow-y-auto">
       
       <!-- Statistics summary boxes customized for the warehouse keeper roles -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div v-if="activeMenu === 'catalog'" class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between">
           <div>
             <span class="text-xs text-gray-400 font-bold uppercase">Tổng Số Mặt Hàng</span>
@@ -470,14 +461,10 @@ async function handleImportSubmit(f) {
       <KhoThuocCatalog 
         v-if="activeMenu === 'catalog'"
         :stock="stock"
-        @quick-restock="handleQuickRestock"
-         @view-history="viewImportHistory"
-      />
-      <KhoThuocImport 
-        v-else-if="activeMenu === 'import'"
         :suppliers="suppliers"
-        :stock="stock"
         :medicines="medicines"
+        @quick-restock="handleQuickRestock"
+        @view-history="viewImportHistory"
         @submit-import="handleImportSubmit"
       />
       <!-- <KhoThuocClassification 
@@ -490,13 +477,7 @@ async function handleImportSubmit(f) {
   :stock="stock"
   @refresh-stock="loadStock"
 />
-<!-- <KhoThuocHistory
-    v-else-if="activeMenu === 'history'"
-    :stock="stock"
-/> -->
-<KhoThuocExportHistory
-  v-else-if="activeMenu === 'export-history'"
-/>
+
 
 <KhoThuocProfile
     v-else-if="activeMenu === 'profile'"

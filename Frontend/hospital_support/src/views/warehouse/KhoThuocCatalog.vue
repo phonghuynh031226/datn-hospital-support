@@ -1,18 +1,29 @@
 <script setup>
 import { ref, computed } from 'vue'
+import KhoThuocImport from './KhoThuocImport.vue'
 
 const props = defineProps({
   stock: {
     type: Array,
     required: true
+  },
+  suppliers: {
+    type: Array,
+    default: () => []
+  },
+  medicines: {
+    type: Array,
+    default: () => []
   }
 })
 
 const emit = defineEmits([
-  'view-history'
+  'view-history',
+  'submit-import'
 ])
 
 const searchQuery = ref('')
+const showImportModal = ref(false)
 
 const filteredStock = computed(() => {
   return props.stock.filter(item =>
@@ -54,6 +65,11 @@ function getStatusText(item) {
 function viewImportHistory(item) {
   emit('view-history', item)
 }
+
+function onSubmitImport(payload) {
+  emit('submit-import', payload)
+  showImportModal.value = false
+}
 </script>
 
 <template>
@@ -72,20 +88,27 @@ function viewImportHistory(item) {
         </p>
       </div>
 
-      <!-- SEARCH -->
-      <div class="relative w-72">
+      <!-- SEARCH AND ACTIONS -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <!-- SEARCH -->
+        <div class="relative w-64">
+          <input
+            v-model="searchQuery"
+            type="text"
+            placeholder="Tìm tên thuốc..."
+            class="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200"
+          />
+          <i class="bi bi-search absolute left-3 top-2.5 text-gray-400"></i>
+        </div>
 
-        <input
-          v-model="searchQuery"
-          type="text"
-          placeholder="Tìm tên thuốc..."
-          class="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200"
-        />
-
-        <i
-          class="bi bi-search absolute left-3 top-2.5 text-gray-400"
-        ></i>
-
+        <!-- BTN NHẬP LÔ THUỐC -->
+        <button
+          @click="showImportModal = true"
+          class="px-4 py-2 bg-amber-700 hover:bg-amber-800 text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
+        >
+          <i class="bi bi-plus-circle"></i>
+          Nhập lô thuốc
+        </button>
       </div>
 
     </div>
@@ -230,6 +253,32 @@ function viewImportHistory(item) {
 
       </div>
 
+    </div>
+
+    <!-- POPUP NHẬP LÔ THUỐC MỚI (MODAL) -->
+    <div
+      v-if="showImportModal"
+      class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4"
+      @click.self="showImportModal = false"
+    >
+      <div class="bg-white rounded-3xl shadow-xl w-full max-w-xl max-h-[90vh] overflow-y-auto relative">
+        <!-- Close Button -->
+        <button
+          @click="showImportModal = false"
+          class="absolute right-6 top-6 w-10 h-10 rounded-full hover:bg-gray-100 text-gray-500 flex items-center justify-center z-10"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+
+        <div class="p-2">
+          <KhoThuocImport
+            :suppliers="suppliers"
+            :stock="stock"
+            :medicines="medicines"
+            @submit-import="onSubmitImport"
+          />
+        </div>
+      </div>
     </div>
 
   </div>

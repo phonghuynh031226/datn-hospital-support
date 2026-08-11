@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import axios from 'axios'
 
 const props = defineProps({
   bookings: {
@@ -12,7 +13,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['update-bookings', 'update-last-called-lane'])
+const emit = defineEmits(['update-bookings', 'update-last-called-lane', 'reload-bookings'])
 
 // Toast notification state
 const toast = ref({
@@ -38,18 +39,15 @@ function showToast(msg, type = 'success') {
 const roomList = computed(() => {
   const roomsSet = new Set()
   props.bookings.forEach(b => {
-    if (b.room && b.room.trim() !== '') {
+    if (b.room && b.room.trim() !== '' && b.room !== 'Chưa phân phòng') {
       roomsSet.add(b.room.trim())
     }
   })
-  const arr = Array.from(roomsSet).sort()
-  if (!arr.includes('Phòng 101')) arr.push('Phòng 101')
-  if (!arr.includes('Phòng 102')) arr.push('Phòng 102')
-  return arr
+  return Array.from(roomsSet).sort()
 })
 
-// Default selection to first room so nurse is directly in a valid room context
-const selectedRoom = ref('Phòng 101')
+// Mặc định chọn phòng đầu tiên có bệnh nhân trong danh sách
+const selectedRoom = ref('')
 
 onMounted(() => {
   if (roomList.value.length > 0) {
@@ -131,17 +129,20 @@ function callNextPatient() {
     target = l1.length > 0 ? l1[0] : l2[0]
   }
 
-  const list = [...props.bookings]
-  const idx = list.findIndex(b => b.id === target.id)
-  if (idx !== -1) {
-    const isLane2 = target.status === 'Làn 2'
-    list[idx].status = isLane2 ? 'Đang đọc KQ' : 'Đang khám'
-    const nextLane = isLane2 ? 'lane2' : 'lane1'
-    emit('update-last-called-lane', nextLane)
-    emit('update-bookings', list)
-    const laneLabel = isLane2 ? 'Làn 2 — Đọc kết quả' : 'Làn 1 — Khám mới'
-    showToast(`🔔 Mời bệnh nhân ${target.fullName} (STT: ${target.stt}) vào ${target.room}!\n[${laneLabel}]`, 'success')
-  }
+  const isLane2 = target.status === 'Làn 2'
+  const nextLane = isLane2 ? 'lane2' : 'lane1'
+
+  axios.put(`http://localhost:8080/api/dieu-duong/chuyen-lan-kham/${target.id}?trangThai=DANG_KHAM`)
+    .then(() => {
+      emit('update-last-called-lane', nextLane)
+      emit('reload-bookings')
+      const laneLabel = isLane2 ? 'Làn 2 — Đọc kết quả' : 'Làn 1 — Khám mới'
+      showToast(`🔔 Mời bệnh nhân ${target.fullName} (STT: ${target.stt}) vào ${target.room}!\n[${laneLabel}]`, 'success')
+    })
+    .catch(err => {
+      console.error(err)
+      showToast('Lỗi hệ thống khi gọi bệnh nhân!', 'error')
+    })
 }
 
 function callSpecificPatient(id) {
@@ -152,56 +153,58 @@ function callSpecificPatient(id) {
       showToast(`⚠️ Bệnh nhân ${currentInRoom.fullName} vẫn đang trong ${currentInRoom.room}! Chờ bác sĩ hoàn thành.`, 'error')
       return
     }
-  }
 
-  const list = [...props.bookings]
-  const idx = list.findIndex(b => b.id === id)
-  if (idx !== -1) {
-    const p = list[idx]
-    const isLane2 = p.status === 'Làn 2'
-    list[idx].status = isLane2 ? 'Đang đọc KQ' : 'Đang khám'
+    const isLane2 = targetBooking.status === 'Làn 2'
     const nextLane = isLane2 ? 'lane2' : 'lane1'
-    emit('update-last-called-lane', nextLane)
-    emit('update-bookings', list)
-    const laneLabel = isLane2 ? 'Làn 2 — Đọc kết quả' : 'Làn 1 — Khám mới'
-    showToast(`🔔 Mời bệnh nhân ${p.fullName} (STT: ${p.stt}) vào ${p.room}!\n[${laneLabel}]`, 'success')
+
+    axios.put(`http://localhost:8080/api/dieu-duong/chuyen-lan-kham/${id}?trangThai=DANG_KHAM`)
+      .then(() => {
+        emit('update-last-called-lane', nextLane)
+        emit('reload-bookings')
+        const laneLabel = isLane2 ? 'Làn 2 — Đọc kết quả' : 'Làn 1 — Khám mới'
+        showToast(`🔔 Mời bệnh nhân ${targetBooking.fullName} (STT: ${targetBooking.stt}) vào ${targetBooking.room}!\n[${laneLabel}]`, 'success')
+      })
+      .catch(err => {
+        console.error(err)
+        showToast('Lỗi hệ thống khi gọi bệnh nhân!', 'error')
+      })
   }
 }
 
 function classifyToLane1(id) {
-  const list = props.bookings.map(b => {
-    if (b.id === id) {
-      showToast(`✅ Đã chuyển BN ${b.fullName} vào Làn 1 (Khám mới).`, 'success')
-      return { ...b, status: 'Làn 1' }
-    }
-    return b
-  })
-  emit('update-bookings', list)
+  axios.put(`http://localhost:8080/api/dieu-duong/chuyen-lan-kham/${id}?lanKham=KHAM_MOI&trangThai=CHO_GOI`)
+    .then(() => {
+      showToast('✅ Đã chuyển BN vào Làn 1 (Khám mới).', 'success')
+      emit('reload-bookings')
+    })
+    .catch(err => {
+      console.error(err)
+      showToast('Lỗi khi phân làn khám!', 'error')
+    })
 }
 
 function classifyToLane2(id) {
-  const list = props.bookings.map(b => {
-    if (b.id === id) {
-      showToast(`✅ Đã chuyển BN ${b.fullName} vào Làn 2 (Có kết quả).`, 'success')
-      return { ...b, status: 'Làn 2' }
-    }
-    return b
-  })
-  emit('update-bookings', list)
+  axios.put(`http://localhost:8080/api/dieu-duong/chuyen-lan-kham/${id}?lanKham=LAN_2&trangThai=CHO_GOI`)
+    .then(() => {
+      showToast('✅ Đã chuyển BN vào Làn 2 (Có kết quả).', 'success')
+      emit('reload-bookings')
+    })
+    .catch(err => {
+      console.error(err)
+      showToast('Lỗi khi phân làn khám!', 'error')
+    })
 }
 
 function confirmLabResults(id) {
-  const list = props.bookings.map(b => {
-    if (b.id === id) {
-      showToast(`Kết quả xét nghiệm của ${b.fullName} đã sẵn sàng! Đã chuyển sang Làn 2.`, 'success')
-      return {
-        ...b,
-        status: 'Làn 2'
-      }
-    }
-    return b
-  })
-  emit('update-bookings', list)
+  axios.put(`http://localhost:8080/api/dieu-duong/chuyen-lan-kham/${id}?lanKham=LAN_2&trangThai=CHO_GOI`)
+    .then(() => {
+      showToast('Kết quả xét nghiệm đã sẵn sàng! Đã chuyển sang Làn 2.', 'success')
+      emit('reload-bookings')
+    })
+    .catch(err => {
+      console.error(err)
+      showToast('Lỗi khi chuyển làn khám sau xét nghiệm!', 'error')
+    })
 }
 
 </script>

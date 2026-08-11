@@ -38,12 +38,8 @@ public interface DieuDuongService {
      */
     PhieuKhamResponse getPhieuIn(Integer lichHenId);
 
-    /**
-     * Chức năng 4: Điều phối bệnh nhân sang phòng cận lâm sàng
-     */
-    List<CanLamSangResponse> getDanhSachCanLamSang();
 
-    CanLamSangResponse dieuPhoiCanLamSang(Integer yeuCauId, DieuPhoiCanLamSangRequest request);
+    LichHenResponse dangKyTruocTiep(DangKyTruocTiepRequest request);
 
-    void huyDieuPhoiCanLamSang(Integer yeuCauId);
+    void chuyenLanKham(Integer lichHenId, String lanKham, String trangThai);
 }

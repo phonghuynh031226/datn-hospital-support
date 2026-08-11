@@ -102,7 +102,8 @@ function mapRole(backendRole) {
     'DIEU_DUONG': 'nurse',
     'BAC_SI': 'doctor',
     'DUOC_SI': 'pharmacist',
-    'THU_KHO': 'warehouse'
+    'THU_KHO': 'warehouse',
+    'GIAM_DOC': 'director'
   }
   return roleMap[backendRole] || 'patient'
 }

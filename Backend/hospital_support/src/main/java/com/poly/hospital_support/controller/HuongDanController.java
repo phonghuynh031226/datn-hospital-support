@@ -32,4 +32,28 @@ public class HuongDanController {
             return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
         }
     }
+
+    @PostMapping
+    public ResponseEntity<HuongDan> createGuide(@RequestBody HuongDan guide) {
+        return ResponseEntity.ok(huongDanService.save(guide));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updateGuide(@PathVariable Integer id, @RequestBody HuongDan guide) {
+        try {
+            return ResponseEntity.ok(huongDanService.update(id, guide));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        }
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteGuide(@PathVariable Integer id) {
+        try {
+            huongDanService.delete(id);
+            return ResponseEntity.ok(java.util.Map.of("message", "Xóa hướng dẫn thành công"));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        }
+    }
 }

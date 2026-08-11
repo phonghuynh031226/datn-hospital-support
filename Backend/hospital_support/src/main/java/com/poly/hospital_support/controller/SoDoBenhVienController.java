@@ -19,4 +19,20 @@ public class SoDoBenhVienController {
     public ResponseEntity<List<SoDoBenhVien>> getHospitalMaps() {
         return ResponseEntity.ok(soDoBenhVienService.getHospitalMaps());
     }
+
+    @PostMapping
+    public ResponseEntity<SoDoBenhVien> createHospitalMap(@RequestBody SoDoBenhVien map) {
+        return ResponseEntity.ok(soDoBenhVienService.save(map));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<SoDoBenhVien> updateHospitalMap(@PathVariable Integer id, @RequestBody SoDoBenhVien map) {
+        return ResponseEntity.ok(soDoBenhVienService.update(id, map));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteHospitalMap(@PathVariable Integer id) {
+        soDoBenhVienService.delete(id);
+        return ResponseEntity.ok(java.util.Map.of("message", "Xóa sơ đồ tầng thành công"));
+    }
 }

@@ -13,6 +13,15 @@ import com.poly.hospital_support.repository.BenhNhanRepository;
 import com.poly.hospital_support.repository.LichHenRepository;
 import com.poly.hospital_support.repository.NhanVienRepository;
 import com.poly.hospital_support.repository.ThanhToanLichHenRepository;
+import com.poly.hospital_support.dto.HoanThanhKhamRequest;
+import com.poly.hospital_support.entity.BenhAn;
+import com.poly.hospital_support.entity.CTDonThuoc;
+import com.poly.hospital_support.entity.DonThuoc;
+import com.poly.hospital_support.entity.Thuoc;
+import com.poly.hospital_support.repository.BenhAnRepository;
+import com.poly.hospital_support.repository.CTDonThuocRepository;
+import com.poly.hospital_support.repository.DonThuocRepository;
+import com.poly.hospital_support.repository.ThuocRepository;
 import com.poly.hospital_support.repository.SoThuTuRepository;
 import com.poly.hospital_support.repository.CaLamViecRepository;
 import com.poly.hospital_support.repository.BacSiKhoaRepository;
@@ -41,12 +50,18 @@ public class LichHenServiceImpl implements LichHenService {
     private final SoThuTuRepository soThuTuRepository;
     private final CaLamViecRepository caLamViecRepository;
     private final BacSiKhoaRepository bacSiKhoaRepository;
+    private final BenhAnRepository benhAnRepository;
+    private final DonThuocRepository donThuocRepository;
+    private final CTDonThuocRepository ctDonThuocRepository;
+    private final ThuocRepository thuocRepository;
 
     private LichHenResponse mapToResponse(LichHen lh) {
         String phuongThuc = "TAI_QUAY";
+        String ttTrangThai = "CHO_THANH_TOAN";
         Optional<ThanhToanLichHen> ttOpt = thanhToanLichHenRepository.findByLichHen_Id(lh.getId());
         if (ttOpt.isPresent()) {
-            phuongThuc = ttOpt.get().getPhuongThuc();
+            phuongThuc = ttOpt.get().getPhuongThuc() != null ? ttOpt.get().getPhuongThuc() : "TAI_QUAY";
+            ttTrangThai = ttOpt.get().getTrangThai() != null ? ttOpt.get().getTrangThai() : "CHO_THANH_TOAN";
         }
 
         Integer stt = null;
@@ -62,8 +77,8 @@ public class LichHenServiceImpl implements LichHenService {
             List<CaLamViec> shifts = caLamViecRepository.findByBacSiIdAndNgayLam(lh.getBacSi().getId(), lh.getNgayHen());
             for (CaLamViec clv : shifts) {
                 if (clv.getCaLam().equalsIgnoreCase("CA_NGAY") || clv.getCaLam().equalsIgnoreCase(ca)) {
-                    phong = clv.getPhongKham();
-                    break;
+                     phong = clv.getPhongKham();
+                     break;
                 }
             }
         }
@@ -113,6 +128,7 @@ public class LichHenServiceImpl implements LichHenService {
                 .email(email)
                 .departmentName(deptName)
                 .soThuTuTrangThai(sttTrangThai)
+                .trangThaiThanhToan(ttTrangThai)
                 .build();
     }
 
@@ -214,8 +230,8 @@ public class LichHenServiceImpl implements LichHenService {
             thanhToanLichHenRepository.save(tt);
         });
 
-        // Cấp số thứ tự khám ở trạng thái CHO_GOI
-        allocateSoThuTu(lh, "CHO_GOI");
+        // Cấp số thứ tự khám ở trạng thái CHO_XAC_NHAN
+        allocateSoThuTu(lh, "CHO_XAC_NHAN");
 
         return mapToResponse(lh);
     }
@@ -402,5 +418,60 @@ public class LichHenServiceImpl implements LichHenService {
             log.error("Lỗi khi đếm lượt đặt lịch: {}", e.getMessage());
         }
         return map;
+    }
+
+    @Override
+    @Transactional
+    public void hoanThanhKham(HoanThanhKhamRequest request) {
+        LichHen lichHen = lichHenRepository.findById(request.getLichHenId())
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy lịch hẹn"));
+
+        // lichHen.setTrangThai("HOAN_THANH"); // Removed: LichHen only accepts CHO_XAC_NHAN, DA_XAC_NHAN, DA_HUY
+        java.util.Optional<com.poly.hospital_support.entity.SoThuTu> sttOpt = soThuTuRepository.findByLichHenId(lichHen.getId());
+        if (sttOpt.isPresent()) {
+            com.poly.hospital_support.entity.SoThuTu stt = sttOpt.get();
+            stt.setTrangThai("HOAN_THANH");
+            soThuTuRepository.save(stt);
+        }
+        lichHenRepository.save(lichHen);
+
+        BenhAn benhAn = new BenhAn();
+        benhAn.setLichHen(lichHen);
+        benhAn.setBenhNhan(lichHen.getBenhNhan());
+        benhAn.setBacSi(lichHen.getBacSi());
+        benhAn.setTrieuChung(lichHen.getTrieuChung());
+        benhAn.setChanDoan(request.getChanDoan());
+        benhAn.setKetLuan(request.getGhiChu());
+        benhAn.setTrangThai("HOAN_THANH");
+        benhAnRepository.save(benhAn);
+
+        if (request.getDanhSachThuoc() != null && !request.getDanhSachThuoc().isEmpty()) {
+            DonThuoc donThuoc = new DonThuoc();
+            donThuoc.setBenhAn(benhAn);
+            donThuoc.setBacSi(lichHen.getBacSi());
+            donThuoc.setBenhNhan(lichHen.getBenhNhan());
+            donThuoc.setTrangThai("CHO_PHAT_THUOC");
+            donThuocRepository.save(donThuoc);
+
+            for (HoanThanhKhamRequest.ThuocKeDon tkd : request.getDanhSachThuoc()) {
+                Thuoc thuoc = thuocRepository.findFirstByTenThuoc(tkd.getName())
+                        .orElseThrow(() -> new RuntimeException("Không tìm thấy thuốc: " + tkd.getName()));
+
+                if (thuoc.getSoLuongKhaDung() < tkd.getQty()) {
+                    throw new RuntimeException("Thuốc '" + tkd.getName() + "' không đủ tồn kho khả dụng!");
+                }
+
+                thuoc.setSoLuongKhaDung(thuoc.getSoLuongKhaDung() - tkd.getQty());
+                thuocRepository.save(thuoc);
+
+                CTDonThuoc ct = new CTDonThuoc();
+                ct.setDonThuoc(donThuoc);
+                ct.setMedicine(thuoc);
+                ct.setSoLuong(tkd.getQty());
+                ct.setHuongDanSuDung(tkd.getUse());
+                ct.setLoai("TRONG_DON");
+                ctDonThuocRepository.save(ct);
+            }
+        }
     }
 }

@@ -631,11 +631,14 @@ public class NhanVienServiceImpl implements NhanVienService {
         TaiKhoan taiKhoan =
                 nhanVien.getTaiKhoan();
 
-        /*
-         * Tạm thời không truy vấn BacSiKhoa và Khoa.
-         * Khi database được sửa xong, sẽ bổ sung lại maKhoa
-         * và tenKhoa.
-         */
+        Integer maKhoa = null;
+        String tenKhoa = null;
+        java.util.List<com.poly.hospital_support.entity.BacSiKhoa> bskList = bacSiKhoaRepository.findByNhanVien_Id(nhanVien.getId());
+        if (bskList != null && !bskList.isEmpty()) {
+            maKhoa = bskList.get(0).getKhoa().getId();
+            tenKhoa = bskList.get(0).getKhoa().getTenKhoa();
+        }
+
         return NhanVienResponse.builder()
                 .id(nhanVien.getId())
                 .maTaiKhoan(
@@ -671,8 +674,8 @@ public class NhanVienServiceImpl implements NhanVienService {
                                 .intValue()
                                 : 0
                 )
-                .maKhoa(null)
-                .tenKhoa(null)
+                .maKhoa(maKhoa)
+                .tenKhoa(tenKhoa)
                 .anhNhanVien(
                         nhanVien.getAnhNhanVien()
                 )

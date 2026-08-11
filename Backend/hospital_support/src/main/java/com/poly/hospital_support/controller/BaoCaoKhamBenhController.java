@@ -95,4 +95,11 @@ public class BaoCaoKhamBenhController {
 
         return ResponseEntity.ok(response);
     }
+
+    @GetMapping("/analytics")
+    public ResponseEntity<Map<String, Object>> getAnalytics(
+            @RequestParam(required = false, defaultValue = "month") String period
+    ) {
+        return ResponseEntity.ok(baoCaoKhamBenhService.getAnalytics(period));
+    }
 }

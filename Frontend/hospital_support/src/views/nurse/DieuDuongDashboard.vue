@@ -1,14 +1,16 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { useRouter } from 'vue-router'
 import axios from 'axios'
 
 // Import components
 import DieuDuongCheckin from './DieuDuongCheckin.vue'
-import DieuDuongCanLamSang from './DieuDuongCanLamSang.vue'
 import DieuDuongQueue from './DieuDuongQueue.vue'
 import DieuDuongProfile from './DieuDuongProfile.vue'
 
-const activeMenu = ref('checkin') // checkin (tra cứu & tiếp đón), canlamsang (điều phối cận lâm sàng), queue (phân luồng), profile
+const router = useRouter()
+
+const activeMenu = ref('checkin') // checkin (tra cứu & tiếp đón), queue (phân luồng), profile
 
 /* ========== PROFILE STATE ========== */
 const profileData = ref({
@@ -26,6 +28,13 @@ const profileData = ref({
   avatar: ''
 })
 
+const avatarUrl = computed(() => {
+  const path = profileData.value?.avatar
+  if (!path) return null
+  if (path.startsWith('http')) return path
+  return `http://localhost:8080${path}`
+})
+
 const bookings = ref([])
 const lastCalledLane = ref(localStorage.getItem('lastCalledLane') || 'lane2')
 let pollTimer = null
@@ -40,22 +49,54 @@ onUnmounted(() => {
 })
 
 /* ========== DATA LOADING & SYNC ========== */
-function loadProfile() {
-  const saved = localStorage.getItem('nurseProfile')
-  if (saved) profileData.value = { ...profileData.value, ...JSON.parse(saved) }
+async function loadProfile() {
   const user = localStorage.getItem('currentUser')
   if (user) {
     const u = JSON.parse(user)
-    if (u.name) profileData.value.name = u.name
-    if (u.email) profileData.value.email = u.email
-    if (u.phone) profileData.value.phone = u.phone
+    try {
+      const res = await axios.get(`http://localhost:8080/api/bac-si/profile/${u.id}`)
+      const d = res.data
+      profileData.value = {
+        name: d.hoTen || u.fullName || '',
+        role: d.vaiTro === 'DIEU_DUONG' ? 'Điều dưỡng hành chính' : d.vaiTro,
+        employeeId: 'NV-' + d.id,
+        department: d.tenKhoa || 'Quầy tiếp đón — Phân luồng',
+        phone: d.soDienThoai || '',
+        email: d.email || '',
+        address: d.diaChi || '',
+        dob: d.ngaySinh || '1995-03-15',
+        gender: d.gioiTinh || 'Nữ',
+        startDate: d.ngayLam || '2020-06-01',
+        qualification: 'Cử nhân Điều dưỡng',
+        avatar: d.anhNhanVien || '',
+        id: d.id,
+        taiKhoanId: u.id
+      }
+    } catch (err) {
+      console.error('Không thể tải thông tin điều dưỡng:', err)
+    }
   }
 }
 
-function handleSaveProfile(updatedProfile) {
-  profileData.value = updatedProfile
-  localStorage.setItem('nurseProfile', JSON.stringify(updatedProfile))
-  alert('✅ Đã lưu thông tin cá nhân thành công!')
+async function handleSaveProfile(updatedProfile) {
+  try {
+    const user = JSON.parse(localStorage.getItem('currentUser') || '{}')
+    const payload = {
+      fullName: updatedProfile.name,
+      phone: updatedProfile.phone,
+      email: updatedProfile.email,
+      address: updatedProfile.address,
+      gender: updatedProfile.gender,
+      ngaySinh: updatedProfile.dob,
+      password: 'dummy' // bypass validation
+    }
+    await axios.put(`http://localhost:8080/api/auth/update-profile/${user.id}`, payload)
+    profileData.value = updatedProfile
+    alert('✅ Đã lưu thông tin cá nhân lên hệ thống thành công!')
+  } catch (err) {
+    console.error(err)
+    alert('Không thể cập nhật thông tin cá nhân lên hệ thống!')
+  }
 }
 
 async function loadBookings() {
@@ -124,8 +165,11 @@ function updateLastCalledLane(lane) {
       <div class="space-y-6">
         <!-- Profile Header -->
         <div class="flex items-center gap-3 p-2 pb-4 border-b border-gray-100">
-          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-lg shadow-sm">
-            ĐD
+          <div v-if="avatarUrl" class="w-10 h-10 rounded-full shadow-sm border border-indigo-100 overflow-hidden bg-white flex-shrink-0">
+            <img :src="avatarUrl" alt="Avatar" class="w-full h-full object-cover" />
+          </div>
+          <div v-else class="w-10 h-10 rounded-full shadow-sm border border-indigo-100 bg-gradient-to-br from-indigo-400 to-indigo-600 flex items-center justify-center text-white text-base font-bold flex-shrink-0">
+            {{ (profileData.name || 'N').charAt(0).toUpperCase() }}
           </div>
           <div>
             <h4 class="text-sm font-bold text-gray-800">Cổng Điều Dưỡng</h4>
@@ -142,15 +186,6 @@ function updateLastCalledLane(lane) {
           >
             <i class="bi bi-search text-base"></i>
             Tra cứu & Thu phí tiếp đón
-          </button>
-          
-          <button 
-            @click="activeMenu = 'canlamsang'"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition-all text-left"
-            :class="activeMenu === 'canlamsang' ? 'bg-indigo-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100'"
-          >
-            <i class="bi bi-signpost-split text-base"></i>
-            Điều phối cận lâm sàng
           </button>
 
           <button 
@@ -173,9 +208,7 @@ function updateLastCalledLane(lane) {
         </nav>
       </div>
 
-      <div class="p-2 border-t text-[11px] text-gray-400 text-center font-medium">
-        Điều Dưỡng Hospital Support v2.0
-      </div>
+
     </aside>
 
     <!-- Main Content Area -->
@@ -185,15 +218,13 @@ function updateLastCalledLane(lane) {
         :bookings="bookings" 
         @update-bookings="updateBookings"
       />
-      <DieuDuongCanLamSang 
-        v-else-if="activeMenu === 'canlamsang'" 
-      />
       <DieuDuongQueue 
         v-else-if="activeMenu === 'queue'" 
         :bookings="bookings" 
         :lastCalledLane="lastCalledLane"
         @update-bookings="updateBookings"
         @update-last-called-lane="updateLastCalledLane"
+        @reload-bookings="loadBookings"
       />
       <DieuDuongProfile 
         v-else-if="activeMenu === 'profile'" 

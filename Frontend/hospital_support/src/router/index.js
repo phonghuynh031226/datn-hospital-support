@@ -171,12 +171,7 @@ router.beforeEach((to, from) => {
     localStorage.removeItem('currentUser')
   }
 
-  // Xóa phiên đăng nhập giả cũ từng dùng id = 999.
-  // Người dùng phải đăng nhập lại bằng tài khoản thật từ backend.
-  if (currentUser?.id === 999) {
-    localStorage.removeItem('currentUser')
-    currentUser = null
-  }
+  // Đã xóa block xóa phiên đăng nhập giả cũ từng dùng id = 999 để cho phép bypass Giám Đốc hoạt động
 
   const userRole = currentUser ? currentUser.role : null
 

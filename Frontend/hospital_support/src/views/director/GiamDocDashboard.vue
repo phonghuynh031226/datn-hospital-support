@@ -31,6 +31,10 @@ import GiamDocDoctorSchedule
   from './GiamDocDoctorSchedule.vue'
 import GiamDocProfile
   from './GiamDocProfile.vue'
+import GiamDocMap
+  from './GiamDocMap.vue'
+import GiamDocGuides
+  from './GiamDocGuides.vue'
 
 
 const route = useRoute()
@@ -515,7 +519,7 @@ async function saveSystemConfig(newConfig) {
             <span
               class="block text-xs text-purple-650 font-semibold truncate"
             >
-              Giám đốc {{ directorProfile.hoTen || 'Chưa cập nhật' }}
+              {{ directorProfile.hoTen || 'Chưa cập nhật' }}
             </span>
           </div>
         </div>
@@ -626,12 +630,28 @@ async function saveSystemConfig(newConfig) {
 
             <span>Quản lý lịch bác sĩ</span>
           </button>
+
+          <button 
+            @click="activeMenu = 'map'"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
+            :class="activeMenu === 'map' ? 'bg-purple-50 text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+          >
+            <i class="bi bi-map-fill text-lg"></i>
+            Quản lý sơ đồ
+          </button>
+
+          <button 
+            @click="activeMenu = 'guides'"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
+            :class="activeMenu === 'guides' ? 'bg-purple-50 text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+          >
+            <i class="bi bi-journal-text text-lg"></i>
+            Quản lý hướng dẫn
+          </button>
         </nav>
       </div>
 
-      <div class="p-2 border-t text-xs text-gray-400 text-center">
-        Hospital Admin Panel v2.0
-      </div>
+
     </aside>
 
     <!-- Main Content Area -->
@@ -682,6 +702,14 @@ async function saveSystemConfig(newConfig) {
   />
   <GiamDocDoctorSchedule
   v-else-if="activeMenu === 'doctor-schedule'"
+  />
+  
+  <GiamDocMap
+    v-else-if="activeMenu === 'map'"
+  />
+
+  <GiamDocGuides
+    v-else-if="activeMenu === 'guides'"
   />
 </main>
   </div>

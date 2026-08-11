@@ -45,31 +45,46 @@ const walkInForm = ref({
   gender: 'Nam',
   phone: '',
   address: '',
-  department: 'Nội tổng quát',
+  department: '',
   doctor: 'Bác sĩ bất kỳ',
   bookingType: 'Khám mới',
   symptoms: 'Đăng ký trực tiếp tại quầy'
 })
 
-const departmentOptions = [
-  'Tim mạch', 'Nội tổng quát', 'Ngoại khoa',
-  'Sản phụ khoa', 'Nhi khoa', 'Mắt'
-]
-
-const doctorsMap = {
-  'Tim mạch': ['PGS.TS Nguyễn Văn An', 'Bác sĩ bất kỳ'],
-  'Nội tổng quát': ['ThS.BS Trần Văn Bình', 'Bác sĩ bất kỳ'],
-  'Ngoại khoa': ['GS.TS Lê Hoàng Minh', 'Bác sĩ bất kỳ'],
-  'Sản phụ khoa': ['TS.BS Trần Thị Mai', 'Bác sĩ bất kỳ'],
-  'Nhi khoa': ['BS.CKII Phạm Văn Cần', 'Bác sĩ bất kỳ'],
-  'Mắt': ['TS.BS Hoàng Thị Huệ', 'Bác sĩ bất kỳ']
-}
+const departmentList = ref([])
+const allDoctorList = ref([])
 
 const walkInDoctors = computed(() => {
-  return doctorsMap[walkInForm.value.department] || ['Bác sĩ bất kỳ']
+  let docs = allDoctorList.value
+  if (walkInForm.value.department) {
+    const selectedDept = departmentList.value.find(d => d.tenKhoa === walkInForm.value.department)
+    if (selectedDept) {
+      docs = docs.filter(d => d.khoaList && d.khoaList.some(k => k.id === selectedDept.id))
+    }
+  }
+  return [{ id: '', hoTen: 'Bác sĩ bất kỳ' }, ...docs]
 })
 
-onMounted(() => {
+onMounted(async () => {
+  // Load departments
+  try {
+    const resKhoa = await axios.get('http://localhost:8080/api/khoa')
+    departmentList.value = resKhoa.data
+    if (departmentList.value.length > 0) {
+      walkInForm.value.department = departmentList.value[0].tenKhoa
+    }
+  } catch (err) {
+    console.error('Lỗi khi tải danh mục khoa:', err)
+  }
+
+  // Load doctors
+  try {
+    const resBS = await axios.get('http://localhost:8080/api/bac-si')
+    allDoctorList.value = resBS.data
+  } catch (err) {
+    console.error('Lỗi khi tải danh sách bác sĩ:', err)
+  }
+
   loadDieuDuongBookings(true)
   checkinPollTimer = setInterval(() => {
     loadDieuDuongBookings(false)
@@ -89,7 +104,7 @@ async function loadDieuDuongBookings(showLoadingIndicator = false) {
     }
     const res = await axios.get('http://localhost:8080/api/dieu-duong/lich-hen', { params })
     const mapped = res.data.map(lh => {
-      const isPaid = lh.soThuTu != null || lh.trangThai === 'DA_XAC_NHAN';
+      const isPaid = lh.trangThaiThanhToan ? lh.trangThaiThanhToan === 'DA_THANH_TOAN' : (lh.soThuTu != null || lh.trangThai === 'DA_XAC_NHAN');
       const paymentStatus = isPaid ? 'Đã thanh toán' : 'Chưa thanh toán';
 
       let status = 'Chờ khám';
@@ -99,8 +114,8 @@ async function loadDieuDuongBookings(showLoadingIndicator = false) {
         status = 'Đang khám';
       } else if (lh.soThuTuTrangThai === 'HOAN_THANH') {
         status = 'Đã khám';
-      } else if (lh.soThuTuTrangThai === 'CHO_GOI' || (isPaid && lh.soThuTu != null && lh.soThuTu > 0)) {
-        if (lh.lanKham === 'TAI_KHAM' || lh.lanKham === 'DOC_KQ' || lh.lanKham === 'LAN_2') {
+      } else if (lh.soThuTuTrangThai === 'CHO_GOI') {
+        if (lh.lanKham === 'KHAM_LAI') {
           status = 'Làn 2';
         } else {
           status = 'Làn 1';
@@ -138,12 +153,18 @@ async function loadDieuDuongBookings(showLoadingIndicator = false) {
 
 const filteredCheckinList = computed(() => {
   return localBookings.value.filter(item => {
-    // Bệnh nhân đã vào hàng đợi / đã phân làn sẽ ẩn khỏi danh sách tiếp đón (chỉ hiện khi gõ từ khóa tìm kiếm)
+    // 1. Lọc theo ngày được chọn (Đã tạm thời bỏ để phục vụ test chức năng)
+    // if (selectedDate.value && item.date !== selectedDate.value) return false
+
+    // 2. Lọc theo trạng thái thanh toán
+    if (activeFilter.value === 'Đã thanh toán' && item.paymentStatus !== 'Đã thanh toán') return false
+    if (activeFilter.value === 'Chưa thanh toán' && item.paymentStatus !== 'Chưa thanh toán') return false
+
+    // 3. Ẩn bệnh nhân đã vào hàng đợi (chờ gọi/đang khám/đã khám) khỏi danh sách tiếp đón (chỉ hiện khi gõ từ khóa tìm kiếm)
     const inQueue = item.status === 'Làn 1' || item.status === 'Làn 2' || item.status === 'Đang khám' || item.status === 'Đã khám'
     if (inQueue && !searchPhone.value.trim()) return false
 
-    if (activeFilter.value === 'Đã thanh toán' && item.paymentStatus !== 'Đã thanh toán') return false
-    if (activeFilter.value === 'Chưa thanh toán' && item.paymentStatus !== 'Chưa thanh toán') return false
+    // 4. Lọc theo từ khóa tìm kiếm
     if (searchPhone.value.trim()) {
       const kw = searchPhone.value.trim().toLowerCase()
       const matchesPhone = item.phone.includes(kw)
@@ -228,7 +249,7 @@ async function registerWalkInAtCounter() {
       gender: 'Nam',
       phone: '',
       address: '',
-      department: 'Nội tổng quát',
+      department: departmentList.value[0]?.tenKhoa || '',
       doctor: 'Bác sĩ bất kỳ',
       bookingType: 'Khám mới',
       symptoms: 'Đăng ký trực tiếp tại quầy'
@@ -249,7 +270,7 @@ async function registerWalkInAtCounter() {
     <transition name="fade">
       <div 
         v-if="toast.show" 
-        class="fixed top-6 right-6 z-50 max-w-md bg-white border shadow-2xl rounded-2xl p-4 flex items-start gap-3 border-l-4 animate-bounce-short"
+        class="fixed top-24 right-6 z-[999] max-w-md bg-white border shadow-2xl rounded-2xl p-4 flex items-start gap-3 border-l-4 animate-bounce-short"
         :class="toast.type === 'error' ? 'border-rose-200 border-l-rose-500' : 'border-emerald-200 border-l-emerald-500'"
       >
         <div 
@@ -464,7 +485,7 @@ async function registerWalkInAtCounter() {
               v-model="walkInForm.department" 
               class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white"
             >
-              <option v-for="d in departmentOptions" :key="d" :value="d">{{ d }}</option>
+              <option v-for="d in departmentList" :key="d.id" :value="d.tenKhoa">{{ d.tenKhoa }}</option>
             </select>
           </div>
 
@@ -474,7 +495,7 @@ async function registerWalkInAtCounter() {
               v-model="walkInForm.doctor" 
               class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white"
             >
-              <option v-for="doc in walkInDoctors" :key="doc" :value="doc">{{ doc }}</option>
+              <option v-for="doc in walkInDoctors" :key="doc.id || 'any'" :value="doc.hoTen">{{ doc.hoTen }}</option>
             </select>
           </div>
         </div>

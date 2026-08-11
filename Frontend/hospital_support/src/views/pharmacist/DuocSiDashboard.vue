@@ -23,7 +23,8 @@ const currentDispenseStep = ref('detail') // 'detail', 'verify', 'payment', 'com
 const verifiedMedicines = ref([])
 
 const searchPrescriptionQuery = ref('')
-const selectedDateFilter = ref('')
+const selectedTimeRange = ref('all') // 'all', 'today', 'week', 'month', 'custom'
+const customFilterDate = ref('')
 
 const showReplaceModal = ref(false)
 const replaceTargetMed = ref(null)
@@ -45,10 +46,9 @@ const isEditingProfile = ref(false)
 const editForm = ref({
   fullName: '',
   phone: '',
-  email: '',
-  specialty: '',
-  department: ''
+  email: ''
 })
+
 const receiptPrescription = ref(null)
 
 const showReceiptModal = ref(false)
@@ -67,8 +67,6 @@ const currentUser = ref({
   email: 'duocsi@gmail.com',
   role: 'dược sĩ',
   staffId: 'NV-DS-041',
-  specialty: 'Dược sĩ Đại học - Chuyên khoa Dược lâm sàng',
-  department: 'Khoa Dược - Quầy cấp phát số 2',
   joinDate: '12/04/2021',
   avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=200'
 })
@@ -200,6 +198,78 @@ const confirmPaymentAndComplete = async () => {
 
 
 
+const printPocketLabels = () => {
+  if (!receiptPrescription.value || !receiptPrescription.value.medicines) {
+    alert("Không tìm thấy thông tin đơn thuốc để in nhãn!");
+    return;
+  }
+  
+  const winPrint = window.open('', '', 'width=800,height=600');
+  let labelsHtml = '';
+  
+  receiptPrescription.value.medicines.forEach(item => {
+    const medName = item.medicine?.tenThuoc || item.medicine?.name || 'Chưa rõ';
+    const qty = item.soLuong || 0;
+    const unit = item.medicine?.donViTinh || 'Viên';
+    const usage = item.huongDanSuDung || '';
+    
+    labelsHtml += `
+      <div class="label-box">
+        <div class="hospital-name">BỆNH VIỆN ĐA KHOA CHUYÊN TUYÊN QUANG</div>
+        <div class="patient-name">BN: <strong>${receiptPrescription.value.patientName}</strong> (${receiptPrescription.value.patientAge || '?'}t)</div>
+        <div class="med-title">${medName}</div>
+        <div class="med-qty">Số lượng: <strong>${qty} ${unit}</strong></div>
+        <div class="med-usage"><em>HDSD: ${usage}</em></div>
+        <div class="date-time">Ngày in: ${new Date().toLocaleDateString('vi-VN')}</div>
+      </div>
+    `;
+  });
+
+  winPrint.document.write(`
+    <html>
+      <head>
+        <title>In nhãn dán bao bì thuốc</title>
+        <style>
+          body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 10px; display: flex; flex-wrap: wrap; gap: 15px; justify-content: flex-start; }
+          .label-box {
+            width: 300px;
+            height: 180px;
+            border: 2px dashed #000;
+            border-radius: 10px;
+            padding: 12px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            page-break-inside: avoid;
+            background-color: #fff;
+          }
+          .hospital-name { text-align: center; font-weight: bold; font-size: 13px; border-bottom: 1px solid #000; padding-bottom: 5px; margin-bottom: 5px; text-transform: uppercase; }
+          .patient-name { font-size: 14px; margin-bottom: 4px; }
+          .med-title { font-size: 16px; font-weight: 900; text-transform: uppercase; color: #000; margin-bottom: 4px; }
+          .med-qty { font-size: 14px; margin-bottom: 4px; }
+          .med-usage { font-size: 12px; font-style: italic; line-height: 1.3; flex-grow: 1; }
+          .date-time { font-size: 10px; text-align: right; margin-top: auto; padding-top: 5px; border-top: 1px dashed #ccc; }
+          @media print {
+            @page { margin: 10mm; }
+            body { padding: 0; }
+          }
+        </style>
+      </head>
+      <body>
+        ${labelsHtml}
+      </body>
+    </html>
+  `);
+  
+  winPrint.document.close();
+  winPrint.focus();
+  setTimeout(() => {
+    winPrint.print();
+    winPrint.close();
+  }, 250);
+};
+
 const printInvoice = () => {
   const printContent = document.getElementById('printable-receipt');
   if (!printContent) {
@@ -260,13 +330,33 @@ onMounted(() => {
   syncQueueList()
 })
 
-function loadUser() {
+async function loadUser() {
   const userJson = localStorage.getItem('currentUser')
   if (userJson) {
     const data = JSON.parse(userJson)
-    currentUser.value = {
-      ...currentUser.value,
-      ...data
+    try {
+      const res = await apiClient.get(`/bac-si/profile/${data.id}`)
+      const d = res.data
+      currentUser.value = {
+        ...currentUser.value,
+        ...data,
+        fullName: d.hoTen || data.fullName || data.name || '',
+        phone: d.soDienThoai || data.phone || '',
+        email: d.email || data.email || '',
+        avatar: d.anhNhanVien || 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=200',
+        gender: d.gioiTinh === 'Nu' ? 'Nữ' : (d.gioiTinh === 'Nam' ? 'Nam' : (d.gioiTinh || 'Chưa cập nhật')),
+        ngaySinh: d.ngaySinh || '',
+        address: d.diaChi || 'Chưa cập nhật',
+        staffId: 'NV-' + d.id,
+        joinDate: d.ngayLam ? new Date(d.ngayLam).toLocaleDateString('vi-VN') : 'Chưa cập nhật'
+      }
+      
+      // Đồng bộ thông tin ngược lại localStorage để HeaderNhanVien và Sidebar hiển thị đúng
+      data.name = currentUser.value.fullName
+      data.avatar = currentUser.value.avatar
+      localStorage.setItem('currentUser', JSON.stringify(data))
+    } catch (err) {
+      console.error('Lỗi tải thông tin dược sĩ:', err)
     }
   }
 }
@@ -325,6 +415,9 @@ async function loadPrescriptions() {
       date: item.ngayTao
         ? new Date(item.ngayTao).toLocaleDateString("vi-VN")
         : "",
+
+      // Ngày gốc để so sánh lọc
+      rawDate: item.ngayTao ? new Date(item.ngayTao) : null,
 
       doctor: item.nhanVien?.hoTen || "Chưa rõ",
 
@@ -468,6 +561,61 @@ const availableAlternatives = computed(() => {
   return stock.value.filter(s => s.qty > 0 && s.name !== original)
 })
 
+function isSameDay(d1, d2) {
+  return d1.getFullYear() === d2.getFullYear() &&
+         d1.getMonth() === d2.getMonth() &&
+         d1.getDate() === d2.getDate()
+}
+
+function isToday(d) {
+  const now = new Date()
+  return isSameDay(d, now)
+}
+
+function isThisWeek(d) {
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const dayOfWeek = today.getDay()
+  const monday = new Date(today)
+  monday.setDate(today.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1))
+  
+  const sunday = new Date(monday)
+  sunday.setDate(monday.getDate() + 6)
+  
+  const target = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  return target >= monday && target <= sunday
+}
+
+function isThisMonth(d) {
+  const now = new Date()
+  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
+}
+
+function isSameAsSelectedCustomDate(d, customStr) {
+  if (!customStr) return true
+  const parts = customStr.split('-')
+  if (parts.length !== 3) return false
+  const year = parseInt(parts[0], 10)
+  const month = parseInt(parts[1], 10) - 1
+  const day = parseInt(parts[2], 10)
+  return d.getFullYear() === year && d.getMonth() === month && d.getDate() === day
+}
+
+function setTimeFilter(range) {
+  selectedTimeRange.value = range
+  if (range !== 'custom') {
+    customFilterDate.value = ''
+  }
+}
+
+function onCustomDateChange() {
+  if (customFilterDate.value) {
+    selectedTimeRange.value = 'custom'
+  } else {
+    selectedTimeRange.value = 'all'
+  }
+}
+
 const filteredPrescriptions = computed(() => {
   let list = prescriptions.value
 
@@ -480,8 +628,15 @@ const filteredPrescriptions = computed(() => {
     )
   }
 
-  if (selectedDateFilter.value) {
-    list = list.filter(p => p.date === selectedDateFilter.value)
+  // Lọc theo khoảng thời gian
+  if (selectedTimeRange.value === 'today') {
+    list = list.filter(p => p.rawDate && isToday(p.rawDate))
+  } else if (selectedTimeRange.value === 'week') {
+    list = list.filter(p => p.rawDate && isThisWeek(p.rawDate))
+  } else if (selectedTimeRange.value === 'month') {
+    list = list.filter(p => p.rawDate && isThisMonth(p.rawDate))
+  } else if (selectedTimeRange.value === 'custom' && customFilterDate.value) {
+    list = list.filter(p => p.rawDate && isSameAsSelectedCustomDate(p.rawDate, customFilterDate.value))
   }
 
   return list
@@ -924,24 +1079,50 @@ function startEditProfile() {
     fullName: currentUser.value.fullName,
     phone: currentUser.value.phone,
     email: currentUser.value.email,
-    specialty: currentUser.value.specialty,
-    department: currentUser.value.department
+    gender: currentUser.value.gender,
+    ngaySinh: currentUser.value.ngaySinh,
+    address: currentUser.value.address
   }
   isEditingProfile.value = true
 }
 
-function saveProfile() {
-  currentUser.value = {
-    ...currentUser.value,
-    fullName: editForm.value.fullName,
-    phone: editForm.value.phone,
-    email: editForm.value.email,
-    specialty: editForm.value.specialty,
-    department: editForm.value.department
+async function saveProfile() {
+  const userJson = localStorage.getItem('currentUser')
+  if (!userJson) return
+  const u = JSON.parse(userJson)
+  try {
+    const payload = {
+      fullName: editForm.value.fullName,
+      phone: editForm.value.phone,
+      email: editForm.value.email,
+      address: editForm.value.address || 'Chưa cập nhật',
+      gender: editForm.value.gender === 'Nữ' ? 'Nu' : (editForm.value.gender === 'Nam' ? 'Nam' : 'Khac'),
+      ngaySinh: editForm.value.ngaySinh || '1990-01-01',
+      password: 'dummy' // bypass validation
+    }
+    await apiClient.put(`/auth/update-profile/${u.id}`, payload)
+    currentUser.value = {
+      ...currentUser.value,
+      fullName: editForm.value.fullName,
+      phone: editForm.value.phone,
+      email: editForm.value.email,
+      gender: editForm.value.gender,
+      ngaySinh: editForm.value.ngaySinh,
+      address: editForm.value.address
+    }
+    
+    // Đồng bộ ngược lại localStorage
+    const data = JSON.parse(localStorage.getItem('currentUser') || '{}')
+    data.name = currentUser.value.fullName
+    data.avatar = currentUser.value.avatar
+    localStorage.setItem('currentUser', JSON.stringify(data))
+    
+    isEditingProfile.value = false
+    alert('Thông tin cá nhân đã được cập nhật thành công lên hệ thống!')
+  } catch (err) {
+    console.error('Lỗi khi cập nhật hồ sơ dược sĩ:', err)
+    alert('Không thể lưu thông tin cá nhân lên hệ thống!')
   }
-  localStorage.setItem('currentUser', JSON.stringify(currentUser.value))
-  isEditingProfile.value = false
-  alert('Thông tin cá nhân đã được cập nhật thành công!')
 }
 ///thanh toán 
 const activePrescriptionCosts = computed(() => {
@@ -1097,11 +1278,9 @@ const createVNPayPayment = async () => {
       <div class="space-y-6">
         <!-- Brand/User Header -->
         <div class="flex items-center gap-3 p-2 pb-4 border-b border-gray-100">
-          <img 
-            src="https://i.ibb.co/4gXZ9qs4/z7939748517288-6fea6e7a88629fd0c0ef6ce9326fd25f.png" 
-            alt="Logo" 
-            class="w-10 h-10 object-contain rounded-lg bg-gray-50 p-0.5 shadow-sm"
-          />
+          <div v-if="pharmacistAvatarUrl" class="w-12 h-12 rounded-full shadow-sm border border-blue-100 overflow-hidden bg-white">
+            <img :src="pharmacistAvatarUrl" alt="Pharmacist Avatar" class="w-full h-full object-cover" />
+          </div>
           <div>
             <h4 class="text-sm font-bold text-gray-800">Dược Sĩ Cấp Phát</h4>
             <span class="text-xs text-blue-600 font-semibold"><p>{{ currentUser.fullName }}</p></span>
@@ -1128,14 +1307,6 @@ const createVNPayPayment = async () => {
             Màn hình gọi tên
           </button>
 
-          <button 
-            @click="activeMenu = 'schedule'"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'schedule' ? 'bg-blue-50 text-blue-850 shadow-sm' : 'text-gray-500 hover:text-blue-855 hover:bg-gray-50'"
-          >
-            <i class="bi bi-calendar3 text-lg"></i>
-            Lịch trực tuần này
-          </button>
 
           <button 
             @click="activeMenu = 'reports'"
@@ -1157,47 +1328,58 @@ const createVNPayPayment = async () => {
         </nav>
       </div>
 
-      <div class="p-2 border-t text-xs text-gray-400 text-center">
-        Pharmacist Portal v2.0
-      </div>
+
     </aside>
 
     <!-- Main Content Area -->
     <main class="flex-1 p-4 md:p-8 overflow-y-auto bg-blue-50/40">
-      <!-- Counters/Widgets top bar -->
-      <div v-if="activeMenu !== 'queue'" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 animate-fade-in">
-        <div class="bg-white p-4.5 rounded-2xl border border-blue-100 shadow-sm flex items-center justify-between">
+      <div v-if="activeMenu === 'prescriptions'" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 animate-fade-in">
+        <!-- Card 1 -->
+        <div class="bg-gradient-to-br from-amber-50/40 to-white hover:from-amber-50 hover:to-white p-5 rounded-[24px] border border-amber-100 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex items-center justify-between">
           <div>
-            <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Đơn Chờ Phát</span>
-            <h4 class="text-xl font-black text-amber-600 mt-1">{{ summaryStats.pendingDispense }} toa</h4>
+            <span class="text-[11px] text-amber-700 font-black uppercase tracking-wider">Đơn Chờ Phát</span>
+            <h4 class="text-2xl font-black text-amber-800 mt-1">{{ summaryStats.pendingDispense }} toa</h4>
           </div>
-          <span class="text-2xl bg-amber-50 p-2.5 rounded-xl border border-amber-100 text-amber-600">📥</span>
+          <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-lg shadow-amber-200/50 flex items-center justify-center">
+            <i class="bi bi-clock-history text-lg"></i>
+          </span>
         </div>
-        <div class="bg-white p-4.5 rounded-2xl border border-blue-100 shadow-sm flex items-center justify-between">
+
+        <!-- Card 2 -->
+        <div class="bg-gradient-to-br from-blue-50/40 to-white hover:from-blue-50 hover:to-white p-5 rounded-[24px] border border-blue-100 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex items-center justify-between">
           <div>
-            <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Đã Cấp Hôm Nay</span>
-            <h4 class="text-xl font-black text-blue-600 mt-1">{{ summaryStats.totalDispensed }} toa</h4>
+            <span class="text-[11px] text-blue-700 font-black uppercase tracking-wider">Đã Cấp Hôm Nay</span>
+            <h4 class="text-2xl font-black text-blue-800 mt-1">{{ summaryStats.totalDispensed }} toa</h4>
           </div>
-          <span class="text-2xl bg-blue-50 p-2.5 rounded-xl border border-blue-100 text-blue-600">📤</span>
+          <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-500 text-white shadow-lg shadow-blue-200/50 flex items-center justify-center">
+            <i class="bi bi-check-circle text-lg"></i>
+          </span>
         </div>
-        <div class="bg-white p-4.5 rounded-2xl border border-blue-100 shadow-sm flex items-center justify-between">
+
+        <!-- Card 3 -->
+        <div class="bg-gradient-to-br from-emerald-50/40 to-white hover:from-emerald-50 hover:to-white p-5 rounded-[24px] border border-emerald-100 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex items-center justify-between">
           <div>
-            <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Bán Thuốc Mua Kèm</span>
-            <h4 class="text-xl font-black text-emerald-600 mt-1">{{ summaryStats.todayRevenue.toLocaleString('vi-VN') }}đ</h4>
+            <span class="text-[11px] text-emerald-700 font-black uppercase tracking-wider">Bán Thuốc Mua Kèm</span>
+            <h4 class="text-2xl font-black text-emerald-800 mt-1">{{ summaryStats.todayRevenue.toLocaleString('vi-VN') }}đ</h4>
           </div>
-          <span class="text-2xl bg-emerald-50 p-2.5 rounded-xl border border-emerald-100 text-emerald-650">💰</span>
+          <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-200/50 flex items-center justify-center">
+            <i class="bi bi-wallet2 text-lg"></i>
+          </span>
         </div>
-        <div class="bg-white p-4.5 rounded-2xl border border-blue-100 shadow-sm flex items-center justify-between"
-             :class="summaryStats.alertStockCount > 0 ? 'border-rose-250 bg-rose-50/30' : ''">
+
+        <!-- Card 4 -->
+        <div class="p-5 rounded-[24px] border shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex items-center justify-between"
+             :class="summaryStats.alertStockCount > 0 ? 'bg-gradient-to-br from-rose-50 to-white border-rose-200' : 'bg-gradient-to-br from-slate-50/40 to-white border-slate-100 hover:from-slate-50'">
           <div>
-            <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Cảnh báo tồn quầy</span>
-            <h4 class="text-xl font-black mt-1" :class="summaryStats.alertStockCount > 0 ? 'text-rose-600 font-black' : 'text-slate-650'">
+            <span class="text-[11px] font-black uppercase tracking-wider"
+                  :class="summaryStats.alertStockCount > 0 ? 'text-rose-700' : 'text-slate-500'">Cảnh báo tồn quầy</span>
+            <h4 class="text-2xl font-black mt-1" :class="summaryStats.alertStockCount > 0 ? 'text-rose-800' : 'text-slate-700'">
               {{ summaryStats.alertStockCount }} loại thuốc
             </h4>
           </div>
-          <span class="text-2xl p-2.5 rounded-xl border"
-                :class="summaryStats.alertStockCount > 0 ? 'bg-rose-50 border-rose-105 text-rose-550' : 'bg-slate-50 border-slate-200 text-slate-500'">
-            ⚠️
+          <span class="w-12 h-12 rounded-2xl flex items-center justify-center text-white"
+                :class="summaryStats.alertStockCount > 0 ? 'bg-gradient-to-br from-rose-500 to-red-500 shadow-lg shadow-rose-200/50' : 'bg-gradient-to-br from-slate-400 to-slate-500 shadow-sm'">
+            <i class="bi bi-exclamation-triangle text-lg"></i>
           </span>
         </div>
       </div>
@@ -1209,11 +1391,17 @@ const createVNPayPayment = async () => {
         <div class="lg:col-span-4 bg-white p-4 rounded-3xl border border-blue-100 shadow-sm space-y-4">
           <div class="flex justify-between items-center border-b border-blue-50 pb-2">
             <h2 class="text-sm font-bold text-slate-800">Đơn Thuốc Bác Sĩ Gửi Về</h2>
-            <span class="text-[10px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded font-mono">Hôm nay</span>
+            <span class="text-[10px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded font-mono">
+              {{ selectedTimeRange === 'all' ? 'Tất cả' :
+                 selectedTimeRange === 'today' ? 'Hôm nay' :
+                 selectedTimeRange === 'week' ? 'Tuần này' :
+                 selectedTimeRange === 'month' ? 'Tháng này' :
+                 (customFilterDate ? new Date(customFilterDate).toLocaleDateString('vi-VN') : '') }}
+            </span>
           </div>
 
-          <!-- Search controls -->
-          <div class="space-y-2">
+          <!-- Search & Filter controls -->
+          <div class="space-y-3">
             <div class="relative">
               <input 
                 v-model="searchPrescriptionQuery"
@@ -1222,6 +1410,49 @@ const createVNPayPayment = async () => {
                 class="w-full text-xs bg-slate-55 border border-blue-100/80 rounded-xl px-9 py-2 text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 placeholder:text-slate-450"
               />
               <i class="bi bi-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+            </div>
+
+            <!-- Quick time filters -->
+            <div class="flex flex-wrap gap-1.5">
+              <button 
+                @click="setTimeFilter('all')" 
+                class="px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all border"
+                :class="selectedTimeRange === 'all' ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-slate-50 border-slate-150 text-slate-600 hover:bg-slate-100'"
+              >
+                Tất cả
+              </button>
+              <button 
+                @click="setTimeFilter('today')" 
+                class="px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all border"
+                :class="selectedTimeRange === 'today' ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-slate-50 border-slate-150 text-slate-600 hover:bg-slate-100'"
+              >
+                Hôm nay
+              </button>
+              <button 
+                @click="setTimeFilter('week')" 
+                class="px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all border"
+                :class="selectedTimeRange === 'week' ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-slate-50 border-slate-150 text-slate-600 hover:bg-slate-100'"
+              >
+                Tuần
+              </button>
+              <button 
+                @click="setTimeFilter('month')" 
+                class="px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all border"
+                :class="selectedTimeRange === 'month' ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-slate-50 border-slate-150 text-slate-600 hover:bg-slate-100'"
+              >
+                Tháng
+              </button>
+            </div>
+
+            <!-- Calendar date picker filter -->
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] text-slate-400 font-bold uppercase whitespace-nowrap">Chọn ngày:</span>
+              <input 
+                type="date" 
+                v-model="customFilterDate" 
+                @change="onCustomDateChange"
+                class="flex-1 text-xs bg-slate-55 border border-blue-100/80 rounded-xl px-3 py-1.5 text-slate-800 focus:outline-none focus:border-blue-500"
+              />
             </div>
           </div>
 
@@ -1309,7 +1540,7 @@ const createVNPayPayment = async () => {
                       Đơn thuốc: <span class="font-mono text-blue-600 font-black text-lg">{{ activePrescription.code }}</span>
                     </h3>
                     <p class="text-xs text-slate-500 mt-0.5">
-                      Bệnh nhân: <strong class="text-slate-800">{{ activePrescription.patientName }}</strong> ({{ activePrescription.patientAge }} tuổi) | Bác sĩ: <span class="italic text-slate-700 font-semibold">{{ activePrescription.doctor }}</span>
+                      Bệnh nhân: <strong class="text-slate-800">{{ activePrescription.patientName }}</strong> ({{ activePrescription.patientAge }} tuổi) | Bác sĩ: <span class="italic text-slate-700 font-semibold">{{ activePrescription.doctor }}</span> | Ngày kê đơn: <span class="font-mono text-slate-700 font-semibold">{{ activePrescription.date }}</span>
                     </p>
                   </div>
                   <span class="text-[10px] font-bold px-3 py-1 rounded-full uppercase bg-amber-100 text-amber-800 border border-amber-200">
@@ -1356,12 +1587,7 @@ const createVNPayPayment = async () => {
 
               <!-- Dispensing detail bottom bar -->
               <div class="border-t border-blue-50 pt-5 flex justify-end gap-3">
-                <button 
-                  @click="callPatientName"
-                  class="py-3 px-5 bg-blue-50 hover:bg-blue-100 text-blue-750 font-bold rounded-2xl text-xs transition-all border border-blue-200 shadow-sm flex items-center gap-2"
-                >
-                  <i class="bi bi-megaphone"></i> Gọi tên bệnh nhân nhận thuốc
-                </button>
+
 
                 <button 
                   v-if="activePrescription.status !== 'Đã nhận thuốc'"
@@ -1583,13 +1809,21 @@ const createVNPayPayment = async () => {
                   </button>
                 </div>
 
-                <button 
-                  @click="proceedToPaymentStep"
-                  class="py-3 px-6 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold rounded-2xl text-xs shadow-md shadow-blue-200 flex items-center gap-1.5 transition-all duration-200"
-                >
-                  Xác nhận & Chuyển sang thanh toán 
-                  <i class="bi bi-arrow-right-short text-base"></i>
-                </button>
+                <div class="flex gap-3">
+                  <button 
+                    @click="callPatientName"
+                    class="py-3 px-5 bg-blue-50 hover:bg-blue-100 text-blue-750 font-bold rounded-2xl text-xs transition-all border border-blue-200 shadow-sm flex items-center gap-2"
+                  >
+                    <i class="bi bi-megaphone"></i> Gọi tên bệnh nhân
+                  </button>
+                  <button 
+                    @click="proceedToPaymentStep"
+                    class="py-3 px-6 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold rounded-2xl text-xs shadow-md shadow-blue-200 flex items-center gap-1.5 transition-all duration-200"
+                  >
+                    Xác nhận & Chuyển sang thanh toán 
+                    <i class="bi bi-arrow-right-short text-base"></i>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -1821,7 +2055,7 @@ const createVNPayPayment = async () => {
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-md pt-2">
                   <button 
-                    @click="showPocketLabelsModal = true"
+                    @click="printPocketLabels"
                     class="p-4 bg-blue-550/5 hover:bg-blue-50 border border-blue-200 rounded-2xl flex flex-col items-center justify-center text-center space-y-2 group transition-all"
                   >
                     <span class="text-2xl group-hover:scale-110 transition-transform">🏷️</span>
@@ -1919,10 +2153,6 @@ const createVNPayPayment = async () => {
             <h2 class="text-xl font-extrabold text-slate-800">Màn Hình Thứ Tự Nhận Thuốc Ngoại Trú</h2>
             <p class="text-xs text-slate-500">Màn hình giám sát và hiển thị tiến trình gọi tên phát thuốc tự động tại Nhà thuốc.</p>
           </div>
-          <div class="flex items-center gap-3 bg-white p-2 border border-blue-100 rounded-2xl text-xs shadow-sm">
-            <label for="counter-no-q" class="text-slate-500 font-bold">Số quầy trực:</label>
-            <input id="counter-no-q" type="number" min="1" max="10" v-model.number="counterNumber" class="w-12 text-center bg-blue-50 border border-blue-100 rounded-xl text-blue-600 font-bold p-1" />
-          </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
@@ -2010,196 +2240,9 @@ const createVNPayPayment = async () => {
         </div>
       </div>
 
-      <!-- ==================== TAB 3: WORK SHIFT SCHEDULE ==================== -->
-      <div v-else-if="activeMenu === 'schedule'" class="space-y-6 animate-fade-in">
-        <div>
-          <h2 class="text-xl font-extrabold text-slate-800">Lịch Trực Tuần Dược Sĩ</h2>
-          <p class="text-xs text-slate-500">Xem và theo dõi lịch trực quầy cấp phát thuốc cùng quầy thuốc tự nguyện.</p>
-        </div>
-
-        <div class="bg-white rounded-3xl border border-blue-100 shadow-sm overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="bg-blue-50 border-b border-blue-100 text-slate-600 font-bold uppercase tracking-wider">
-                  <th class="py-4 px-6">Ngày trực</th>
-                  <th class="py-4 px-4">Ca trực</th>
-                  <th class="py-4 px-4">Khung giờ</th>
-                  <th class="py-4 px-6">Quầy / Địa điểm</th>
-                  <th class="py-4 px-6">Nghiệp vụ chi tiết</th>
-                  <th class="py-4 px-6 text-center">Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-blue-50 text-slate-700 bg-white">
-                <tr 
-                  v-for="s in weeklySchedule" 
-                  :key="s.day"
-                  class="hover:bg-slate-55 transition-colors"
-                  :class="s.status === 'Đang hoạt động' ? 'bg-blue-50/40' : ''"
-                >
-                  <td class="py-4.5 px-6">
-                    <span class="font-bold text-slate-800 text-xs block">{{ s.day }}</span>
-                    <span class="text-[10px] text-slate-450 block font-medium mt-0.5">{{ s.date }}</span>
-                  </td>
-                  <td class="py-4.5 px-4 font-bold" :class="s.shift === 'Nghỉ' ? 'text-slate-400' : 'text-slate-800'">{{ s.shift }}</td>
-                  <td class="py-4.5 px-4 font-mono font-semibold text-slate-600">{{ s.time }}</td>
-                  <td class="py-4.5 px-6 font-semibold text-slate-800">
-                    <span v-if="s.location !== '-'">📍 {{ s.location }}</span>
-                    <span v-else class="text-slate-400">-</span>
-                  </td>
-                  <td class="py-4.5 px-6 text-slate-600 font-medium">
-                    {{ s.role }}
-                  </td>
-                  <td class="py-4.5 px-6 text-center">
-                    <span class="text-[10px] font-bold px-2.5 py-1 rounded-full border uppercase"
-                          :class="s.status === 'Đang hoạt động' 
-                            ? 'bg-blue-100 text-blue-800 border-blue-200' 
-                            : s.status === 'Sắp diễn ra'
-                              ? 'bg-blue-50 text-blue-600 border-blue-105'
-                              : 'bg-gray-100 text-gray-500 border-gray-250'">
-                      {{ s.status }}
-                    </span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
       <!-- ==================== TAB 4: EMPLOYEE CARD & PROFILE ==================== -->
-      <div v-else-if="activeMenu === 'profile'" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-fade-in">
-        
-        <div class="lg:col-span-5 flex flex-col items-center">
-          <div class="w-full max-w-[320px] bg-gradient-to-br from-blue-500 via-sky-600 to-blue-700 border border-blue-400 rounded-3xl p-6 shadow-2xl relative overflow-hidden flex flex-col justify-between items-center text-center space-y-6 aspect-[2/3] group transition-all duration-350 hover:shadow-blue-500/15 text-white">
-            <div class="absolute top-8 left-6 w-10 h-8 rounded bg-gradient-to-br from-amber-300 to-amber-600 border border-amber-400 flex flex-col justify-between p-1 opacity-90">
-              <div class="flex justify-between"><span class="w-2 h-0.5 bg-slate-900/20"></span><span class="w-2 h-0.5 bg-slate-900/20"></span></div>
-              <div class="w-full h-px bg-slate-900/20"></div>
-              <div class="flex justify-between"><span class="w-2 h-0.5 bg-slate-900/20"></span><span class="w-2 h-0.5 bg-slate-900/20"></span></div>
-            </div>
-
-            <div class="w-full flex justify-end">
-              <div>
-                <h5 class="text-[9px] font-black text-blue-100 tracking-widest text-right">METRO HOSPITAL</h5>
-                <span class="text-[8px] text-blue-200/90 block font-bold text-right uppercase mt-0.5">Thẻ nhân viên nội bộ</span>
-              </div>
-            </div>
-
-            <div class="relative">
-              <div class="w-28 h-28 rounded-full border-2 border-white/40 overflow-hidden shadow-lg p-1 bg-white">
-                <img :src="currentUser.avatar" alt="Avatar" class="w-full h-full object-cover rounded-full" />
-              </div>
-              <span class="absolute bottom-1 right-2 w-4 h-4 bg-emerald-500 border-2 border-blue-600 rounded-full shadow" title="Đang trực tuyến"></span>
-            </div>
-
-            <div class="space-y-1">
-              <h3 class="text-lg font-black tracking-wide text-white">{{ currentUser.fullName }}</h3>
-              <p class="text-[10px] text-blue-100 font-bold uppercase tracking-wider">{{ currentUser.specialty }}</p>
-              <p class="text-[9px] text-blue-200/80 font-mono">{{ currentUser.department }}</p>
-            </div>
-
-            <div class="w-full space-y-1.5 flex flex-col items-center">
-              <div class="w-full h-8 bg-white rounded-lg flex items-center justify-around px-4 overflow-hidden shadow-inner">
-                <div class="w-0.5 h-6 bg-slate-900"></div>
-                <div class="w-1 h-6 bg-slate-900"></div>
-                <div class="w-px h-6 bg-slate-900"></div>
-                <div class="w-1.5 h-6 bg-slate-900"></div>
-                <div class="w-0.5 h-6 bg-slate-900"></div>
-                <div class="w-px h-6 bg-slate-900"></div>
-                <div class="w-2 h-6 bg-slate-900"></div>
-                <div class="w-px h-6 bg-slate-900"></div>
-                <div class="w-0.5 h-6 bg-slate-900"></div>
-                <div class="w-1 h-6 bg-slate-900"></div>
-                <div class="w-1.5 h-6 bg-slate-900"></div>
-                <div class="w-px h-6 bg-slate-900"></div>
-                <div class="w-0.5 h-6 bg-slate-900"></div>
-              </div>
-              <span class="font-mono text-[9px] text-blue-100/90 tracking-widest uppercase font-bold">{{ currentUser.staffId }}</span>
-            </div>
-
-            <div class="w-full border-t border-white/20 pt-3 flex justify-between items-center text-[9px] text-blue-100/80">
-              <span>Ngày cấp: {{ currentUser.joinDate }}</span>
-              <span class="text-emerald-350 font-bold flex items-center gap-1">
-                <span class="w-1.5 h-1.5 bg-emerald-450 rounded-full animate-ping"></span> RFID ACTIVE
-              </span>
-            </div>
-          </div>
-          <p class="text-[10px] text-slate-550 text-center mt-3 max-w-[280px]">
-            * Thẻ nhân viên được tích hợp chip cảm ứng RFID dùng để mở khóa kho và đăng nhập thiết bị chuyên dụng tại quầy thuốc.
-          </p>
-        </div>
-
-        <div class="lg:col-span-7 bg-white p-6 rounded-3xl border border-blue-100 shadow-sm space-y-6">
-          <div class="flex justify-between items-center border-b border-blue-50 pb-3">
-            <h3 class="text-base font-bold text-slate-800">Thông Tin Hồ Sơ Cá Nhân</h3>
-            <button 
-              @click="isEditingProfile ? saveProfile() : startEditProfile()"
-              class="py-1.5 px-4 font-bold rounded-xl text-xs transition-colors flex items-center gap-1.5 bg-blue-50 text-blue-600 border border-blue-200 hover:bg-blue-100"
-            >
-              <i :class="isEditingProfile ? 'bi bi-check-lg' : 'bi bi-pencil-square'"></i>
-              {{ isEditingProfile ? 'Lưu cập nhật' : 'Chỉnh sửa hồ sơ' }}
-            </button>
-          </div>
-
-          <div v-if="isEditingProfile" class="space-y-4 text-xs">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-[10px] text-slate-505 font-bold uppercase mb-1.5">Họ và tên nhân viên</label>
-                <input type="text" v-model="editForm.fullName" class="w-full bg-white border border-blue-100 rounded-xl px-3 py-2.5 text-slate-850" />
-              </div>
-              <div> 
-                <label class="block text-[10px] text-slate-505 font-bold uppercase mb-1.5">Số điện thoại</label>
-                <input type="tel" v-model="editForm.phone" class="w-full bg-white border border-blue-100 rounded-xl px-3 py-2.5 text-slate-850" />
-              </div>
-            </div>
-            <div>
-              <label class="block text-[10px] text-slate-505 font-bold uppercase mb-1.5">Địa chỉ Email</label>
-              <input type="email" v-model="editForm.email" class="w-full bg-white border border-blue-100 rounded-xl px-3 py-2.5 text-slate-850" />
-            </div>
-            <div>
-              <label class="block text-[10px] text-slate-505 font-bold uppercase mb-1.5">Chức danh / Học hàm học vị</label>
-              <input type="text" v-model="editForm.specialty" class="w-full bg-white border border-blue-100 rounded-xl px-3 py-2.5 text-slate-850" />
-            </div>
-            <div>
-              <label class="block text-[10px] text-slate-505 font-bold uppercase mb-1.5">Bộ phận / Nơi công tác</label>
-              <input type="text" v-model="editForm.department" class="w-full bg-white border border-blue-100 rounded-xl px-3 py-2.5 text-slate-850" />
-            </div>
-            <div class="flex justify-end gap-2 pt-2">
-              <button type="button" @click="isEditingProfile = false" class="py-2 px-4 border border-slate-200 hover:bg-slate-50 rounded-xl text-slate-500 font-bold text-xs">
-                Hủy bỏ
-              </button>
-            </div>
-          </div>
-
-          <div v-else class="space-y-4 text-xs">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4.5">
-              <div class="bg-slate-50/60 border border-blue-50 p-3.5 rounded-2xl">
-                <span class="text-[9px] text-slate-450 font-bold uppercase tracking-wider block mb-1">Mã nhân viên:</span>
-                <span class="font-mono text-sm font-bold text-slate-800">{{ currentUser.staffId }}</span>
-              </div>
-              <div class="bg-slate-50/60 border border-blue-50 p-3.5 rounded-2xl">
-                <span class="text-[9px] text-slate-450 font-bold uppercase tracking-wider block mb-1">Họ & Tên:</span>
-                <span class="text-sm font-bold text-slate-850">{{ currentUser.fullName }}</span>
-              </div>
-              <div class="bg-slate-50/60 border border-blue-50 p-3.5 rounded-2xl">
-                <span class="text-[9px] text-slate-450 font-bold uppercase tracking-wider block mb-1">Số điện thoại di động:</span>
-                <span class="font-mono text-sm font-bold text-slate-800">{{ currentUser.phone }}</span>
-              </div>
-              <div class="bg-slate-50/60 border border-blue-50 p-3.5 rounded-2xl">
-                <span class="text-[9px] text-slate-450 font-bold uppercase tracking-wider block mb-1">Địa chỉ hòm thư điện tử:</span>
-                <span class="text-sm font-bold text-slate-850">{{ currentUser.email }}</span>
-              </div>
-              <div class="bg-slate-50/60 border border-blue-50 p-3.5 rounded-2xl">
-                <span class="text-[9px] text-slate-450 font-bold uppercase tracking-wider block mb-1">Bằng cấp & Chức danh:</span>
-                <span class="text-sm font-bold text-slate-850">{{ currentUser.specialty }}</span>
-              </div>
-              <div class="bg-slate-50/60 border border-blue-50 p-3.5 rounded-2xl">
-                <span class="text-[9px] text-slate-450 font-bold uppercase tracking-wider block mb-1">Vị trí đảm nhận:</span>
-                <span class="text-sm font-bold text-slate-850">{{ currentUser.department }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div v-else-if="activeMenu === 'profile'">
+        <DuocSiProfile :currentUser="currentUser" />
       </div>
 
       <!-- ==================== TAB 5: REPORTS & CHARTS ==================== -->

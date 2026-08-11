@@ -15,7 +15,7 @@ public interface KhoaRepository
             String keyword
     );
 
-    List<Khoa> findAllByOrderByThuTuAscIdAsc();
+    List<Khoa> findAllByOrderByIdAsc();
 
     Optional<Khoa> findBySlug(String slug);
 

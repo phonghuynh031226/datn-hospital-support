@@ -3,9 +3,11 @@ package com.poly.hospital_support.controller;
 import com.poly.hospital_support.entity.CTDonThuoc;
 import com.poly.hospital_support.entity.DonThuoc;
 import com.poly.hospital_support.entity.Thuoc;
+import com.poly.hospital_support.entity.NhapKhoThuoc;
 import com.poly.hospital_support.repository.CTDonThuocRepository;
 import com.poly.hospital_support.repository.DonThuocRepository;
 import com.poly.hospital_support.repository.ThuocRepository;
+import com.poly.hospital_support.repository.NhapKhoThuocRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -13,6 +15,8 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.poly.hospital_support.dto.DonThuocResponse;
+import com.poly.hospital_support.service.DonThuocService;
 
 @RestController
 @RequestMapping("/api/don-thuoc")
@@ -22,13 +26,19 @@ public class DonThuocController {
     private final DonThuocRepository donThuocRepository;
     private final CTDonThuocRepository ctDonThuocRepository;
     private final ThuocRepository thuocRepository;
+    private final NhapKhoThuocRepository nhapKhoThuocRepository;
+    private final DonThuocService donThuocService;
 
     public DonThuocController(DonThuocRepository donThuocRepository,
                               CTDonThuocRepository ctDonThuocRepository,
-                              ThuocRepository thuocRepository) {
+                              ThuocRepository thuocRepository,
+                              NhapKhoThuocRepository nhapKhoThuocRepository,
+                              DonThuocService donThuocService) {
         this.donThuocRepository = donThuocRepository;
         this.ctDonThuocRepository = ctDonThuocRepository;
         this.thuocRepository = thuocRepository;
+        this.nhapKhoThuocRepository = nhapKhoThuocRepository;
+        this.donThuocService = donThuocService;
     }
 
     // ============ 1. Danh sách đơn chờ phát thuốc ============
@@ -48,6 +58,11 @@ public class DonThuocController {
     public ResponseEntity<List<CTDonThuoc>> getChiTietDonThuoc(@PathVariable Integer id) {
         List<CTDonThuoc> chiTietList = ctDonThuocRepository.findByDonThuocId(id);
         return ResponseEntity.ok(chiTietList);
+    }
+
+    @GetMapping("/patient/{patientId}")
+    public ResponseEntity<List<DonThuocResponse>> getPrescriptionsByPatient(@PathVariable Integer patientId) {
+        return ResponseEntity.ok(donThuocService.getDonThuocResponseByPatientId(patientId));
     }
 
     // ============ 4. Cập nhật trạng thái đơn thuốc (đổi thủ công) ============
@@ -118,11 +133,9 @@ public class DonThuocController {
         }
         DonThuoc donThuoc = donThuocOpt.get();
 
-
-
         List<CTDonThuoc> chiTietList = ctDonThuocRepository.findByDonThuocId(id);
 
-        // 1. Trừ kho cho thuốc trong toa gốc
+        // 1. Trừ kho cho thuốc trong toa gốc theo lô (FEFO)
         for (CTDonThuoc ct : chiTietList) {
             Thuoc thuoc = ct.getMedicine();
             if (thuoc == null) continue;
@@ -131,18 +144,45 @@ public class DonThuocController {
 
             if (thuoc.getSoLuongKhaDung() < soLuongCanTru) {
                 return ResponseEntity.badRequest()
-                        .body("Thuốc \"" + thuoc.getTenThuoc() + "\" không đủ tồn kho (còn "
+                        .body("Thuốc \"" + thuoc.getTenThuoc() + "\" không đủ tồn kho khả dụng (còn "
                                 + thuoc.getSoLuongKhaDung() + ", cần " + soLuongCanTru + ")");
             }
+
+            // Trừ từ các lô nhập kho (FEFO)
+            List<NhapKhoThuoc> activeLots = nhapKhoThuocRepository
+                    .findByThuocIdAndSoLuongConLaiGreaterThanOrderByHanSuDungAsc(thuoc.getId(), 0);
+
+            int remainingToDeduct = soLuongCanTru;
+            for (NhapKhoThuoc lot : activeLots) {
+                if (remainingToDeduct <= 0) {
+                    break;
+                }
+                int currentLotQty = lot.getSoLuongConLai();
+                if (currentLotQty >= remainingToDeduct) {
+                    lot.setSoLuongConLai(currentLotQty - remainingToDeduct);
+                    if (lot.getSoLuongConLai() == 0) {
+                        lot.setTrangThai("HET_HANG");
+                    }
+                    nhapKhoThuocRepository.save(lot);
+                    remainingToDeduct = 0;
+                } else {
+                    lot.setSoLuongConLai(0);
+                    lot.setTrangThai("HET_HANG");
+                    nhapKhoThuocRepository.save(lot);
+                    remainingToDeduct -= currentLotQty;
+                }
+            }
+
+            // Cập nhật tồn kho tổng thể trong bảng Thuoc (giảm cả tồn vật lý và khả dụng)
             thuoc.setSoLuongKhaDung(thuoc.getSoLuongKhaDung() - soLuongCanTru);
+            thuoc.setSoLuongTon(thuoc.getSoLuongTon() - soLuongCanTru);
             thuocRepository.save(thuoc);
         }
 
-        // 2. Trừ kho + tạo bản ghi cho thuốc mua thêm (nếu có)
+        // 2. Trừ kho + tạo bản ghi cho thuốc mua thêm (nếu có) theo lô (FEFO)
         if (request.getExtraMedicines() != null) {
             for (XacNhanRequest.ExtraMedicineDTO extra : request.getExtraMedicines()) {
 
-                // Sửa từ findByTenThuoc thành findFirstByTenThuoc để lấy bản ghi đầu tiên, tránh lỗi 2 kết quả
                 Optional<Thuoc> thuocOpt = thuocRepository.findFirstByTenThuoc(extra.getName());
 
                 if (thuocOpt.isEmpty()) {
@@ -154,9 +194,36 @@ public class DonThuocController {
 
                 if (thuoc.getSoLuongKhaDung() < qty) {
                     return ResponseEntity.badRequest()
-                            .body("Thuốc mua thêm \"" + extra.getName() + "\" không đủ tồn kho");
+                            .body("Thuốc mua thêm \"" + extra.getName() + "\" không đủ tồn kho khả dụng");
                 }
+
+                // Trừ từ các lô nhập kho (FEFO)
+                List<NhapKhoThuoc> activeLots = nhapKhoThuocRepository
+                        .findByThuocIdAndSoLuongConLaiGreaterThanOrderByHanSuDungAsc(thuoc.getId(), 0);
+
+                int remainingToDeduct = qty;
+                for (NhapKhoThuoc lot : activeLots) {
+                    if (remainingToDeduct <= 0) {
+                        break;
+                    }
+                    int currentLotQty = lot.getSoLuongConLai();
+                    if (currentLotQty >= remainingToDeduct) {
+                        lot.setSoLuongConLai(currentLotQty - remainingToDeduct);
+                        if (lot.getSoLuongConLai() == 0) {
+                            lot.setTrangThai("HET_HANG");
+                        }
+                        nhapKhoThuocRepository.save(lot);
+                        remainingToDeduct = 0;
+                    } else {
+                        lot.setSoLuongConLai(0);
+                        lot.setTrangThai("HET_HANG");
+                        nhapKhoThuocRepository.save(lot);
+                        remainingToDeduct -= currentLotQty;
+                    }
+                }
+
                 thuoc.setSoLuongKhaDung(thuoc.getSoLuongKhaDung() - qty);
+                thuoc.setSoLuongTon(thuoc.getSoLuongTon() - qty);
                 thuocRepository.save(thuoc);
 
                 // Lưu lại thành 1 dòng chi tiết đơn thuốc với loai = "TRONG_DON"

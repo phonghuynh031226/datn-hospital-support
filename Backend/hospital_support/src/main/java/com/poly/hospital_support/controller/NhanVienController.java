@@ -5,6 +5,7 @@ import com.poly.hospital_support.entity.BioBacSi;
 import com.poly.hospital_support.entity.BacSiKhoa;
 import com.poly.hospital_support.repository.BioBacSiRepository;
 import com.poly.hospital_support.repository.BacSiKhoaRepository;
+import com.poly.hospital_support.repository.NhanVienRepository;
 import com.poly.hospital_support.service.NhanVienService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +26,29 @@ public class NhanVienController {
     private final NhanVienService nhanVienService;
     private final BioBacSiRepository bioBacSiRepository;
     private final BacSiKhoaRepository bacSiKhoaRepository;
+    private final NhanVienRepository nhanVienRepository;
+
+    @GetMapping("/profile/{taiKhoanId}")
+    public ResponseEntity<?> getProfileByTaiKhoanId(@PathVariable Integer taiKhoanId) {
+        return nhanVienRepository.findByTaiKhoanId(taiKhoanId)
+                .map(nv -> {
+                    Map<String, Object> map = new HashMap<>();
+                    map.put("id", nv.getId());
+                    map.put("hoTen", nv.getHoTen());
+                    map.put("gioiTinh", nv.getGioiTinh());
+                    map.put("diaChi", nv.getDiaChi());
+                    map.put("ngaySinh", nv.getNgaySinh());
+                    map.put("ngayLam", nv.getNgayLam());
+                    map.put("anhNhanVien", nv.getAnhNhanVien());
+                    if (nv.getTaiKhoan() != null) {
+                        map.put("email", nv.getTaiKhoan().getEmail());
+                        map.put("soDienThoai", nv.getTaiKhoan().getSoDienThoai());
+                        map.put("vaiTro", nv.getTaiKhoan().getVaiTro());
+                    }
+                    return ResponseEntity.ok(map);
+                })
+                .orElse(ResponseEntity.notFound().build());
+    }
 
     @GetMapping
     public ResponseEntity<?> getAllDoctors(
