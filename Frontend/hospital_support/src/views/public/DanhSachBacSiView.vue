@@ -17,7 +17,7 @@ function extractTitle(name) {
 
 async function loadSpecialties() {
   try {
-    const res = await axios.get('http://localhost:8080/api/khoa')
+    const res = await axios.get('https://datn-hospital-support-production.up.railway.app/api/khoa')
     specialtiesList.value = [{ id: 'ALL', tenKhoa: 'Tất cả chuyên khoa' }, ...res.data]
   } catch (err) {
     console.error(err)
@@ -26,7 +26,7 @@ async function loadSpecialties() {
 
 async function loadDoctors() {
   try {
-    let url = 'http://localhost:8080/api/bac-si?'
+    let url = 'https://datn-hospital-support-production.up.railway.app/api/bac-si?'
     if (selectedSpecialty.value !== 'ALL') {
       url += `departmentId=${selectedSpecialty.value}&`
     }
@@ -62,7 +62,7 @@ async function loadDoctors() {
 
 async function viewDoctorDetail(docId) {
   try {
-    const res = await axios.get(`http://localhost:8080/api/bac-si/${docId}`)
+    const res = await axios.get(`https://datn-hospital-support-production.up.railway.app/api/bac-si/${docId}`)
     const item = res.data.nhanVien
     const bio = res.data.bio
     selectedDoctor.value = {

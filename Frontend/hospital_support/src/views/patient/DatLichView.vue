@@ -81,7 +81,7 @@ const bookedCountsMap = ref({})
 const fetchBookedSlots = async () => {
   if (form.value.doctor && form.value.date) {
     try {
-      const res = await axios.get(`http://localhost:8080/api/lich-hen/booked-slots?doctorId=${form.value.doctor}&ngayHen=${form.value.date}`)
+      const res = await axios.get(`https://datn-hospital-support-production.up.railway.app/api/lich-hen/booked-slots?doctorId=${form.value.doctor}&ngayHen=${form.value.date}`)
       bookedCountsMap.value = res.data || {}
     } catch (err) {
       console.error('Lỗi khi tải số lượt đặt lịch:', err)
@@ -174,7 +174,7 @@ onMounted(async () => {
   
   // Load departments
   try {
-    const res = await axios.get('http://localhost:8080/api/khoa')
+    const res = await axios.get('https://datn-hospital-support-production.up.railway.app/api/khoa')
     departmentList.value = res.data
   } catch (err) {
     console.error('Lỗi khi tải danh mục khoa:', err)
@@ -182,7 +182,7 @@ onMounted(async () => {
 
   // Load doctors
   try {
-    const res = await axios.get('http://localhost:8080/api/bac-si')
+    const res = await axios.get('https://datn-hospital-support-production.up.railway.app/api/bac-si')
     allDoctorList.value = res.data
     doctorList.value = res.data
   } catch (err) {
@@ -209,7 +209,7 @@ onMounted(async () => {
 async function loadBookings() {
   if (!isLoggedIn.value || !currentUser.value) return
   try {
-    const res = await axios.get(`http://localhost:8080/api/lich-hen/patient/${currentUser.value.id}`)
+    const res = await axios.get(`https://datn-hospital-support-production.up.railway.app/api/lich-hen/patient/${currentUser.value.id}`)
     bookingHistory.value = res.data
   } catch (err) {
     console.error('Lỗi khi tải lịch sử đặt lịch:', err)
@@ -219,7 +219,7 @@ async function loadBookings() {
 async function loadMedicalHistory() {
   if (!isLoggedIn.value || !currentUser.value) return
   try {
-    const res = await axios.get(`http://localhost:8080/api/benh-an/patient/${currentUser.value.id}`)
+    const res = await axios.get(`https://datn-hospital-support-production.up.railway.app/api/benh-an/patient/${currentUser.value.id}`)
     medicalHistory.value = res.data
   } catch (err) {
     console.error('Lỗi khi tải lịch sử bệnh án:', err)
@@ -288,7 +288,7 @@ watch(() => form.value.doctor, async (newDocId) => {
 
   isLoadingShifts.value = true
   try {
-    const res = await axios.get(`http://localhost:8080/api/ca-lam-viec/doctor/${newDocId}`)
+    const res = await axios.get(`https://datn-hospital-support-production.up.railway.app/api/ca-lam-viec/doctor/${newDocId}`)
     doctorShifts.value = res.data || []
     if (availableDoctorDates.value.length > 0) {
       form.value.date = availableDoctorDates.value[0].ngayLam
@@ -520,7 +520,7 @@ async function confirmBooking() {
   try {
     let res;
     if (isEditing.value) {
-      res = await axios.put(`http://localhost:8080/api/lich-hen/${editingBookingId.value}`, requestBody)
+      res = await axios.put(`https://datn-hospital-support-production.up.railway.app/api/lich-hen/${editingBookingId.value}`, requestBody)
       const updatedBooking = res.data
       activeBookingResult.value = updatedBooking
       showAlert('Cập nhật lịch hẹn khám thành công!', 'success')
@@ -528,7 +528,7 @@ async function confirmBooking() {
       editingBookingId.value = null
       resetForm()
     } else {
-      res = await axios.post('http://localhost:8080/api/lich-hen', requestBody)
+      res = await axios.post('https://datn-hospital-support-production.up.railway.app/api/lich-hen', requestBody)
       const newBooking = res.data
       
       if (form.value.paymentMethod === 'Online') {
@@ -538,7 +538,7 @@ async function confirmBooking() {
 
         try {
           const doctorName = getDoctorName(form.value.doctor)
-          const vnpayRes = await axios.post('http://localhost:8080/api/vnpay/create-payment', {
+          const vnpayRes = await axios.post('https://datn-hospital-support-production.up.railway.app/api/vnpay/create-payment', {
             lichHenId: newBooking.id,
             amount: 200000,
             orderInfo: `Thanh toan tam ung kham benh - ${doctorName} - Ngay ${form.value.date}`

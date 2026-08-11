@@ -41,16 +41,16 @@ const route = useRoute()
 const router = useRouter()
 
 const API_GIAM_DOC =
-  'http://localhost:8080/api/v1/giam-doc'
+  'https://datn-hospital-support-production.up.railway.app/api/v1/giam-doc'
 
 const API_TIN_TUC =
   `${API_GIAM_DOC}/tin-tuc`
 
 const API_NHAN_VIEN =
-  'http://localhost:8080/api/bac-si/giam-doc/nhan-vien'
+  'https://datn-hospital-support-production.up.railway.app/api/bac-si/giam-doc/nhan-vien'
 
 const API_TAI_KHOAN =
-  'http://localhost:8080/api/giam-doc/tai-khoan'
+  'https://datn-hospital-support-production.up.railway.app/api/giam-doc/tai-khoan'
 
 const activeMenu = ref('analytics')
 const staff = ref([])
@@ -99,7 +99,7 @@ async function loadDirectorProfile() {
 
   try {
     const response = await axios.get(
-      `http://localhost:8080/api/bac-si/giam-doc/thong-tin-ca-nhan/${currentUser.id}`
+      `https://datn-hospital-support-production.up.railway.app/api/bac-si/giam-doc/thong-tin-ca-nhan/${currentUser.id}`
     )
 
     applyDirectorProfile(response.data)
@@ -135,7 +135,7 @@ function getBackendImageUrl(imagePath) {
     ? imagePath
     : `/${imagePath}`
 
-  return `http://localhost:8080${normalizedPath}`
+  return `https://datn-hospital-support-production.up.railway.app${normalizedPath}`
 }
 
 const toast = ref({
@@ -346,7 +346,7 @@ async function loadAccounts() {
 }
 
 const API_KHOA =
-  'http://localhost:8080/api/khoa'
+  'https://datn-hospital-support-production.up.railway.app/api/khoa'
 
 async function loadClinics() {
   try {
@@ -399,7 +399,7 @@ async function loadClinics() {
 
 async function loadNews() {
   try {
-    const res = await axios.get('http://localhost:8080/api/tin-tuc?size=1000')
+    const res = await axios.get('https://datn-hospital-support-production.up.railway.app/api/tin-tuc?size=1000')
     const list = (res.data && res.data.content) || []
     newsList.value = list.map(item => ({
       id: item.id,
@@ -419,7 +419,7 @@ async function loadNews() {
 async function loadSystemConfig() {
   let apiData = null
   try {
-    const response = await axios.get('http://localhost:8080/api/cai-dat')
+    const response = await axios.get('https://datn-hospital-support-production.up.railway.app/api/cai-dat')
     apiData = response.data
   } catch (err) {
     console.warn('Không thể tải cấu hình từ API, sử dụng dữ liệu mặc định.', err)
@@ -461,7 +461,7 @@ function updateClinics(newClinics) {
 
 async function saveSystemConfig(newConfig) {
   try {
-    await axios.put('http://localhost:8080/api/cai-dat', {
+    await axios.put('https://datn-hospital-support-production.up.railway.app/api/cai-dat', {
       tenBenhVien: newConfig.tenBenhVien,
       duongDanLogo: newConfig.duongDanLogo,
       banner1: newConfig.banner1,

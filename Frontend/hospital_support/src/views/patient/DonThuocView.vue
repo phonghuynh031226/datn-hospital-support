@@ -20,7 +20,7 @@ onMounted(async () => {
 
 async function loadPrescriptions() {
   try {
-    const res = await axios.get(`http://localhost:8080/api/don-thuoc/patient/${currentUser.value.id}`)
+    const res = await axios.get(`https://datn-hospital-support-production.up.railway.app/api/don-thuoc/patient/${currentUser.value.id}`)
     prescriptions.value = res.data.map(dt => ({
       id: dt.id,
       code: 'DT-' + String(dt.id).padStart(4, '0'),
@@ -74,7 +74,7 @@ function selectPrescription(p) {
 
 function downloadPrescriptionPdf(p) {
   if (!p) return
-  window.open(`http://localhost:8080/api/don-thuoc/${p.id}/pdf`, '_blank')
+  window.open(`https://datn-hospital-support-production.up.railway.app/api/don-thuoc/${p.id}/pdf`, '_blank')
 }
 
 function formatCurrency(amount) {

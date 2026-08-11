@@ -33,7 +33,7 @@ onMounted(async () => {
 async function fetchDetailedProfile(accountId) {
   try {
     loadingProfile.value = true
-    const response = await axios.get(`http://localhost:8080/api/bac-si/profile/${accountId}`)
+    const response = await axios.get(`https://datn-hospital-support-production.up.railway.app/api/bac-si/profile/${accountId}`)
     backendProfile.value = response.data
     console.log("Thủ kho logged in user info (Backend):", backendProfile.value)
   } catch (error) {
@@ -97,7 +97,7 @@ const avatarUrl = computed(() => {
   const path = backendProfile.value?.anhNhanVien || currentUser.value?.anhNhanVien || currentUser.value?.avatar
   if (!path) return null
   if (path.startsWith('http')) return path
-  return `http://localhost:8080${path}`
+  return `https://datn-hospital-support-production.up.railway.app${path}`
 })
 
 const defaultAvatar = computed(() => {
@@ -148,7 +148,7 @@ async function handleChangePassword() {
       return
     }
 
-    const response = await axios.post(`http://localhost:8080/api/auth/change-password/${userId}`, {
+    const response = await axios.post(`https://datn-hospital-support-production.up.railway.app/api/auth/change-password/${userId}`, {
       oldPassword: passwordForm.value.oldPassword,
       newPassword: passwordForm.value.newPassword
     })

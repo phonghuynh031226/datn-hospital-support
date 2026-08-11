@@ -48,7 +48,7 @@ async function handleChangePassword() {
 
   try {
     isChangingPassword.value = true
-    await axios.post(`http://localhost:8080/api/auth/change-password/${user.id}`, {
+    await axios.post(`https://datn-hospital-support-production.up.railway.app/api/auth/change-password/${user.id}`, {
       oldPassword: passwordForm.value.oldPassword,
       newPassword: passwordForm.value.newPassword
     })

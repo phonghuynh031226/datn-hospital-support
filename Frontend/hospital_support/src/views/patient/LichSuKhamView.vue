@@ -25,7 +25,7 @@ onMounted(async () => {
 
 async function loadBookings() {
   try {
-    const res = await axios.get(`http://localhost:8080/api/lich-hen/patient/${currentUser.value.id}`)
+    const res = await axios.get(`https://datn-hospital-support-production.up.railway.app/api/lich-hen/patient/${currentUser.value.id}`)
     bookingHistory.value = res.data.map(b => ({
       id: b.id,
       code: 'LH-' + b.id,
@@ -45,7 +45,7 @@ async function cancelBooking(id) {
   if (!confirmCancel) return
   
   try {
-    await axios.put(`http://localhost:8080/api/lich-hen/${id}/cancel`)
+    await axios.put(`https://datn-hospital-support-production.up.railway.app/api/lich-hen/${id}/cancel`)
     alert('Đã hủy lịch hẹn khám thành công.')
     await loadBookings()
   } catch (err) {
@@ -55,7 +55,7 @@ async function cancelBooking(id) {
 
 async function loadExaminations() {
   try {
-    const res = await axios.get(`http://localhost:8080/api/benh-an/patient/${currentUser.value.id}`)
+    const res = await axios.get(`https://datn-hospital-support-production.up.railway.app/api/benh-an/patient/${currentUser.value.id}`)
     examinations.value = res.data.map(item => ({
       id: item.id,
       date: item.ngayTao ? new Date(item.ngayTao).toLocaleDateString('vi-VN') : '',
@@ -72,7 +72,7 @@ async function loadExaminations() {
 
 async function showPrescription(exam) {
   try {
-    const res = await axios.get(`http://localhost:8080/api/don-thuoc/benh-an/${exam.id}`)
+    const res = await axios.get(`https://datn-hospital-support-production.up.railway.app/api/don-thuoc/benh-an/${exam.id}`)
     const dt = res.data
     exam.prescription = {
       id: 'DT-' + dt.id,
@@ -94,9 +94,9 @@ async function showPrescription(exam) {
 
 async function downloadPrescriptionPdf(exam) {
   try {
-    const res = await axios.get(`http://localhost:8080/api/don-thuoc/benh-an/${exam.id}`)
+    const res = await axios.get(`https://datn-hospital-support-production.up.railway.app/api/don-thuoc/benh-an/${exam.id}`)
     const dt = res.data
-    window.open(`http://localhost:8080/api/don-thuoc/${dt.id}/pdf`, '_blank')
+    window.open(`https://datn-hospital-support-production.up.railway.app/api/don-thuoc/${dt.id}/pdf`, '_blank')
   } catch (err) {
     alert('Không thể tải file PDF đơn thuốc cho bệnh án này!')
   }

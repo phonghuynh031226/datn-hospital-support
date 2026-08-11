@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/images': {
-        target: 'http://localhost:8080',
+        target: 'https://datn-hospital-support-production.up.railway.app',
         changeOrigin: true
       }
     }

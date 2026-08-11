@@ -154,7 +154,7 @@ async function handleLogin() {
     }
     
     try {
-      const res = await axios.post('http://localhost:8080/api/auth/login', {
+      const res = await axios.post('https://datn-hospital-support-production.up.railway.app/api/auth/login', {
         username: loginForm.value.phone,
         password: '123456'
       })
@@ -197,7 +197,7 @@ async function handleLogin() {
     }
     
     try {
-      const res = await axios.post('http://localhost:8080/api/auth/login', {
+      const res = await axios.post('https://datn-hospital-support-production.up.railway.app/api/auth/login', {
         username: loginForm.value.username,
         password: loginForm.value.password
       })
@@ -250,7 +250,7 @@ async function handleRegister() {
   }
   
   try {
-    await axios.post('http://localhost:8080/api/auth/register', {
+    await axios.post('https://datn-hospital-support-production.up.railway.app/api/auth/register', {
       fullName: f.fullName,
       gender: f.gender,
       phone: f.phone,

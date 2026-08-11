@@ -3,7 +3,7 @@ import axios from 'axios';
 // Cấu hình instance Axios
 // const apiClient = axios.create({
 //   // Địa chỉ Backend Spring Boot
-//   baseURL: 'http://localhost:8080/api', 
+//   baseURL: 'https://datn-hospital-support-production.up.railway.app/api', 
 //   headers: {
 //     'Content-Type': 'application/json',
 //     'Accept': 'application/json'
@@ -13,7 +13,7 @@ import axios from 'axios';
 
 
 const apiClient = axios.create({
-  baseURL: 'http://localhost:8080/api', // Đảm bảo trùng cổng
+  baseURL: 'https://datn-hospital-support-production.up.railway.app/api', // Đảm bảo trùng cổng
   headers: {
     'Content-Type': 'application/json',
   },

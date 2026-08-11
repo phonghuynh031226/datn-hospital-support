@@ -22,7 +22,7 @@ const avatarUrl = computed(() => {
   const path = localProfile.value.avatar
   if (!path) return null
   if (path.startsWith('http') || path.startsWith('data:')) return path
-  return `http://localhost:8080${path}`
+  return `https://datn-hospital-support-production.up.railway.app${path}`
 })
 
 const defaultAvatar = computed(() => {
@@ -64,7 +64,7 @@ async function handleChangePassword() {
       newPassword: changePasswordForm.value.newPassword
     }
     const accountId = localProfile.value.taiKhoanId
-    await axios.post(`http://localhost:8080/api/auth/change-password/${accountId}`, payload)
+    await axios.post(`https://datn-hospital-support-production.up.railway.app/api/auth/change-password/${accountId}`, payload)
     alert('Đổi mật khẩu thành công!')
     showChangePasswordModal.value = false
     changePasswordForm.value = {

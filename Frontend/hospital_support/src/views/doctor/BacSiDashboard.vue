@@ -55,7 +55,7 @@ async function loadProfile() {
     const userName = user.hoTen || user.fullName || user.name || ''
 
     try {
-      const resBS = await axios.get('http://localhost:8080/api/bac-si')
+      const resBS = await axios.get('https://datn-hospital-support-production.up.railway.app/api/bac-si')
       const doc = resBS.data.find(d => d.hoTen === userName || d.maTaiKhoan === user.id)
       
       if (doc) {
@@ -74,7 +74,7 @@ async function loadProfile() {
         profileData.value.avatar = doc.anhNhanVien || ''
         
         try {
-          const resBio = await axios.get(`http://localhost:8080/api/bio-bac-si/tai-khoan/${user.id}`)
+          const resBio = await axios.get(`https://datn-hospital-support-production.up.railway.app/api/bio-bac-si/tai-khoan/${user.id}`)
           if (resBio.data) {
             profileData.value.bio = resBio.data.noiDung || ''
           }
@@ -95,7 +95,7 @@ async function handleSaveProfile(updatedProfile) {
   if (userJson) {
     const user = JSON.parse(userJson)
     try {
-      await axios.put(`http://localhost:8080/api/bio-bac-si/tai-khoan/${user.id}`, {
+      await axios.put(`https://datn-hospital-support-production.up.railway.app/api/bio-bac-si/tai-khoan/${user.id}`, {
         maTaiKhoan: user.id,
         noiDung: updatedProfile.bio || ' '
       })
@@ -117,12 +117,12 @@ async function loadDoctorSchedule() {
     currentDoctorName.value = userName || currentDoctorName.value
     
     try {
-      const resBS = await axios.get('http://localhost:8080/api/bac-si')
+      const resBS = await axios.get('https://datn-hospital-support-production.up.railway.app/api/bac-si')
       const doc = resBS.data.find(d => d.hoTen === userName || d.taiKhoan?.id === user.id)
       
       if (doc) {
         const docId = doc.id
-        const resCa = await axios.get(`http://localhost:8080/api/ca-lam-viec/doctor/${docId}`)
+        const resCa = await axios.get(`https://datn-hospital-support-production.up.railway.app/api/ca-lam-viec/doctor/${docId}`)
         if (resCa.data && resCa.data.length > 0) {
           const shift = resCa.data[0]
           
@@ -163,7 +163,7 @@ async function loadPatients() {
     const userName = user.hoTen || user.fullName || user.name || ''
     
     // 1. Tải danh sách lịch hẹn đặt trước từ API
-    const resHen = await axios.get('http://localhost:8080/api/dieu-duong/lich-hen')
+    const resHen = await axios.get('https://datn-hospital-support-production.up.railway.app/api/dieu-duong/lich-hen')
     const mapped = resHen.data
       .filter(lh => lh.doctorName === userName)
       .map(lh => {
@@ -207,7 +207,7 @@ async function loadPatients() {
       })
 
     // 2. Tải danh sách đơn thuốc có trạng thái yêu cầu sửa đổi
-    const resPres = await axios.get('http://localhost:8080/api/don-thuoc/all')
+    const resPres = await axios.get('https://datn-hospital-support-production.up.railway.app/api/don-thuoc/all')
     const editPresList = resPres.data
       .filter(p => p.trangThai === 'YEU_CAU_SUA_DON' && p.bacSi?.hoTen === userName)
       .map(p => ({

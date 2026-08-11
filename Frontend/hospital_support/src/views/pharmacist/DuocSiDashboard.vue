@@ -1252,7 +1252,7 @@ const createVNPayPayment = async () => {
   console.log("Payload gửi lên VNPay:", payload); // Mở F12 xem dòng này log ra gì
 
   try {
-    const response = await axios.post('http://localhost:8080/api/vnpay/create-payment', payload);
+    const response = await axios.post('https://datn-hospital-support-production.up.railway.app/api/vnpay/create-payment', payload);
     const paymentUrl = response.data.paymentUrl || response.data.url;
     if (paymentUrl) {
       window.location.href = paymentUrl;

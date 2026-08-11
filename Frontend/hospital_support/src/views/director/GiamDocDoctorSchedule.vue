@@ -3,13 +3,13 @@ import { computed, onMounted, ref } from 'vue'
 import axios from 'axios'
 
 const API_CA_LAM_VIEC =
-  'http://localhost:8080/api/ca-lam-viec'
+  'https://datn-hospital-support-production.up.railway.app/api/ca-lam-viec'
 
 const API_NHAN_VIEN =
-  'http://localhost:8080/api/bac-si/giam-doc/nhan-vien'
+  'https://datn-hospital-support-production.up.railway.app/api/bac-si/giam-doc/nhan-vien'
 
 const API_VI_TRI_PHONG =
-  'http://localhost:8080/api/vi-tri-phong'
+  'https://datn-hospital-support-production.up.railway.app/api/vi-tri-phong'
 
 const schedules = ref([])
 const doctors = ref([])

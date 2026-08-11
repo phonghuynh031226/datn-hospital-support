@@ -17,10 +17,10 @@ const avatarUrl = computed(() => {
   const path = employeeProfile.value?.anhNhanVien || currentUser.value?.anhNhanVien || currentUser.value?.avatar
   if (!path) return null
   if (path.startsWith('http')) return path
-  return `http://localhost:8080${path}`
+  return `https://datn-hospital-support-production.up.railway.app${path}`
 })
-const API_THUOC = "http://localhost:8080/api/thuoc"
-const API_NHAP = "http://localhost:8080/api/nhap-kho"
+const API_THUOC = "https://datn-hospital-support-production.up.railway.app/api/thuoc"
+const API_NHAP = "https://datn-hospital-support-production.up.railway.app/api/nhap-kho"
 // async function loadMedicines() {
 //   try {
 //     const res = await axios.get(API_THUOC)
@@ -103,7 +103,7 @@ onMounted(async () => {
     currentUser.value = JSON.parse(userJson)
     if (currentUser.value?.id) {
       try {
-        const res = await axios.get(`http://localhost:8080/api/bac-si/profile/${currentUser.value.id}`)
+        const res = await axios.get(`https://datn-hospital-support-production.up.railway.app/api/bac-si/profile/${currentUser.value.id}`)
         employeeProfile.value = res.data
         console.log("Dashboard loaded employee profile:", employeeProfile.value)
       } catch (err) {
