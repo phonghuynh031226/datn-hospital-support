@@ -77,4 +77,18 @@ public interface LichHenRepository
             @Param("trangThai")
             String trangThai
     );
+
+    @Query("""
+        SELECT COUNT(lh)
+        FROM LichHen lh
+        WHERE (:tuNgay IS NULL OR lh.ngayHen >= :tuNgay)
+          AND (:denNgay IS NULL OR lh.ngayHen <= :denNgay)
+          AND (:nguonTao IS NULL OR lh.nguonTao = :nguonTao)
+          AND lh.trangThai <> 'DA_HUY'
+    """)
+    long countByNguonTaoTheoThoiGian(
+            @Param("tuNgay") LocalDate tuNgay,
+            @Param("denNgay") LocalDate denNgay,
+            @Param("nguonTao") String nguonTao
+    );
 }

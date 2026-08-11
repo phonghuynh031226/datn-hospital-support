@@ -25,13 +25,6 @@ public class KhoaRequest {
     )
     private BigDecimal giaKham;
 
-    @NotBlank(message = "Trưởng khoa không được để trống")
-    @Size(
-            max = 150,
-            message = "Tên trưởng khoa không được vượt quá 150 ký tự"
-    )
-    private String truongKhoa;
-
     @Size(
             max = 300,
             message = "Mô tả ngắn không được vượt quá 300 ký tự"
@@ -39,10 +32,6 @@ public class KhoaRequest {
     private String moTaNgan;
 
     private String noiDungGioiThieu;
-
-    private String trangThietBi;
-
-    private Integer thuTu;
 
     /*
      * 1: Hoạt động

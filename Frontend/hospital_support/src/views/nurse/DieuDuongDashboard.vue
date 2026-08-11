@@ -1,15 +1,16 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { useRouter } from 'vue-router'
 import axios from 'axios'
 
 // Import components
-import DieuDuongQueue from './DieuDuongQueue.vue'
 import DieuDuongCheckin from './DieuDuongCheckin.vue'
-import DieuDuongGuide from './DieuDuongGuide.vue'
-import DieuDuongStats from './DieuDuongStats.vue'
+import DieuDuongQueue from './DieuDuongQueue.vue'
 import DieuDuongProfile from './DieuDuongProfile.vue'
 
-const activeMenu = ref('queue') // queue, checkin, guide, stats, profile
+const router = useRouter()
+
+const activeMenu = ref('checkin') // checkin (tra cứu & tiếp đón), queue (phân luồng), profile
 
 /* ========== PROFILE STATE ========== */
 const profileData = ref({
@@ -27,6 +28,13 @@ const profileData = ref({
   avatar: ''
 })
 
+const avatarUrl = computed(() => {
+  const path = profileData.value?.avatar
+  if (!path) return null
+  if (path.startsWith('http')) return path
+  return `http://localhost:8080${path}`
+})
+
 const bookings = ref([])
 const lastCalledLane = ref(localStorage.getItem('lastCalledLane') || 'lane2')
 let pollTimer = null
@@ -35,60 +43,83 @@ let pollTimer = null
 onMounted(() => {
   loadBookings()
   loadProfile()
-  pollTimer = setInterval(() => { loadBookings() }, 2000)
 })
 
 onUnmounted(() => {
-  if (pollTimer) clearInterval(pollTimer)
 })
 
 /* ========== DATA LOADING & SYNC ========== */
-function loadProfile() {
-  const saved = localStorage.getItem('nurseProfile')
-  if (saved) profileData.value = { ...profileData.value, ...JSON.parse(saved) }
+async function loadProfile() {
   const user = localStorage.getItem('currentUser')
   if (user) {
     const u = JSON.parse(user)
-    if (u.name) profileData.value.name = u.name
-    if (u.email) profileData.value.email = u.email
-    if (u.phone) profileData.value.phone = u.phone
+    try {
+      const res = await axios.get(`http://localhost:8080/api/bac-si/profile/${u.id}`)
+      const d = res.data
+      profileData.value = {
+        name: d.hoTen || u.fullName || '',
+        role: d.vaiTro === 'DIEU_DUONG' ? 'Điều dưỡng hành chính' : d.vaiTro,
+        employeeId: 'NV-' + d.id,
+        department: d.tenKhoa || 'Quầy tiếp đón — Phân luồng',
+        phone: d.soDienThoai || '',
+        email: d.email || '',
+        address: d.diaChi || '',
+        dob: d.ngaySinh || '1995-03-15',
+        gender: d.gioiTinh || 'Nữ',
+        startDate: d.ngayLam || '2020-06-01',
+        qualification: 'Cử nhân Điều dưỡng',
+        avatar: d.anhNhanVien || '',
+        id: d.id,
+        taiKhoanId: u.id
+      }
+    } catch (err) {
+      console.error('Không thể tải thông tin điều dưỡng:', err)
+    }
   }
 }
 
-function handleSaveProfile(updatedProfile) {
-  profileData.value = updatedProfile
-  localStorage.setItem('nurseProfile', JSON.stringify(updatedProfile))
-  alert('✅ Đã lưu thông tin cá nhân thành công!')
+async function handleSaveProfile(updatedProfile) {
+  try {
+    const user = JSON.parse(localStorage.getItem('currentUser') || '{}')
+    const payload = {
+      fullName: updatedProfile.name,
+      phone: updatedProfile.phone,
+      email: updatedProfile.email,
+      address: updatedProfile.address,
+      gender: updatedProfile.gender,
+      ngaySinh: updatedProfile.dob,
+      password: 'dummy' // bypass validation
+    }
+    await axios.put(`http://localhost:8080/api/auth/update-profile/${user.id}`, payload)
+    profileData.value = updatedProfile
+    alert('✅ Đã lưu thông tin cá nhân lên hệ thống thành công!')
+  } catch (err) {
+    console.error(err)
+    alert('Không thể cập nhật thông tin cá nhân lên hệ thống!')
+  }
 }
 
 async function loadBookings() {
   try {
-    const res = await axios.get('http://localhost:8080/api/lich-hen/today')
+    const res = await axios.get('http://localhost:8080/api/dieu-duong/lich-hen')
     const mapped = res.data.map(lh => {
       const isPaid = lh.soThuTu != null || lh.trangThai === 'DA_XAC_NHAN';
       const paymentStatus = isPaid ? 'Đã thanh toán' : 'Chưa thanh toán';
 
-      let status = 'Đặt lịch';
+      let status = 'Chờ khám';
       if (lh.trangThai === 'DA_HUY') {
         status = 'Đã hủy';
-      } else if (lh.soThuTuTrangThai === 'CHO_GOI') {
-        const localList = JSON.parse(localStorage.getItem('patientBookings') || '[]')
-        const localMatch = localList.find(b => b.id === lh.id)
-        if (localMatch && ['Làn 1', 'Làn 2', 'Chờ khám'].includes(localMatch.status)) {
-          status = localMatch.status;
-        } else {
-          status = 'Chờ khám';
-        }
       } else if (lh.soThuTuTrangThai === 'DANG_KHAM') {
         status = 'Đang khám';
       } else if (lh.soThuTuTrangThai === 'HOAN_THANH') {
         status = 'Đã khám';
-      } else {
-        status = 'Đặt lịch';
+      } else if (lh.soThuTuTrangThai === 'CHO_GOI' || (isPaid && lh.soThuTu != null && lh.soThuTu > 0)) {
+        if (lh.lanKham === 'TAI_KHAM' || lh.lanKham === 'DOC_KQ' || lh.lanKham === 'LAN_2') {
+          status = 'Làn 2';
+        } else {
+          status = 'Làn 1';
+        }
       }
-
-      const localList = JSON.parse(localStorage.getItem('patientBookings') || '[]')
-      const localMatch = localList.find(b => b.id === lh.id)
 
       return {
         id: lh.id,
@@ -104,73 +135,21 @@ async function loadBookings() {
         date: lh.ngayHen,
         timeSlot: lh.khungGio,
         symptoms: lh.trieuChung,
-        bookingType: lh.trieuChung?.includes('Tái khám') ? 'Tái khám' : 'Khám mới',
         paymentMethod: lh.phuongThucThanhToan === 'ONLINE' ? 'Online' : 'Tại quầy',
         paymentStatus: paymentStatus,
         status: status,
-        room: lh.phongKham || 'Chờ xếp phòng',
-        testOrdered: localMatch?.testOrdered || [],
-        testSentAt: localMatch?.testSentAt || null,
-        testResults: localMatch?.testResults || null
+        room: lh.phongKham || 'Chờ xếp phòng'
       }
     })
 
     bookings.value = mapped
-    localStorage.setItem('patientBookings', JSON.stringify(mapped))
-    checkLabResults()
   } catch (err) {
     console.error('Lỗi tải danh sách lịch khám từ backend:', err)
   }
 }
 
-function checkLabResults() {
-  let changed = false
-  const list = [...bookings.value]
-  list.forEach((b, idx) => {
-    if (b.status === 'Đi xét nghiệm' && b.testSentAt && (Date.now() - b.testSentAt > 15000)) {
-      list[idx].status = 'Làn 2'
-      changed = true
-    }
-  })
-  if (changed) {
-    bookings.value = list
-    localStorage.setItem('patientBookings', JSON.stringify(list))
-    // Đồng bộ trạng thái Làn 2 lên backend
-    list.forEach(b => {
-      if (b.status === 'Làn 2') {
-        axios.put(`http://localhost:8080/api/lich-hen/${b.id}/status?status=CHO_GOI`).catch(err => {
-          console.error('Lỗi khi đồng bộ Làn 2 lên backend:', err)
-        })
-      }
-    })
-  }
-}
-
-async function updateBookings(newBookings) {
-  const oldBookings = bookings.value
+function updateBookings(newBookings) {
   bookings.value = newBookings
-  localStorage.setItem('patientBookings', JSON.stringify(newBookings))
-
-  for (const newB of newBookings) {
-    const oldB = oldBookings.find(o => o.id === newB.id)
-    if (oldB && oldB.status !== newB.status) {
-      try {
-        let beStatus = newB.status
-        if (newB.status === 'Đang khám' || newB.status === 'Đang đọc KQ') {
-          beStatus = 'DANG_KHAM'
-        } else if (newB.status === 'Đã khám' || newB.status === 'Hoàn thành') {
-          beStatus = 'HOAN_THANH'
-        } else if (newB.status === 'Làn 1' || newB.status === 'Làn 2' || newB.status === 'Chờ khám') {
-          beStatus = 'CHO_GOI'
-        } else if (newB.status === 'Đã hủy') {
-          beStatus = 'DA_HUY'
-        }
-        await axios.put(`http://localhost:8080/api/lich-hen/${newB.id}/status?status=${beStatus}`)
-      } catch (err) {
-        console.error(`Lỗi đồng bộ trạng thái bệnh nhân ${newB.id} lên backend:`, err)
-      }
-    }
-  }
 }
 
 function updateLastCalledLane(lane) {
@@ -186,91 +165,66 @@ function updateLastCalledLane(lane) {
       <div class="space-y-6">
         <!-- Profile Header -->
         <div class="flex items-center gap-3 p-2 pb-4 border-b border-gray-100">
-          <img 
-            src="https://i.ibb.co/4gXZ9qs4/z7939748517288-6fea6e7a88629fd0c0ef6ce9326fd25f.png" 
-            alt="Logo" 
-            class="w-10 h-10 object-contain rounded-lg bg-gray-50 p-0.5 shadow-sm"
-          />
+          <div v-if="avatarUrl" class="w-10 h-10 rounded-full shadow-sm border border-indigo-100 overflow-hidden bg-white flex-shrink-0">
+            <img :src="avatarUrl" alt="Avatar" class="w-full h-full object-cover" />
+          </div>
+          <div v-else class="w-10 h-10 rounded-full shadow-sm border border-indigo-100 bg-gradient-to-br from-indigo-400 to-indigo-600 flex items-center justify-center text-white text-base font-bold flex-shrink-0">
+            {{ (profileData.name || 'N').charAt(0).toUpperCase() }}
+          </div>
           <div>
-            <h4 class="text-sm font-bold text-gray-800">Điều Phối Viên</h4>
+            <h4 class="text-sm font-bold text-gray-800">Cổng Điều Dưỡng</h4>
             <span class="text-xs text-indigo-700 font-semibold">{{ profileData.name }}</span>
           </div>
         </div>
 
-        <!-- Sidebar Navigation Menu -->
-        <nav class="space-y-1">
-          <button 
-            @click="activeMenu = 'queue'"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'queue' ? 'bg-indigo-50 text-indigo-850 shadow-sm' : 'text-gray-500 hover:text-gray-850 hover:bg-gray-50'"
-          >
-            <i class="bi bi-people-fill text-lg"></i>
-            Phân luồng & Gọi khám
-          </button>
-          
+        <!-- Sidebar Navigation Menu (Khớp 4 thẻ trong ảnh) -->
+        <nav class="space-y-1.5">
           <button 
             @click="activeMenu = 'checkin'"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'checkin' ? 'bg-indigo-50 text-indigo-850 shadow-sm' : 'text-gray-500 hover:text-gray-850 hover:bg-gray-50'"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition-all text-left"
+            :class="activeMenu === 'checkin' ? 'bg-indigo-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100'"
           >
-            <i class="bi bi-person-plus-fill text-lg"></i>
-            Tiếp đón & Thu phí
+            <i class="bi bi-search text-base"></i>
+            Tra cứu & Thu phí tiếp đón
           </button>
 
           <button 
-            @click="activeMenu = 'guide'"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'guide' ? 'bg-indigo-50 text-indigo-850 shadow-sm' : 'text-gray-500 hover:text-gray-850 hover:bg-gray-50'"
+            @click="activeMenu = 'queue'"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition-all text-left"
+            :class="activeMenu === 'queue' ? 'bg-indigo-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100'"
           >
-            <i class="bi bi-signpost-split text-lg"></i>
-            Hướng dẫn phân luồng
-          </button>
-
-          <button 
-            @click="activeMenu = 'stats'"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'stats' ? 'bg-indigo-50 text-indigo-850 shadow-sm' : 'text-gray-500 hover:text-gray-850 hover:bg-gray-50'"
-          >
-            <i class="bi bi-bar-chart text-lg"></i>
-            Thống kê lượt khám
+            <i class="bi bi-people-fill text-base"></i>
+            Hàng đợi & Gọi khám
           </button>
 
           <button 
             @click="activeMenu = 'profile'"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'profile' ? 'bg-indigo-50 text-indigo-850 shadow-sm' : 'text-gray-500 hover:text-gray-850 hover:bg-gray-50'"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition-all text-left"
+            :class="activeMenu === 'profile' ? 'bg-indigo-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100'"
           >
-            <i class="bi bi-person-badge text-lg"></i>
+            <i class="bi bi-person-badge text-base"></i>
             Thông tin cá nhân
           </button>
         </nav>
       </div>
 
-      <div class="p-2 border-t text-xs text-gray-400 text-center">
-        Nurse Portal v2.0
-      </div>
+
     </aside>
 
     <!-- Main Content Area -->
     <main class="flex-1 overflow-hidden flex flex-col bg-gray-50">
+      <DieuDuongCheckin 
+        v-if="activeMenu === 'checkin'" 
+        :bookings="bookings" 
+        @update-bookings="updateBookings"
+      />
       <DieuDuongQueue 
-        v-if="activeMenu === 'queue'" 
+        v-else-if="activeMenu === 'queue'" 
         :bookings="bookings" 
         :lastCalledLane="lastCalledLane"
         @update-bookings="updateBookings"
         @update-last-called-lane="updateLastCalledLane"
-      />
-      <DieuDuongCheckin 
-        v-else-if="activeMenu === 'checkin'" 
-        :bookings="bookings" 
-        @update-bookings="updateBookings"
-      />
-      <DieuDuongGuide 
-        v-else-if="activeMenu === 'guide'" 
-      />
-      <DieuDuongStats 
-        v-else-if="activeMenu === 'stats'" 
-        :bookings="bookings" 
+        @reload-bookings="loadBookings"
       />
       <DieuDuongProfile 
         v-else-if="activeMenu === 'profile'" 

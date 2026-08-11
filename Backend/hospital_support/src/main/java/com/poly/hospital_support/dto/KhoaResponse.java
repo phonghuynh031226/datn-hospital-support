@@ -18,17 +18,11 @@ public class KhoaResponse {
 
     private BigDecimal giaKham;
 
-    private String truongKhoa;
-
     private String slug;
 
     private String moTaNgan;
 
     private String noiDungGioiThieu;
-
-    private String trangThietBi;
-
-    private Integer thuTu;
 
     private Integer trangThai;
 

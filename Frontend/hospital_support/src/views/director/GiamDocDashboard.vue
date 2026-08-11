@@ -29,6 +29,12 @@ import GiamDocDoctorBio
   from './GiamDocDoctorBio.vue'
 import GiamDocDoctorSchedule
   from './GiamDocDoctorSchedule.vue'
+import GiamDocProfile
+  from './GiamDocProfile.vue'
+import GiamDocMap
+  from './GiamDocMap.vue'
+import GiamDocGuides
+  from './GiamDocGuides.vue'
 
 
 const route = useRoute()
@@ -51,6 +57,86 @@ const staff = ref([])
 const clinics = ref([])
 const accounts = ref([])
 const newsList = ref([])
+
+const directorProfile = ref({
+  hoTen: '',
+  email: '',
+  anhNhanVien: ''
+})
+
+function getCurrentUser() {
+  try {
+    return JSON.parse(
+      localStorage.getItem('currentUser') || 'null'
+    )
+  } catch {
+    return null
+  }
+}
+
+function applyDirectorProfile(profile = {}) {
+  directorProfile.value = {
+    hoTen:
+      profile.hoTen ||
+      profile.fullName ||
+      profile.name ||
+      'Giám đốc',
+    email: profile.email || '',
+    anhNhanVien:
+      profile.anhNhanVien ||
+      profile.avatar ||
+      ''
+  }
+}
+
+async function loadDirectorProfile() {
+  const currentUser = getCurrentUser()
+
+  if (!currentUser?.id) {
+    applyDirectorProfile(currentUser || {})
+    return
+  }
+
+  try {
+    const response = await axios.get(
+      `http://localhost:8080/api/bac-si/giam-doc/thong-tin-ca-nhan/${currentUser.id}`
+    )
+
+    applyDirectorProfile(response.data)
+  } catch (error) {
+    console.error(
+      'Không thể tải thông tin giám đốc:',
+      error
+    )
+
+    applyDirectorProfile(currentUser)
+  }
+}
+
+function handleDirectorProfileUpdated(profile) {
+  applyDirectorProfile(profile)
+}
+
+function getBackendImageUrl(imagePath) {
+  if (!imagePath) {
+    return ''
+  }
+
+  if (
+    imagePath.startsWith('http://') ||
+    imagePath.startsWith('https://') ||
+    imagePath.startsWith('blob:') ||
+    imagePath.startsWith('data:')
+  ) {
+    return imagePath
+  }
+
+  const normalizedPath = imagePath.startsWith('/')
+    ? imagePath
+    : `/${imagePath}`
+
+  return `http://localhost:8080${normalizedPath}`
+}
 
 const toast = ref({
   show: false,
@@ -92,14 +178,17 @@ const doctorsList = computed(() => {
 })
 
 watch(activeMenu, newTab => {
-  router
-    .replace({
-      query: {
-        ...route.query,
-        tab: newTab
-      }
-    })
-    .catch(() => {})
+  router.replace({
+    query: {
+      ...route.query,
+      tab: newTab
+    }
+  }).catch(error => {
+    console.error(
+      'Không thể cập nhật tab:',
+      error
+    )
+  })
 })
 
 onMounted(() => {
@@ -112,195 +201,201 @@ onMounted(() => {
   loadAccounts()
   loadNews()
   loadSystemConfig()
+  loadDirectorProfile()
 })
 
 async function loadStaff() {
   try {
-    const res = await fetch(API_NHAN_VIEN)
+    const response = await fetch(API_NHAN_VIEN)
 
-    if (!res.ok) {
-      throw new Error('Không tải được danh sách nhân viên')
+    if (!response.ok) {
+      throw new Error(
+        'Không tải được danh sách nhân viên'
+      )
     }
 
-    const data = await res.json()
+    const data = await response.json()
 
     staff.value = data.map(item => ({
       id: item.id,
       maTaiKhoan: item.maTaiKhoan,
-      name: item.hoTen,
-      role: item.vaiTro === 'BAC_SI'
-        ? 'Bác sĩ chuyên khoa'
-        : item.vaiTro === 'DIEU_DUONG'
-          ? 'Điều dưỡng hành chính'
-          : item.vaiTro === 'DUOC_SI'
-            ? 'Dược sĩ cấp phát'
-            : item.vaiTro === 'THU_KHO'
-              ? 'Thủ kho dược phẩm'
-              : item.vaiTro,
-      specialty: item.tenKhoa || 'Chưa phân khoa',
+
+      name: item.hoTen || '',
+
+      role:
+        item.vaiTro === 'BAC_SI'
+          ? 'Bác sĩ chuyên khoa'
+          : item.vaiTro === 'DIEU_DUONG'
+            ? 'Điều dưỡng hành chính'
+            : item.vaiTro === 'DUOC_SI'
+              ? 'Dược sĩ cấp phát'
+              : item.vaiTro === 'THU_KHO'
+                ? 'Thủ kho dược phẩm'
+                : item.vaiTro,
+
+      specialty:
+        item.tenKhoa || 'Chưa phân khoa',
+
       phone: item.soDienThoai || '',
       email: item.email || '',
       gender: item.gioiTinh || '',
       address: item.diaChi || '',
+
       ngaySinh: item.ngaySinh || '',
       ngayLam: item.ngayLam || '',
+
+      anhNhanVien:
+        item.anhNhanVien || '',
+
       schedule: 'Chưa phân công lịch',
       room: 'Chưa phân phòng',
-      status: item.trangThai === 1 ? 'Đang trực' : 'Ngoại tuyến',
+
+      status:
+        Number(item.trangThai) === 1
+          ? 'Đang trực'
+          : 'Ngoại tuyến',
+
       bio: ''
     }))
   } catch (error) {
-    console.error(error)
-    showToast('Không thể tải danh sách nhân viên từ backend!', 'error')
+    console.error(
+      'Không thể tải danh sách nhân viên:',
+      error
+    )
 
-  }
-}
+    staff.value = []
 
-function loadClinics() {
-
-  const mockClinics = [
-    {
-      id: 1,
-      name: 'Tim mạch',
-      price: 150000,
-      headDoctor: 'PGS.TS Nguyễn Văn An',
-      description:
-        'Khám và điều trị các bệnh về tim mạch.',
-      status: 'HOAT_DONG'
-    },
-    {
-      id: 2,
-      name: 'Sản phụ khoa',
-      price: 180000,
-      headDoctor: 'TS.BS Trần Thị Mai',
-      description:
-        'Khám và chăm sóc sức khỏe sản phụ khoa.',
-      status: 'HOAT_DONG'
-    },
-    {
-      id: 3,
-      name: 'Ngoại khoa',
-      price: 200000,
-      headDoctor: 'GS.TS Lê Hoàng Minh',
-      description:
-        'Khám và điều trị các bệnh ngoại khoa.',
-      status: 'HOAT_DONG'
-    },
-    {
-      id: 4,
-      name: 'Nhi khoa',
-      price: 120000,
-      headDoctor: 'ThS.BS Phạm Thùy Linh',
-      description:
-        'Khám và điều trị bệnh cho trẻ em.',
-      status: 'HOAT_DONG'
-    },
-    {
-      id: 5,
-      name: 'Mắt',
-      price: 100000,
-      headDoctor: 'TS.BS Lê Thị Lan',
-      description:
-        'Khám và điều trị các bệnh về mắt.',
-      status: 'TAM_NGUNG'
-    }
-  ]
-
-  const data =
-    localStorage.getItem('hospitalClinics')
-
-
-  if (data) {
-    try {
-      const parsedData = JSON.parse(data)
-
-      clinics.value = parsedData.map(
-        (clinic, index) => ({
-          id: clinic.id || index + 1,
-          name: clinic.name || '',
-          price: Number(clinic.price || 0),
-          headDoctor: clinic.headDoctor || '',
-          description: clinic.description || '',
-          status: clinic.status || 'HOAT_DONG'
-        })
-      )
-    } catch (error) {
-      console.error(
-        'Lỗi đọc danh sách chuyên khoa:',
-        error
-      )
-
-      clinics.value = mockClinics
-
-      localStorage.setItem(
-        'hospitalClinics',
-        JSON.stringify(mockClinics)
-      )
-    }
-  } else {
-
-    clinics.value = mockClinics
-
-    localStorage.setItem(
-      'hospitalClinics',
-      JSON.stringify(mockClinics)
+    showToast(
+      'Không thể tải danh sách nhân viên từ backend!',
+      'error'
     )
   }
 }
 
-      async function loadAccounts() {
-        try {
 
-          const response = await fetch(API_TAI_KHOAN)
+async function loadAccounts() {
+  try {
+    const response = await fetch(API_TAI_KHOAN)
 
-          if (!response.ok) {
-            throw new Error('Không tải được tài khoản')
-          }
+    if (!response.ok) {
+      throw new Error(
+        'Không tải được danh sách tài khoản'
+      )
+    }
 
-          const data = await response.json()
+    const responseData = await response.json()
 
-          accounts.value = data.map(item => ({
+    const data = Array.isArray(responseData)
+      ? responseData
+      : Array.isArray(responseData?.content)
+        ? responseData.content
+        : []
 
-            id: item.id,
+    accounts.value = data.map(item => ({
+      id: item.id,
 
-            username: item.email,
+      username:
+        item.email ||
+        item.soDienThoai ||
+        `Tài khoản #${item.id}`,
 
-            role:
-              item.vaiTro === 'GIAM_DOC'
-                ? 'Giám đốc'
-                : item.vaiTro === 'BAC_SI'
-                  ? 'Bác sĩ'
-                  : item.vaiTro === 'DIEU_DUONG'
-                    ? 'Điều dưỡng'
-                    : item.vaiTro === 'DUOC_SI'
-                      ? 'Dược sĩ'
-                      : item.vaiTro === 'THU_KHO'
-                        ? 'Thủ kho'
-                        : item.vaiTro === 'BENH_NHAN'
-                          ? 'Bệnh nhân'
-                          : item.vaiTro,
+      role:
+        item.vaiTro === 'GIAM_DOC'
+          ? 'Giám đốc'
+          : item.vaiTro === 'BAC_SI'
+            ? 'Bác sĩ'
+            : item.vaiTro === 'DIEU_DUONG'
+              ? 'Điều dưỡng'
+              : item.vaiTro === 'DUOC_SI'
+                ? 'Dược sĩ'
+                : item.vaiTro === 'THU_KHO'
+                  ? 'Thủ kho'
+                  : item.vaiTro === 'BENH_NHAN'
+                    ? 'Bệnh nhân'
+                    : item.vaiTro || 'Chưa xác định',
 
-            name: item.email,
+      name:
+        item.hoTen ||
+        item.tenBenhNhan ||
+        item.tenNhanVien ||
+        item.email ||
+        item.soDienThoai ||
+        `Tài khoản #${item.id}`,
 
-            status:
-              item.trangThai === 1
-                ? 'Hoạt động'
-                : 'Bị Khóa'
+      email: item.email || '',
+      phone: item.soDienThoai || '',
 
-          }))
+      status:
+        Number(item.trangThai) === 1
+          ? 'Hoạt động'
+          : 'Bị Khóa'
+    }))
+  } catch (error) {
+    console.error(
+      'Không thể tải danh sách tài khoản:',
+      error
+    )
 
-        } catch (e) {
+    accounts.value = []
 
-          console.error(e)
+    showToast(
+      'Không tải được danh sách tài khoản',
+      'error'
+    )
+  }
+}
 
-          showToast(
-            'Không tải được danh sách tài khoản',
-            'error'
-          )
+const API_KHOA =
+  'http://localhost:8080/api/khoa'
 
-        }
-      }
+async function loadClinics() {
+  try {
+    const response = await axios.get(API_KHOA)
 
+    const data = Array.isArray(response.data)
+      ? response.data
+      : []
+
+    clinics.value = data.map(item => ({
+      id: item.id,
+
+      name: item.tenKhoa || '',
+
+      price: Number(
+        item.giaKham || 0
+      ),
+
+      headDoctor:
+        item.truongKhoa || '',
+
+      description:
+        item.moTaNgan || '',
+
+      status:
+        Number(item.trangThai) === 1
+          ? 'HOAT_DONG'
+          : 'TAM_NGUNG',
+
+      slug: item.slug || '',
+
+      introduction:
+        item.noiDungGioiThieu || '',
+
+      equipment:
+        item.trangThietBi || '',
+
+      order:
+        item.thuTu ?? 0
+    }))
+  } catch (error) {
+    console.error(
+      'Không thể tải danh sách chuyên khoa:',
+      error
+    )
+
+    clinics.value = []
+  }
+}
 
 async function loadNews() {
   try {
@@ -358,12 +453,9 @@ async function loadSystemConfig() {
 }
 
 function updateClinics(newClinics) {
-  clinics.value = newClinics
-
-  localStorage.setItem(
-    'hospitalClinics',
-    JSON.stringify(newClinics)
-  )
+  clinics.value = Array.isArray(newClinics)
+    ? newClinics
+    : []
 }
 
 
@@ -382,7 +474,6 @@ async function saveSystemConfig(newConfig) {
     return
   }
   systemConfig.value = newConfig
-  localStorage.setItem('hospitalConfig', JSON.stringify(newConfig))
   alert('Đã lưu cấu hình hệ thống bệnh viện thành công!')
 }
 
@@ -404,14 +495,32 @@ async function saveSystemConfig(newConfig) {
       <div class="space-y-6">
         <!-- Brand/User Header -->
         <div class="flex items-center gap-3 p-2 pb-4 border-b border-gray-100">
-          <img 
-            src="https://i.ibb.co/4gXZ9qs4/z7939748517288-6fea6e7a88629fd0c0ef6ce9326fd25f.png" 
-            alt="Logo" 
-            class="w-10 h-10 object-contain rounded-lg bg-gray-50 p-0.5 shadow-sm"
-          />
-          <div>
-            <h4 class="text-sm font-bold text-gray-800">Ban Điều Hành</h4>
-            <span class="text-xs text-purple-650 font-semibold">Giám đốc Lê Hoàng Minh</span>
+          <div
+            class="w-11 h-11 rounded-xl overflow-hidden bg-purple-100 flex items-center justify-center shadow-sm flex-shrink-0"
+          >
+            <img
+              v-if="directorProfile.anhNhanVien"
+              :src="getBackendImageUrl(directorProfile.anhNhanVien)"
+              alt="Ảnh giám đốc"
+              class="w-full h-full object-cover"
+            />
+
+            <i
+              v-else
+              class="bi bi-person-circle text-3xl text-purple-700"
+            ></i>
+          </div>
+
+          <div class="min-w-0">
+            <h4 class="text-sm font-bold text-gray-800">
+              Ban Điều Hành
+            </h4>
+
+            <span
+              class="block text-xs text-purple-650 font-semibold truncate"
+            >
+              {{ directorProfile.hoTen || 'Chưa cập nhật' }}
+            </span>
           </div>
         </div>
 
@@ -426,6 +535,16 @@ async function saveSystemConfig(newConfig) {
             Báo cáo thống kê
           </button>
           
+
+          <button
+            @click="activeMenu = 'profile'"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
+            :class="activeMenu === 'profile' ? 'bg-purple-50 text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+          >
+            <i class="bi bi-person-vcard text-lg"></i>
+            Thông tin cá nhân
+          </button>
+
           <button 
             @click="activeMenu = 'staff'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
@@ -511,12 +630,28 @@ async function saveSystemConfig(newConfig) {
 
             <span>Quản lý lịch bác sĩ</span>
           </button>
+
+          <button 
+            @click="activeMenu = 'map'"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
+            :class="activeMenu === 'map' ? 'bg-purple-50 text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+          >
+            <i class="bi bi-map-fill text-lg"></i>
+            Quản lý sơ đồ
+          </button>
+
+          <button 
+            @click="activeMenu = 'guides'"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
+            :class="activeMenu === 'guides' ? 'bg-purple-50 text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+          >
+            <i class="bi bi-journal-text text-lg"></i>
+            Quản lý hướng dẫn
+          </button>
         </nav>
       </div>
 
-      <div class="p-2 border-t text-xs text-gray-400 text-center">
-        Hospital Admin Panel v2.0
-      </div>
+
     </aside>
 
     <!-- Main Content Area -->
@@ -524,6 +659,11 @@ async function saveSystemConfig(newConfig) {
   <GiamDocAnalytics
     v-if="activeMenu === 'analytics'"
     :staff="staff"
+  />
+
+  <GiamDocProfile
+    v-else-if="activeMenu === 'profile'"
+    @profile-updated="handleDirectorProfileUpdated"
   />
 
   <GiamDocStaff
@@ -562,6 +702,14 @@ async function saveSystemConfig(newConfig) {
   />
   <GiamDocDoctorSchedule
   v-else-if="activeMenu === 'doctor-schedule'"
+  />
+  
+  <GiamDocMap
+    v-else-if="activeMenu === 'map'"
+  />
+
+  <GiamDocGuides
+    v-else-if="activeMenu === 'guides'"
   />
 </main>
   </div>

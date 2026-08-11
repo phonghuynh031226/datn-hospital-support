@@ -35,12 +35,6 @@ public class Khoa {
     private BigDecimal giaKham;
 
     @Column(
-            name = "truong_khoa",
-            length = 150
-    )
-    private String truongKhoa;
-
-    @Column(
             name = "slug",
             unique = true,
             nullable = false,
@@ -59,15 +53,6 @@ public class Khoa {
             columnDefinition = "LONGTEXT"
     )
     private String noiDungGioiThieu;
-
-    @Column(
-            name = "trang_thiet_bi",
-            columnDefinition = "LONGTEXT"
-    )
-    private String trangThietBi;
-
-    @Column(name = "thu_tu")
-    private Integer thuTu;
 
     @Column(name = "trang_thai")
     private Byte trangThai;

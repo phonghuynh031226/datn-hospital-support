@@ -28,5 +28,12 @@ public interface NhanVienService {
             NhanVienRequest request
     );
 
+    NhanVienResponse getGiamDocProfile(Integer taiKhoanId);
+
+    NhanVienResponse updateGiamDocProfile(
+            Integer taiKhoanId,
+            NhanVienRequest request
+    );
+
     void deleteNhanVien(Integer id);
 }

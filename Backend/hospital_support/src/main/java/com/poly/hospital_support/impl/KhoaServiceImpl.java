@@ -36,7 +36,7 @@ public class KhoaServiceImpl implements KhoaService {
         } else {
             danhSach =
                     khoaRepository
-                            .findAllByOrderByThuTuAscIdAsc();
+                            .findAllByOrderByIdAsc();
         }
 
         return danhSach.stream()
@@ -97,11 +97,6 @@ public class KhoaServiceImpl implements KhoaService {
                                 ? BigDecimal.ZERO
                                 : request.getGiaKham()
                 )
-                .truongKhoa(
-                        normalizeText(
-                                request.getTruongKhoa()
-                        )
-                )
                 .slug(slug)
                 .moTaNgan(
                         normalizeText(
@@ -112,16 +107,6 @@ public class KhoaServiceImpl implements KhoaService {
                         normalizeText(
                                 request.getNoiDungGioiThieu()
                         )
-                )
-                .trangThietBi(
-                        normalizeText(
-                                request.getTrangThietBi()
-                        )
-                )
-                .thuTu(
-                        request.getThuTu() == null
-                                ? 0
-                                : request.getThuTu()
                 )
                 .trangThai(
                         request.getTrangThai() == null
@@ -170,12 +155,6 @@ public class KhoaServiceImpl implements KhoaService {
         khoa.setSlug(slug);
         khoa.setGiaKham(request.getGiaKham());
 
-        khoa.setTruongKhoa(
-                normalizeText(
-                        request.getTruongKhoa()
-                )
-        );
-
         khoa.setMoTaNgan(
                 normalizeText(
                         request.getMoTaNgan()
@@ -186,18 +165,6 @@ public class KhoaServiceImpl implements KhoaService {
                 normalizeText(
                         request.getNoiDungGioiThieu()
                 )
-        );
-
-        khoa.setTrangThietBi(
-                normalizeText(
-                        request.getTrangThietBi()
-                )
-        );
-
-        khoa.setThuTu(
-                request.getThuTu() == null
-                        ? 0
-                        : request.getThuTu()
         );
 
         khoa.setTrangThai(
@@ -287,14 +254,7 @@ public class KhoaServiceImpl implements KhoaService {
             );
         }
 
-        if (
-                request.getTruongKhoa() == null ||
-                        request.getTruongKhoa().isBlank()
-        ) {
-            throw new RuntimeException(
-                    "Trưởng khoa không được để trống"
-            );
-        }
+
 
         if (
                 request.getTrangThai() != null &&
@@ -388,16 +348,11 @@ public class KhoaServiceImpl implements KhoaService {
                 .id(khoa.getId())
                 .tenKhoa(khoa.getTenKhoa())
                 .giaKham(khoa.getGiaKham())
-                .truongKhoa(khoa.getTruongKhoa())
                 .slug(khoa.getSlug())
                 .moTaNgan(khoa.getMoTaNgan())
                 .noiDungGioiThieu(
                         khoa.getNoiDungGioiThieu()
                 )
-                .trangThietBi(
-                        khoa.getTrangThietBi()
-                )
-                .thuTu(khoa.getThuTu())
                 .trangThai(
                         khoa.getTrangThai() == null
                                 ? 0

@@ -10,10 +10,32 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class ThongTinLienHeServiceImpl implements ThongTinLienHeService {
 
-    private final ThongTinLienHeRepository thongTinLienHeRepository;
+    private final ThongTinLienHeRepository repository;
 
     @Override
     public ThongTinLienHe getThongTinLienHe() {
-        return thongTinLienHeRepository.findById(1).orElse(new ThongTinLienHe());
+        return repository.findAll()
+                .stream()
+                .findFirst()
+                .orElse(new ThongTinLienHe());
+    }
+
+    @Override
+    public ThongTinLienHe updateThongTinLienHe(
+            ThongTinLienHe thongTinLienHe) {
+
+        if (thongTinLienHe.getId() == null) {
+
+            ThongTinLienHe old = repository.findAll()
+                    .stream()
+                    .findFirst()
+                    .orElse(null);
+
+            if (old != null) {
+                thongTinLienHe.setId(old.getId());
+            }
+        }
+
+        return repository.save(thongTinLienHe);
     }
 }

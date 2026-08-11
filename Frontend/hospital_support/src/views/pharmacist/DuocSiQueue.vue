@@ -22,10 +22,6 @@ const counter = ref(2)
         <h2 class="text-xl font-extrabold text-slate-800">Màn Hình Thứ Tự Nhận Thuốc Ngoại Trú</h2>
         <p class="text-xs text-slate-500">Màn hình giám sát và hiển thị tiến trình gọi tên phát thuốc tự động tại Nhà thuốc.</p>
       </div>
-      <div class="flex items-center gap-3 bg-white p-2 border border-blue-100 rounded-2xl text-xs shadow-sm">
-        <label for="counter-no-comp" class="text-slate-500 font-bold">Số quầy trực:</label>
-        <input id="counter-no-comp" type="number" min="1" max="10" v-model="counter" class="w-12 text-center bg-blue-50 border border-blue-100 rounded-xl text-blue-600 font-bold p-1" />
-      </div>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">

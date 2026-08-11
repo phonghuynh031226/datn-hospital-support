@@ -27,6 +27,7 @@ public class NhapKhoThuocServiceImpl implements NhapKhoThuocService {
     public Optional<NhapKhoThuoc> getById(Integer id) {
         return repository.findById(id);
     }
+
     @Transactional
     @Override
     public NhapKhoThuoc save(NhapKhoThuoc nhapKhoThuoc) {

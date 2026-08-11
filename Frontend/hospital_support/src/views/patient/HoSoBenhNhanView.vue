@@ -100,7 +100,8 @@ async function handleUpdateProfile() {
       'DIEU_DUONG': 'nurse',
       'BAC_SI': 'doctor',
       'DUOC_SI': 'pharmacist',
-      'THU_KHO': 'warehouse'
+      'THU_KHO': 'warehouse',
+      'GIAM_DOC': 'director'
     }
     const updatedUser = {
       id: user.id,
@@ -645,9 +646,10 @@ onMounted(async () => {
                 @click="router.push(`/dat-lich?edit=${b.id}`)"
                 class="flex-1 px-3 py-1.5 bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-xs rounded-xl hover:bg-indigo-600 hover:text-white transition-all flex items-center justify-center gap-1"
               >
-                <i class="bi bi-pencil-square"></i> Sửa lịch
+                <i class="bi bi-arrow-repeat"></i> Tái khám
               </button>
               <button
+                v-if="b.status === 'CHO_XAC_NHAN'"
                 @click="openCancelModal(b.id)"
                 class="flex-1 px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 font-bold text-xs rounded-xl hover:bg-red-600 hover:text-white transition-all flex items-center justify-center gap-1"
               >

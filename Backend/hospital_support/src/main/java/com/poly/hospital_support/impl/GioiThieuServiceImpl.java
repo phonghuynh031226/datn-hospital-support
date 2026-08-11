@@ -28,4 +28,14 @@ public class GioiThieuServiceImpl implements GioiThieuService {
                     return gioiThieuRepository.save(gt);
                 });
     }
+    @Override
+    public GioiThieu updateIntroduction(
+            GioiThieu gioiThieu) {
+
+        gioiThieu.setId(1);
+
+        return gioiThieuRepository.save(
+                gioiThieu
+        );
+    }
 }

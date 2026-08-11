@@ -16,6 +16,8 @@ public interface NhanVienRepository extends JpaRepository<NhanVien, Integer> {
 
     Optional<NhanVien> findByTaiKhoanId(Integer taiKhoanId);
 
+    Optional<NhanVien> findByHoTenIgnoreCase(String hoTen);
+
     @Query("SELECT DISTINCT nv FROM NhanVien nv " +
             "JOIN nv.taiKhoan tk " +
             "LEFT JOIN BacSiKhoa bsk ON bsk.nhanVien.id = nv.id " +

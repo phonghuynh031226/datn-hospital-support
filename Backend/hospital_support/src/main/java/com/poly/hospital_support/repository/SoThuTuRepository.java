@@ -14,4 +14,7 @@ public interface SoThuTuRepository extends JpaRepository<SoThuTu, Integer> {
     Optional<SoThuTu> findTopByNgayKhamOrderBySoThuTuDesc(LocalDate ngayKham);
     Optional<SoThuTu> findByLichHenId(Integer lichHenId);
     List<SoThuTu> findByNgayKham(LocalDate ngayKham);
+
+    @org.springframework.data.jpa.repository.Query("SELECT COUNT(s) FROM SoThuTu s WHERE s.trangThai = 'HOAN_THANH' AND s.ngayKham BETWEEN :from AND :to")
+    long countCompletedExams(@org.springframework.data.repository.query.Param("from") LocalDate from, @org.springframework.data.repository.query.Param("to") LocalDate to);
 }

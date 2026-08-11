@@ -6,12 +6,14 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "benh_an")
+
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class BenhAn {
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

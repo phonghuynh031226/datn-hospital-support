@@ -23,4 +23,6 @@ public interface BaoCaoKhamBenhService {
             Integer maKhoa,
             String trangThai
     );
+
+    Map<String, Object> getAnalytics(String period);
 }
