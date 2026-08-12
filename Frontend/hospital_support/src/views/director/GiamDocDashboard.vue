@@ -425,19 +425,8 @@ async function loadSystemConfig() {
     console.warn('Không thể tải cấu hình từ API, sử dụng dữ liệu mặc định.', err)
   }
 
-  const data = localStorage.getItem('hospitalConfig')
-  let parsed = {}
-  if (data) {
-    try {
-      parsed = JSON.parse(data)
-    } catch (e) {
-      console.error('Lỗi đọc cấu hình localstorage:', e)
-    }
-  }
-
   const finalConfig = {
-    ...systemConfig.value,
-    ...parsed
+    ...systemConfig.value
   }
 
   if (apiData) {
@@ -449,7 +438,6 @@ async function loadSystemConfig() {
   }
 
   systemConfig.value = finalConfig
-  localStorage.setItem('hospitalConfig', JSON.stringify(finalConfig))
 }
 
 function updateClinics(newClinics) {

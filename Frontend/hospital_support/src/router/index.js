@@ -117,7 +117,6 @@ const routes = [
   },
 
   /* ---------- Pharmacist ---------- */
-  /* ---------- Pharmacist ---------- */
   {
     path: '/duoc-si',
     name: 'pharmacist-dashboard',
@@ -162,16 +161,15 @@ const router = createRouter({
 router.beforeEach((to, from) => {
 
   const userJson = localStorage.getItem('currentUser')
+  const accessToken = localStorage.getItem('accessToken')
   let currentUser = null
 
   try {
-    currentUser = userJson ? JSON.parse(userJson) : null
+    currentUser = userJson && accessToken ? JSON.parse(userJson) : null
   } catch (error) {
     console.error('Dữ liệu đăng nhập không hợp lệ:', error)
     localStorage.removeItem('currentUser')
   }
-
-  // Đã xóa block xóa phiên đăng nhập giả cũ từng dùng id = 999 để cho phép bypass Giám Đốc hoạt động
 
   const userRole = currentUser ? currentUser.role : null
 
@@ -179,10 +177,6 @@ router.beforeEach((to, from) => {
   const patientPaths = ['/dat-lich', '/ho-so', '/lich-su-kham', '/don-thuoc', '/so-do', '/payment/result']
   const nursePaths = ['/dieu-duong']
   const doctorPaths = ['/bac-si-dashboard', '/ho-so-nhan-vien']
-  //const pharmacistPaths = ['/duoc-si']
-
-
-  // 👉 Thêm route callback vào đây:
   const pharmacistPaths = ['/duoc-si', '/duoc-si/vnpay-callback']
 
   const warehousePaths = ['/kho-thuoc']

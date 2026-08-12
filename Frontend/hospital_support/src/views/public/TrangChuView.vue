@@ -128,7 +128,7 @@ async function loadNews() {
 
         return {
           id: item.id,
-          image: item.anhDaiDien || "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3",
+          image: item.anhDaiDien || '',
           title: item.tieuDe,
           summary: summary,
           date: formattedDate,

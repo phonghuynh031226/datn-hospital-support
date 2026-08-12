@@ -17,6 +17,9 @@ import java.util.Map;
 import java.util.Optional;
 import com.poly.hospital_support.dto.DonThuocResponse;
 import com.poly.hospital_support.service.DonThuocService;
+import com.poly.hospital_support.security.AuthenticatedAccount;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.access.AccessDeniedException;
 
 @RestController
 @RequestMapping("/api/don-thuoc")
@@ -61,7 +64,12 @@ public class DonThuocController {
     }
 
     @GetMapping("/patient/{patientId}")
-    public ResponseEntity<List<DonThuocResponse>> getPrescriptionsByPatient(@PathVariable Integer patientId) {
+    public ResponseEntity<List<DonThuocResponse>> getPrescriptionsByPatient(
+            @PathVariable Integer patientId,
+            @AuthenticationPrincipal AuthenticatedAccount account) {
+        if (account != null && "BENH_NHAN".equals(account.role()) && !account.id().equals(patientId)) {
+            throw new AccessDeniedException("Bạn không có quyền xem đơn thuốc này");
+        }
         return ResponseEntity.ok(donThuocService.getDonThuocResponseByPatientId(patientId));
     }
 
@@ -105,8 +113,7 @@ public class DonThuocController {
                 "CHO_PHAT_THUOC",
                 "DANG_CHUAN_BI",
                 "CHO_THANH_TOAN",
-                "YEU_CAU_SUA_DON",
-                "DA_PHAT_THUOC"
+                "YEU_CAU_SUA_DON"
         );
 
         if (!trangThaiHopLe.contains(trangThaiMoi)) {
@@ -114,6 +121,7 @@ public class DonThuocController {
         }
 
         DonThuoc donThuoc = donThuocOpt.get();
+
         donThuoc.setTrangThai(trangThaiMoi);
         donThuocRepository.save(donThuoc);
 
@@ -126,12 +134,19 @@ public class DonThuocController {
     public ResponseEntity<?> xacNhanPhatThuoc(@PathVariable Integer id,
                                               @RequestBody XacNhanRequest request) {
 
-        Optional<DonThuoc> donThuocOpt = donThuocRepository.findById(id);
+        Optional<DonThuoc> donThuocOpt = donThuocRepository.findByIdForUpdate(id);
 
         if (donThuocOpt.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
         DonThuoc donThuoc = donThuocOpt.get();
+
+        if ("DA_PHAT_THUOC".equals(donThuoc.getTrangThai())) {
+            return ResponseEntity.badRequest().body("Đơn thuốc đã được phát trước đó");
+        }
+        if (!List.of("CHO_PHAT_THUOC", "DANG_CHUAN_BI", "CHO_THANH_TOAN").contains(donThuoc.getTrangThai())) {
+            return ResponseEntity.badRequest().body("Đơn thuốc chưa ở trạng thái có thể phát");
+        }
 
         List<CTDonThuoc> chiTietList = ctDonThuocRepository.findByDonThuocId(id);
 
@@ -142,7 +157,9 @@ public class DonThuocController {
 
             int soLuongCanTru = ct.getSoLuong() != null ? ct.getSoLuong() : 0;
 
-            if (thuoc.getSoLuongKhaDung() < soLuongCanTru) {
+            if (soLuongCanTru <= 0) throw new IllegalArgumentException("Số lượng thuốc phải lớn hơn 0");
+
+            if (thuoc.getSoLuongTon() < soLuongCanTru) {
                 return ResponseEntity.badRequest()
                         .body("Thuốc \"" + thuoc.getTenThuoc() + "\" không đủ tồn kho khả dụng (còn "
                                 + thuoc.getSoLuongKhaDung() + ", cần " + soLuongCanTru + ")");
@@ -174,7 +191,10 @@ public class DonThuocController {
             }
 
             // Cập nhật tồn kho tổng thể trong bảng Thuoc (giảm cả tồn vật lý và khả dụng)
-            thuoc.setSoLuongKhaDung(thuoc.getSoLuongKhaDung() - soLuongCanTru);
+            if (remainingToDeduct > 0) {
+                throw new IllegalStateException("Tồn kho theo lô của thuốc " + thuoc.getTenThuoc() + " không đủ");
+            }
+            // soLuongKhaDung was already reserved when the doctor created the prescription.
             thuoc.setSoLuongTon(thuoc.getSoLuongTon() - soLuongCanTru);
             thuocRepository.save(thuoc);
         }
@@ -191,6 +211,8 @@ public class DonThuocController {
                 Thuoc thuoc = thuocOpt.get();
 
                 int qty = extra.getQty() != null ? extra.getQty() : 0;
+
+                if (qty <= 0) throw new IllegalArgumentException("Số lượng thuốc mua thêm phải lớn hơn 0");
 
                 if (thuoc.getSoLuongKhaDung() < qty) {
                     return ResponseEntity.badRequest()
@@ -222,6 +244,9 @@ public class DonThuocController {
                     }
                 }
 
+                if (remainingToDeduct > 0) {
+                    throw new IllegalStateException("Tồn kho theo lô của thuốc " + thuoc.getTenThuoc() + " không đủ");
+                }
                 thuoc.setSoLuongKhaDung(thuoc.getSoLuongKhaDung() - qty);
                 thuoc.setSoLuongTon(thuoc.getSoLuongTon() - qty);
                 thuocRepository.save(thuoc);

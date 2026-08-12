@@ -1,6 +1,4 @@
 <script setup>
-//import { ref, computed, onMounted, watch,  } from 'vue';
-//import { ref, nextTick } from 'vue';
 import axios from 'axios'
 import { ref, computed, onMounted, watch, nextTick } from 'vue';
 
@@ -60,27 +58,7 @@ const stock = ref([])
 const currentCallingPatient = ref(null)
 const queueList = ref([])
 
-const currentUser = ref({
-  fullName: 'Hồ Anh Quân',
-  gender: 'Nam',
-  phone: '0908887777',
-  email: 'duocsi@gmail.com',
-  role: 'dược sĩ',
-  staffId: 'NV-DS-041',
-  joinDate: '12/04/2021',
-  avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=200'
-})
-
-/// hàm thêm hóa đơn
-//const showReceiptModal = ref(false);
-//const receiptPrescription = ref(null);
-
-const vnpayConfig = ref({
-  returnUrl: 'http://localhost:5173/pharmacist/dispense/callback',
-})
-
-
-//VNpay 
+const currentUser = ref(null)
 
 
 // Hàm kiểm tra và xử lý kết quả trả về từ VNPay (gắn ở trang callback hoặc onMounted)
@@ -117,29 +95,11 @@ const summaryStats = ref({
   alertStockCount: 0
 })
 
-const alternativeSuggestions = {
-  'Panadol Extra 500mg': ['Pharmaton Essential', 'Amoxicillin 500mg'],
-  'Nexium mups 20mg': ['Phosphalugel (Thuốc chữ P)'],
-  'Concor 2.5mg (Bisoprolol fumarate)': ['Pharmaton Essential'],
-  'Amoxicillin 500mg': ['Nexium mups 20mg'],
-  'Phosphalugel (Thuốc chữ P)': ['Nexium mups 20mg']
-}
-
-const weeklySchedule = ref([
-  { day: 'Thứ Hai', date: 'Hôm nay', shift: 'Ca Sáng', time: '07:30 - 11:30', location: 'Quầy cấp phát số 2', role: 'Phát thuốc Bảo hiểm y tế', status: 'Đang hoạt động' },
-  { day: 'Thứ Ba', date: 'Ngày mai', shift: 'Ca Chiều', time: '13:00 - 17:00', location: 'Quầy cấp phát số 2', role: 'Phát thuốc Bảo hiểm y tế', status: 'Sắp diễn ra' },
-  { day: 'Thứ Tư', date: 'Kia', shift: 'Ca Sáng', time: '07:30 - 11:30', location: 'Kho trung tâm', role: 'Kiểm kê và nhập hàng', status: 'Sắp diễn ra' },
-  { day: 'Thứ Năm', date: 'Tuần này', shift: 'Nghỉ', time: '-', location: '-', role: '-', status: 'Nghỉ trực' },
-  { day: 'Thứ Sáu', date: 'Tuần này', shift: 'Ca Tối', time: '17:00 - 21:00', location: 'Quầy tự nguyện số 4', role: 'Bán thuốc kê đơn dịch vụ', status: 'Sắp diễn ra' },
-  { day: 'Thứ Bảy', date: 'Tuần này', shift: 'Ca Sáng', time: '07:30 - 11:30', location: 'Quầy cấp phát số 2', role: 'Phát thuốc Bảo hiểm y tế', status: 'Sắp diễn ra' },
-  { day: 'Chủ Nhật', date: 'Tuần này', shift: 'Nghỉ', time: '-', location: '-', role: '-', status: 'Nghỉ trực' }
-])
-
 // ============ MAPPING TRẠNG THÁI: DB (enum) <-> UI (tiếng Việt) ============
 // Backend lưu enum, UI hiển thị/so sánh tiếng Việt -> map 2 chiều ở đây
 const STATUS_DB_TO_UI = {
   'CHO_PHAT_THUOC': 'Chờ gọi tên',
-  'DANG_SOAN_THUOC': 'Đang soạn thuốc',
+  'DANG_CHUAN_BI': 'Đang soạn thuốc',
   'DA_PHAT_THUOC': 'Đã nhận thuốc',
   'YEU_CAU_SUA_DON': 'Yêu cầu sửa đơn'
 }
@@ -343,7 +303,7 @@ async function loadUser() {
         fullName: d.hoTen || data.fullName || data.name || '',
         phone: d.soDienThoai || data.phone || '',
         email: d.email || data.email || '',
-        avatar: d.anhNhanVien || 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=200',
+        avatar: d.anhNhanVien || '',
         gender: d.gioiTinh === 'Nu' ? 'Nữ' : (d.gioiTinh === 'Nam' ? 'Nam' : (d.gioiTinh || 'Chưa cập nhật')),
         ngaySinh: d.ngaySinh || '',
         address: d.diaChi || 'Chưa cập nhật',
@@ -1097,8 +1057,7 @@ async function saveProfile() {
       email: editForm.value.email,
       address: editForm.value.address || 'Chưa cập nhật',
       gender: editForm.value.gender === 'Nữ' ? 'Nu' : (editForm.value.gender === 'Nam' ? 'Nam' : 'Khac'),
-      ngaySinh: editForm.value.ngaySinh || '1990-01-01',
-      password: 'dummy' // bypass validation
+      ngaySinh: editForm.value.ngaySinh || null
     }
     await apiClient.put(`/auth/update-profile/${u.id}`, payload)
     currentUser.value = {

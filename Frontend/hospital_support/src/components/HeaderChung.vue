@@ -60,6 +60,7 @@ function closeMobileMenu() {
 }
 
 function handleLogout() {
+  localStorage.removeItem('accessToken')
   localStorage.removeItem('currentUser')
   checkUser()
   router.push('/')

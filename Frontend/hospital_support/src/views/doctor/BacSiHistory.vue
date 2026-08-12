@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue'
 
 const props = defineProps({
-  mockMedicalHistory: {
+  medicalHistory: {
     type: Array,
     required: true
   }
@@ -11,9 +11,9 @@ const props = defineProps({
 const historySearchQuery = ref('')
 
 const filteredHistory = computed(() => {
-  if (!historySearchQuery.value.trim()) return props.mockMedicalHistory
+  if (!historySearchQuery.value.trim()) return props.medicalHistory
   const q = historySearchQuery.value.toLowerCase()
-  return props.mockMedicalHistory.filter(h =>
+  return props.medicalHistory.filter(h =>
     h.patient.toLowerCase().includes(q) || h.diagnose.toLowerCase().includes(q)
   )
 })

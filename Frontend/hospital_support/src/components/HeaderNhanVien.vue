@@ -35,6 +35,7 @@ async function loadConfig() {
 }
 
 function handleLogout() {
+  localStorage.removeItem('accessToken')
   localStorage.removeItem('currentUser')
   alert('Đã đăng xuất khỏi tài khoản nhân viên!')
   router.push('/')

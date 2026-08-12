@@ -87,8 +87,7 @@ async function handleSaveProfile(updatedProfile) {
       email: updatedProfile.email,
       address: updatedProfile.address,
       gender: updatedProfile.gender,
-      ngaySinh: updatedProfile.dob,
-      password: 'dummy' // bypass validation
+      ngaySinh: updatedProfile.dob
     }
     await axios.put(`http://localhost:8080/api/auth/update-profile/${user.id}`, payload)
     profileData.value = updatedProfile

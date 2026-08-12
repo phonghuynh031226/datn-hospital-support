@@ -26,10 +26,14 @@ import com.poly.hospital_support.repository.SoThuTuRepository;
 import com.poly.hospital_support.repository.CaLamViecRepository;
 import com.poly.hospital_support.repository.BacSiKhoaRepository;
 import com.poly.hospital_support.service.LichHenService;
+import com.poly.hospital_support.security.AuthenticatedAccount;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -43,6 +47,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class LichHenServiceImpl implements LichHenService {
 
+    private static final int MAX_PATIENTS_PER_SLOT = 4;
+
     private final LichHenRepository lichHenRepository;
     private final BenhNhanRepository benhNhanRepository;
     private final NhanVienRepository nhanVienRepository;
@@ -54,6 +60,51 @@ public class LichHenServiceImpl implements LichHenService {
     private final DonThuocRepository donThuocRepository;
     private final CTDonThuocRepository ctDonThuocRepository;
     private final ThuocRepository thuocRepository;
+
+    private AuthenticatedAccount currentAccount() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getPrincipal() instanceof AuthenticatedAccount account
+                ? account : null;
+    }
+
+    private boolean isPatient(AuthenticatedAccount account) {
+        return account != null && "BENH_NHAN".equalsIgnoreCase(account.role());
+    }
+
+    private void assertPatientOwns(LichHen appointment) {
+        AuthenticatedAccount account = currentAccount();
+        if (isPatient(account) && (appointment.getBenhNhan().getTaiKhoan() == null
+                || !account.id().equals(appointment.getBenhNhan().getTaiKhoan().getId()))) {
+            throw new AccessDeniedException("Bạn không có quyền thao tác lịch hẹn này");
+        }
+    }
+
+    private BenhNhan resolvePatient(Integer requestedPatientId) {
+        AuthenticatedAccount account = currentAccount();
+        if (isPatient(account)) {
+            return benhNhanRepository.findByTaiKhoanId(account.id())
+                    .orElseThrow(() -> new RuntimeException("Không tìm thấy hồ sơ bệnh nhân của tài khoản"));
+        }
+        if (requestedPatientId == null) throw new RuntimeException("Thiếu mã bệnh nhân");
+        return benhNhanRepository.findById(requestedPatientId)
+                .orElseGet(() -> benhNhanRepository.findByTaiKhoanId(requestedPatientId)
+                        .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin bệnh nhân")));
+    }
+
+    private void validateSlotCapacity(Integer doctorId, LocalDate date, String time, Integer currentAppointmentId) {
+        if (doctorId == null || date == null || time == null || time.isBlank()) return;
+        long booked = lichHenRepository.countByBacSiIdAndNgayHenAndKhungGioAndTrangThaiNot(
+                doctorId, date, time, "DA_HUY");
+        if (currentAppointmentId != null) {
+            LichHen current = lichHenRepository.findById(currentAppointmentId).orElse(null);
+            if (current != null && current.getBacSi() != null
+                    && doctorId.equals(current.getBacSi().getId()) && date.equals(current.getNgayHen())
+                    && time.equals(current.getKhungGio()) && !"DA_HUY".equals(current.getTrangThai())) booked--;
+        }
+        if (booked >= MAX_PATIENTS_PER_SLOT) {
+            throw new RuntimeException("Khung giờ đã đủ " + MAX_PATIENTS_PER_SLOT + " bệnh nhân");
+        }
+    }
 
     private LichHenResponse mapToResponse(LichHen lh) {
         String phuongThuc = "TAI_QUAY";
@@ -149,6 +200,8 @@ public class LichHenServiceImpl implements LichHenService {
     @Override
     @Transactional
     public LichHenResponse createAppointment(LichHenRequest request) {
+        AuthenticatedAccount account = currentAccount();
+        if (isPatient(account)) request.setPatientId(account.id());
         BenhNhan bn = benhNhanRepository.findById(request.getPatientId())
                 .orElseGet(() -> benhNhanRepository.findByTaiKhoanId(request.getPatientId())
                         .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin bệnh nhân!")));
@@ -160,6 +213,7 @@ public class LichHenServiceImpl implements LichHenService {
         }
 
         if (nv != null) {
+            validateSlotCapacity(nv.getId(), request.getNgayHen(), request.getKhungGio(), null);
             // Giới hạn tối đa 4 bệnh nhân / 1 khung giờ cho bác sĩ
             long currentBooked = lichHenRepository.countByBacSiIdAndNgayHenAndKhungGioAndTrangThaiNot(
                     nv.getId(), request.getNgayHen(), request.getKhungGio(), "DA_HUY"
@@ -199,6 +253,8 @@ public class LichHenServiceImpl implements LichHenService {
 
     @Override
     public List<LichHenResponse> getAppointmentsByPatientId(Integer patientId) {
+        AuthenticatedAccount account = currentAccount();
+        if (isPatient(account)) patientId = account.id();
         List<LichHen> list = lichHenRepository.findByBenhNhanId(patientId);
         if (list.isEmpty()) {
             list = lichHenRepository.findByBenhNhanTaiKhoanId(patientId);
@@ -211,6 +267,11 @@ public class LichHenServiceImpl implements LichHenService {
     public LichHenResponse cancelAppointment(Integer id) {
         LichHen lh = lichHenRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Lịch hẹn không tồn tại!"));
+        assertPatientOwns(lh);
+        if ("DA_HUY".equals(lh.getTrangThai())) throw new RuntimeException("Lịch hẹn đã được hủy trước đó");
+        if (soThuTuRepository.findByLichHenId(id)
+                .filter(stt -> "DANG_KHAM".equals(stt.getTrangThai()) || "HOAN_THANH".equals(stt.getTrangThai()))
+                .isPresent()) throw new RuntimeException("Không thể hủy lịch đã bắt đầu khám");
         lh.setTrangThai("DA_HUY");
         lh = lichHenRepository.save(lh);
         return mapToResponse(lh);
@@ -221,6 +282,7 @@ public class LichHenServiceImpl implements LichHenService {
     public LichHenResponse confirmPayment(Integer id) {
         LichHen lh = lichHenRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Lịch hẹn không tồn tại!"));
+        if ("DA_HUY".equals(lh.getTrangThai())) throw new RuntimeException("Không thể thanh toán lịch đã hủy");
         lh.setTrangThai("DA_XAC_NHAN");
         lh = lichHenRepository.save(lh);
 
@@ -242,10 +304,13 @@ public class LichHenServiceImpl implements LichHenService {
         LichHen lh = lichHenRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Lịch hẹn không tồn tại!"));
 
+        assertPatientOwns(lh);
+        if (!"CHO_XAC_NHAN".equals(lh.getTrangThai())) throw new RuntimeException("Chỉ được đổi lịch đang chờ xác nhận");
         NhanVien nv = nhanVienRepository.findById(request.getDoctorId())
                 .orElseGet(() -> nhanVienRepository.findByTaiKhoanId(request.getDoctorId())
                         .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin bác sĩ!")));
 
+        validateSlotCapacity(nv.getId(), request.getNgayHen(), request.getKhungGio(), id);
         lh.setBacSi(nv);
         lh.setNgayHen(request.getNgayHen());
         lh.setKhungGio(request.getKhungGio());
@@ -257,14 +322,20 @@ public class LichHenServiceImpl implements LichHenService {
     @Override
     @Transactional
     public LichHenResponse checkInAppointment(Integer id) {
+        // Business validation is repeated here because check-in also records counter payment.
         LichHen lh = lichHenRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Lịch hẹn không tồn tại!"));
 
         // 1. Kiểm tra/Cập nhật thanh toán nếu phương thức thanh toán là tại quầy và chưa thanh toán
+        if ("DA_HUY".equals(lh.getTrangThai())) throw new RuntimeException("Không thể check-in lịch đã hủy");
+        if (!LocalDate.now().equals(lh.getNgayHen())) throw new RuntimeException("Chỉ được check-in đúng ngày hẹn");
         Optional<ThanhToanLichHen> ttOpt = thanhToanLichHenRepository.findByLichHen_Id(id);
         if (ttOpt.isPresent()) {
             ThanhToanLichHen tt = ttOpt.get();
             if (!"DA_THANH_TOAN".equals(tt.getTrangThai())) {
+                if (!"TAI_QUAY".equalsIgnoreCase(tt.getPhuongThuc())) {
+                    throw new RuntimeException("Lịch thanh toán online chưa được VNPay xác nhận");
+                }
                 // Nếu thanh toán tại quầy: xác nhận thanh toán luôn khi tiếp đón
                 tt.setTrangThai("DA_THANH_TOAN");
                 thanhToanLichHenRepository.save(tt);
@@ -343,9 +414,9 @@ public class LichHenServiceImpl implements LichHenService {
 
             Integer nextStt = 1;
             if (lh.getBacSi() != null && lh.getBacSi().getId() != null) {
-                Optional<SoThuTu> maxSttOpt = soThuTuRepository.findTopByBacSiIdAndNgayKhamOrderBySoThuTuDesc(lh.getBacSi().getId(), lh.getNgayHen());
-                if (maxSttOpt.isPresent()) {
-                    nextStt = maxSttOpt.get().getSoThuTu() + 1;
+                List<SoThuTu> allocated = soThuTuRepository.findForNumberAllocation(lh.getBacSi().getId(), lh.getNgayHen());
+                if (!allocated.isEmpty()) {
+                    nextStt = allocated.get(0).getSoThuTu() + 1;
                 }
             } else {
                 Optional<SoThuTu> maxSttOpt = soThuTuRepository.findTopByNgayKhamOrderBySoThuTuDesc(lh.getNgayHen());
@@ -373,10 +444,16 @@ public class LichHenServiceImpl implements LichHenService {
     @Override
     @Transactional
     public LichHenResponse updateLichHenStatus(Integer id, String status) {
+        String normalized = status == null ? "" : status.trim().toUpperCase();
+        List<String> allowed = List.of("DA_HUY", "DA_XAC_NHAN", "CHO_GOI", "DANG_KHAM", "DANG_DOC_KQ", "DA_KHAM", "HOAN_THANH", "CHO_KHAM", "LAN_1", "LAN_2");
+        if (!allowed.contains(normalized)) throw new RuntimeException("Trạng thái lịch hẹn không hợp lệ");
         LichHen lh = lichHenRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Lịch hẹn không tồn tại!"));
         
-        if ("DA_HUY".equalsIgnoreCase(status)) {
+        if ("DA_HUY".equals(lh.getTrangThai()) && !"DA_HUY".equals(normalized)) {
+            throw new RuntimeException("Lịch đã hủy không thể chuyển trạng thái");
+        }
+        if ("DA_HUY".equals(normalized)) {
             lh.setTrangThai("DA_HUY");
         } else {
             lh.setTrangThai("DA_XAC_NHAN");
@@ -426,6 +503,8 @@ public class LichHenServiceImpl implements LichHenService {
         LichHen lichHen = lichHenRepository.findById(request.getLichHenId())
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy lịch hẹn"));
 
+        if ("DA_HUY".equals(lichHen.getTrangThai())) throw new RuntimeException("Không thể hoàn thành lịch đã hủy");
+        if (benhAnRepository.existsByLichHenId(lichHen.getId())) throw new RuntimeException("Lịch hẹn đã được hoàn thành trước đó");
         // lichHen.setTrangThai("HOAN_THANH"); // Removed: LichHen only accepts CHO_XAC_NHAN, DA_XAC_NHAN, DA_HUY
         java.util.Optional<com.poly.hospital_support.entity.SoThuTu> sttOpt = soThuTuRepository.findByLichHenId(lichHen.getId());
         if (sttOpt.isPresent()) {
