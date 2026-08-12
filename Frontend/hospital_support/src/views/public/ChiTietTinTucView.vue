@@ -19,7 +19,7 @@ async function loadArticle() {
     const item = res.data
     article.value = {
       id: item.id,
-      image: item.anhDaiDien || 'https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=600&q=80',
+      image: item.anhDaiDien || '',
       title: item.tieuDe,
       category: item.danhMuc ? item.danhMuc.tenDanhMuc : 'Tin tức',
       author: 'Ban Biên Tập',
@@ -34,7 +34,7 @@ async function loadArticle() {
       .slice(0, 2)
       .map(r => ({
         id: r.id,
-        image: r.anhDaiDien || 'https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=600&q=80',
+        image: r.anhDaiDien || '',
         title: r.tieuDe,
         category: r.danhMuc ? r.danhMuc.tenDanhMuc : 'Tin tức',
         date: r.ngayTao ? new Date(r.ngayTao).toLocaleDateString('vi-VN') : ''

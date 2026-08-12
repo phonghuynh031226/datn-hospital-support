@@ -28,7 +28,7 @@ const profileData = ref({
 })
 
 const bookings = ref([])
-const mockMedicalHistory = ref([])
+const medicalHistory = ref([])
 
 const doctorSchedule = ref('Đang tải...')
 const doctorRoom = ref('Đang tải...')
@@ -138,16 +138,6 @@ async function loadDoctorSchedule() {
           doctorSchedule.value = 'Chưa có lịch trực'
           doctorRoom.value = 'Chưa phân phòng'
         }
-      } else {
-        const staffData = localStorage.getItem('hospitalStaff')
-        if (staffData) {
-          const staffList = JSON.parse(staffData)
-          const found = staffList.find(s => s.name.includes(userName) || userName.includes(s.name))
-          if (found) {
-            doctorSchedule.value = found.schedule || doctorSchedule.value
-            doctorRoom.value = found.room || doctorRoom.value
-          }
-        }
       }
     } catch (err) {
       console.error('Lỗi tải lịch trực bác sĩ:', err)
@@ -239,22 +229,14 @@ async function loadPatients() {
 }
 
 function loadMedicalHistory() {
-  const saved = localStorage.getItem('hospitalMedicalHistory')
-  if (saved) {
-    mockMedicalHistory.value = JSON.parse(saved)
-  } else {
-    localStorage.setItem('hospitalMedicalHistory', JSON.stringify(mockMedicalHistory.value))
-  }
+  // Không dựng lịch sử giả. Danh sách giữ rỗng cho tới khi backend có API bệnh án theo bác sĩ.
+  medicalHistory.value = []
 }
 
 function updateBookings(newBookings) {
   bookings.value = newBookings
 }
 
-function updateHistory(newHistory) {
-  mockMedicalHistory.value = newHistory
-  localStorage.setItem('hospitalMedicalHistory', JSON.stringify(newHistory))
-}
 </script>
 
 <template>
@@ -333,14 +315,13 @@ function updateHistory(newHistory) {
       <BacSiCheckup 
         v-if="activeMenu === 'checkup'" 
         :bookings="bookings" 
-        :mockMedicalHistory="mockMedicalHistory"
+        :medicalHistory="medicalHistory"
         :currentDoctorName="currentDoctorName"
         @update-bookings="updateBookings"
-        @update-history="updateHistory"
       />
       <BacSiHistory 
         v-else-if="activeMenu === 'history'" 
-        :mockMedicalHistory="mockMedicalHistory" 
+        :medicalHistory="medicalHistory"
       />
       <BacSiSchedule 
         v-else-if="activeMenu === 'schedule'" 

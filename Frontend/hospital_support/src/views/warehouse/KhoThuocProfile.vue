@@ -168,10 +168,30 @@ async function handleChangePassword() {
   }
 }
 
-function saveProfile() {
-  // Mock save function
-  isEditingProfile.value = false
-  alert('Đã lưu thông tin (Mock)')
+async function saveProfile() {
+  const accountId = currentUser.value?.id
+  if (!accountId) return
+  try {
+    loadingProfile.value = true
+    const response = await axios.put(`http://localhost:8080/api/auth/update-profile/${accountId}`, {
+      fullName: hoTen.value,
+      phone: soDienThoai.value,
+      email: email.value === 'Chưa cập nhật' ? null : email.value,
+      gender: gioiTinh.value === 'Nữ' ? 'Nu' : gioiTinh.value,
+      address: diaChi.value === 'Chưa cập nhật' ? null : diaChi.value,
+      ngaySinh: ngaySinh.value
+    })
+    backendProfile.value = { ...backendProfile.value, ...response.data }
+    currentUser.value = { ...currentUser.value, ...response.data }
+    localStorage.setItem('currentUser', JSON.stringify(currentUser.value))
+    isEditingProfile.value = false
+    alert('Đã lưu thông tin lên hệ thống')
+  } catch (error) {
+    console.error('Lỗi cập nhật hồ sơ:', error)
+    alert(error.response?.data?.message || 'Không thể cập nhật hồ sơ')
+  } finally {
+    loadingProfile.value = false
+  }
 }
 </script>
 

@@ -1,7 +1,6 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import axios from 'axios'
-// Import components
 import KhoThuocCatalog from './KhoThuocCatalog.vue'
 import KhoThuocExpiry from './KhoThuocExpiry.vue'
 import KhoThuocProfile from './KhoThuocProfile.vue'
@@ -17,58 +16,10 @@ const avatarUrl = computed(() => {
   const path = employeeProfile.value?.anhNhanVien || currentUser.value?.anhNhanVien || currentUser.value?.avatar
   if (!path) return null
   if (path.startsWith('http')) return path
-  return `https://datn-hospital-support-production.up.railway.app${path}`
+  return `http://localhost:8080${path}`
 })
-const API_THUOC = "https://datn-hospital-support-production.up.railway.app/api/thuoc"
-const API_NHAP = "https://datn-hospital-support-production.up.railway.app/api/nhap-kho"
-// async function loadMedicines() {
-//   try {
-//     const res = await axios.get(API_THUOC)
-
-//     console.log('DANH SÁCH THUỐC:', res.data)
-
-//     stock.value = res.data
-
-//   } catch (error) {
-//     console.error('Lỗi lấy danh sách thuốc:', error)
-//   }
-// }
-
-// onMounted(() => {
-//   loadMedicines()
-// })
-
-// async function loadData() {
-//   try {
-
-//     // =========================
-//     // LẤY DANH SÁCH THUỐC
-//     // =========================
-//     const thuocRes = await axios.get(API_THUOC)
-
-//     console.log('DANH SÁCH THUỐC:', thuocRes.data)
-
-//     medicines.value = thuocRes.data
-
-
-//     // =========================
-//     // LẤY DANH SÁCH LÔ NHẬP
-//     // =========================
-//     const nhapRes = await axios.get(API_NHAP)
-
-//     console.log('DANH SÁCH LÔ NHẬP:', nhapRes.data)
-
-//     stock.value = nhapRes.data
-
-//   } catch (error) {
-
-//     console.error('LỖI LOAD DỮ LIỆU:', error)
-
-//   }
-// }
-// onMounted(() => {
-//   loadData()
-// })
+const API_THUOC = "http://localhost:8080/api/thuoc"
+const API_NHAP = "http://localhost:8080/api/nhap-kho"
 const selectedMedicine = ref(null)
 
 function viewImportHistory(item) {
@@ -76,19 +27,8 @@ function viewImportHistory(item) {
 
   selectedMedicine.value = item
 }
-const suppliers = ref([
-  { id: 1, name: 'Dược phẩm TW1 (Pharmedic)', contact: 'Bà Nguyễn Thị Hoa', phone: '028 3829 1234', address: 'Quận 1, TP.HCM' },
-  { id: 2, name: 'Công ty cổ phần Traphaco', contact: 'Ông Trần Văn Nam', phone: '024 3766 2288', address: 'Quận Hoàng Mai, Hà Nội' },
-  { id: 3, name: 'Dược Hậu Giang (DHG Pharma)', contact: 'Bà Lê Thu Trang', phone: '0292 3891 433', address: 'Bình Thủy, Cần Thơ' },
-   { id: 4, name: 'Stellapharm', contact: 'Ông Phạm Minh Đức', phone: '028 3812 5678', address: 'TP.HCM' },
-  { id: 5, name: 'Pymepharco', contact: 'Bà Võ Thanh Mai', phone: '0257 3822 999', address: 'Phú Yên' },
-  { id: 6, name: 'Imexpharm', contact: 'Ông Nguyễn Quốc Huy', phone: '0277 3851 941', address: 'Đồng Tháp' },
-  { id: 7, name: 'Boston Pharma', contact: 'Bà Trần Kim Ngân', phone: '024 3681 5678', address: 'Hà Nội' },
-  { id: 8, name: 'Mekophar', contact: 'Ông Lê Văn Thành', phone: '028 3862 1234', address: 'TP.HCM' },
-  { id: 9, name: 'Bidiphar', contact: 'Bà Nguyễn Thị Lan', phone: '0256 3846 789', address: 'Bình Định' },
-  { id: 10, name: 'Sanofi Việt Nam', contact: 'Ông Jean Pierre', phone: '028 3829 4567', address: 'TP.HCM' }
-
-])
+// Chưa có API nhà cung cấp: để trống thay vì hiển thị dữ liệu giả.
+const suppliers = ref([])
 
 const stats = ref({
   totalItems: 0,
@@ -103,7 +43,7 @@ onMounted(async () => {
     currentUser.value = JSON.parse(userJson)
     if (currentUser.value?.id) {
       try {
-        const res = await axios.get(`https://datn-hospital-support-production.up.railway.app/api/bac-si/profile/${currentUser.value.id}`)
+        const res = await axios.get(`http://localhost:8080/api/bac-si/profile/${currentUser.value.id}`)
         employeeProfile.value = res.data
         console.log("Dashboard loaded employee profile:", employeeProfile.value)
       } catch (err) {
@@ -333,22 +273,6 @@ async function handleImportSubmit(f) {
     }
 }
 
-// function handleUpdateClassification(payload) {
-//   const list = [...stock.value]
-//   const idx = list.findIndex(s => s.name === payload.medName)
-//   if (idx !== -1) {
-//     list[idx].category = payload.category
-//     stock.value = list
-//     localStorage.setItem('warehouseStock', JSON.stringify(list))
-//     alert(`🏷️ Đã phân loại thành công thuốc "${payload.medName}" vào nhóm "${payload.category}".`)
-//     calculateStats()
-//   }
-// }
-// function handleUpdateClassification(){
-
-//     alert("Chức năng phân loại chưa được xây dựng ở Backend.")
-
-// }
 </script>
 
 <template>

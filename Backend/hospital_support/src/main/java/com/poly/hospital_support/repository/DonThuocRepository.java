@@ -2,31 +2,25 @@ package com.poly.hospital_support.repository;
 
 import com.poly.hospital_support.entity.DonThuoc;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-import java.util.List;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 
 @Repository
-// public interface DonThuocRepository extends JpaRepository<DonThuoc, Integer>
-// {
-// java.util.Optional<DonThuoc> findByBenhAnId(Integer benhAnId);
-// List<DonThuoc> findByBenhNhanId(Integer patientId);
-// List<DonThuoc> findByBenhNhanTaiKhoanId(Integer taiKhoanId);
-// List<DonThuoc> findByTrangThai(String trangThai);
-//
-// }
-
-// import com.poly.hospital_support.entity.DonThuoc;
-// import org.springframework.data.jpa.repository.JpaRepository;
-// import org.springframework.stereotype.Repository;
-//
-// @Repository
 public interface DonThuocRepository extends JpaRepository<DonThuoc, Integer> {
 
-    java.util.Optional<DonThuoc> findByBenhAnId(Integer benhAnId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT d FROM DonThuoc d WHERE d.id = :id")
+    Optional<DonThuoc> findByIdForUpdate(@Param("id") Integer id);
+
+    Optional<DonThuoc> findByBenhAnId(Integer benhAnId);
 
     List<DonThuoc> findByBenhNhanId(Integer patientId);
 
@@ -42,5 +36,4 @@ public interface DonThuocRepository extends JpaRepository<DonThuoc, Integer> {
     long countPrescriptionsDispensed(@Param("from") LocalDate from, @Param("to") LocalDate to);
 
     List<DonThuoc> findByTrangThai(String trangThai);
-
 }

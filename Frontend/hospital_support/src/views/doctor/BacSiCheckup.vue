@@ -7,7 +7,7 @@ const props = defineProps({
     type: Array,
     required: true
   },
-  mockMedicalHistory: {
+  medicalHistory: {
     type: Array,
     required: true
   },
@@ -17,7 +17,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['update-bookings', 'update-history'])
+const emit = defineEmits(['update-bookings'])
 
 /* ========== STATE ========== */
 const clinicalNotes = ref('')
@@ -103,7 +103,7 @@ const pendingEditPatients = computed(() => props.bookings.filter(b => b.status =
 const currentPatientHistory = computed(() => {
   if (!currentPatient.value) return []
   const name = currentPatient.value.fullName.toLowerCase().trim()
-  return props.mockMedicalHistory.filter(h => h.patient.toLowerCase().trim() === name)
+  return props.medicalHistory.filter(h => h.patient.toLowerCase().trim() === name)
 })
 
 /* ========== ACTIONS ========== */
@@ -307,20 +307,7 @@ async function completeExamination() {
       return b
     })
 
-    // Add to medical history (local mock update just to show on UI)
-    const historyItem = {
-      date: new Date().toLocaleDateString('vi-VN'),
-      patient: patient.fullName,
-      doctor: props.currentDoctorName,
-      diagnose: diagnose.value,
-      treatment: prescriptionList.value.map(m => `${m.name} x ${m.qty}`).join(', '),
-      lane: patient.status === 'Đang đọc KQ' ? 'Làn 2' : 'Làn 1'
-    }
-    
-    const updatedHistory = [...props.mockMedicalHistory, historyItem]
-    
     emit('update-bookings', updatedBookings)
-    emit('update-history', updatedHistory)
     resetExamState()
   } catch (err) {
     console.error('Lỗi khi hoàn thành khám:', err)

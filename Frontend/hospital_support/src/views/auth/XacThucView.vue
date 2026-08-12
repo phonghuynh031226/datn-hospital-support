@@ -80,20 +80,7 @@ function switchTab(tab) {
 }
 
 function sendOTP() {
-  if (!loginForm.value.phone) {
-    showAlert('Vui lòng nhập số điện thoại để nhận mã OTP!', 'warning')
-    return
-  }
-  otpSent.value = true
-  showAlert('Hệ thống đã gửi mã OTP (mặc định: 123456) về số điện thoại của bạn.', 'info')
-  otpCountdown.value = 60
-  timer = setInterval(() => {
-    if (otpCountdown.value > 0) {
-      otpCountdown.value--
-    } else {
-      clearInterval(timer)
-    }
-  }, 1000)
+  showAlert('Đăng nhập OTP đang tạm khóa cho đến khi backend hỗ trợ xác minh an toàn.', 'warning')
 }
 
 function mapRole(backendRole) {
@@ -122,74 +109,12 @@ async function handleLogin() {
 
   hideAlert()
   
-  // Bypass cho Giám đốc
-  if (!loginForm.value.usePhone && loginForm.value.username === 'giamdoc@gmail.com' && loginForm.value.password === '123456') {
-    const fakeDirector = {
-      id: 999,
-      fullName: 'Giám Đốc Hệ Thống',
-      gender: 'Nam',
-      phone: '0900000000',
-      email: 'giamdoc@gmail.com',
-      address: 'Bệnh Viện Đa Khoa',
-      role: 'director',
-      ngaySinh: '1980-01-01'
-    }
-    localStorage.setItem('currentUser', JSON.stringify(fakeDirector))
-    showAlert(`Chào mừng ${fakeDirector.fullName} quay trở lại! (Chế độ Bypass)`, 'success')
-    setTimeout(() => {
-      router.push('/giam-doc')
-    }, 1000)
-    return
-  }
-
-
   if (loginForm.value.usePhone) {
     if (!loginForm.value.phone || !loginForm.value.otp) {
       showAlert('Vui lòng điền đầy đủ số điện thoại và mã OTP!', 'error')
       return
     }
-    if (loginForm.value.otp !== '123456') {
-      showAlert('Mã OTP không đúng! (Mã mặc định là: 123456)', 'error')
-      return
-    }
-    
-    try {
-      const res = await axios.post('https://datn-hospital-support-production.up.railway.app/api/auth/login', {
-        username: loginForm.value.phone,
-        password: '123456'
-      })
-      const user = res.data
-      const backendRole = user.role || user.vaiTro
-
-      const mappedUser = {
-        id: user.id || user.maTaiKhoan,
-        maTaiKhoan: user.maTaiKhoan || user.id,
-        fullName: user.fullName || user.hoTen || user.name || '',
-        hoTen: user.hoTen || user.fullName || user.name || '',
-        gender: user.gender || user.gioiTinh || '',
-        gioiTinh: user.gioiTinh || user.gender || '',
-        phone: user.phone || user.soDienThoai || '',
-        soDienThoai: user.soDienThoai || user.phone || '',
-        email: user.email || '',
-        address: user.address || user.diaChi || '',
-        diaChi: user.diaChi || user.address || '',
-        role: mapRole(backendRole),
-        vaiTro: backendRole,
-        ngaySinh: user.ngaySinh || '',
-        ngayLam: user.ngayLam || '',
-        avatar: user.anhNhanVien || user.avatar || '',
-        anhNhanVien: user.anhNhanVien || user.avatar || ''
-      }
-
-      localStorage.setItem('currentUser', JSON.stringify(mappedUser))
-      showAlert('Đăng nhập thành công bằng số điện thoại!', 'success')
-      setTimeout(() => {
-        router.push('/')
-      }, 1000)
-
-    } catch (err) {
-      showAlert(err.response?.data?.message || 'Không tìm thấy tài khoản tương ứng với số điện thoại này!', 'error')
-    }
+    showAlert('Đăng nhập OTP chưa được backend hỗ trợ an toàn. Vui lòng đăng nhập bằng mật khẩu.', 'warning')
   } else {
     if (!loginForm.value.username || !loginForm.value.password) {
       showAlert('Vui lòng nhập tài khoản và mật khẩu!', 'error')
@@ -197,11 +122,12 @@ async function handleLogin() {
     }
     
     try {
-      const res = await axios.post('https://datn-hospital-support-production.up.railway.app/api/auth/login', {
+      const res = await axios.post('http://localhost:8080/api/auth/login', {
         username: loginForm.value.username,
         password: loginForm.value.password
       })
       const user = res.data
+      localStorage.setItem('accessToken', user.accessToken)
       const backendRole = user.role || user.vaiTro
 
       const mappedUser = {
@@ -250,7 +176,7 @@ async function handleRegister() {
   }
   
   try {
-    await axios.post('https://datn-hospital-support-production.up.railway.app/api/auth/register', {
+    await axios.post('http://localhost:8080/api/auth/register', {
       fullName: f.fullName,
       gender: f.gender,
       phone: f.phone,
@@ -430,7 +356,7 @@ async function handleRegister() {
                   id="login-otp-code"
                   v-model="loginForm.otp"
                   type="text"
-                  placeholder="Nhập mã 6 chữ số (Mặc định: 123456)"
+                  placeholder="Nhập mã OTP"
                   class="w-full px-5 py-4 text-lg rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 tracking-widest bg-gray-50/50"
                 />
               </div>

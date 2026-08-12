@@ -11,6 +11,7 @@ import com.poly.hospital_support.repository.NhanVienRepository;
 import com.poly.hospital_support.repository.TaiKhoanRepository;
 import com.poly.hospital_support.service.AuthService;
 import com.poly.hospital_support.service.EmailService;
+import com.poly.hospital_support.security.JwtService;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
@@ -21,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.security.SecureRandom;
 
 @Service
 public class AuthServiceImpl implements AuthService {
@@ -29,25 +31,34 @@ public class AuthServiceImpl implements AuthService {
     private final BenhNhanRepository benhNhanRepository;
     private final NhanVienRepository nhanVienRepository;
     private final EmailService emailService;
+    private final JwtService jwtService;
 
     // Cache tạm thời lưu mã OTP trong bộ nhớ
     private final Map<String, OtpData> otpCache = new ConcurrentHashMap<>();
+    private final SecureRandom secureRandom = new SecureRandom();
 
     @Data
     @AllArgsConstructor
     private static class OtpData {
         private String otp;
         private long expiryTime;
+        private int failedAttempts;
+
+        private OtpData(String otp, long expiryTime) {
+            this.otp = otp;
+            this.expiryTime = expiryTime;
+        }
     }
 
     public AuthServiceImpl(TaiKhoanRepository taiKhoanRepository,
                            BenhNhanRepository benhNhanRepository,
                            NhanVienRepository nhanVienRepository,
-                           EmailService emailService) {
+                           EmailService emailService, JwtService jwtService) {
         this.taiKhoanRepository = taiKhoanRepository;
         this.benhNhanRepository = benhNhanRepository;
         this.nhanVienRepository = nhanVienRepository;
         this.emailService = emailService;
+        this.jwtService = jwtService;
     }
 
     @Override
@@ -88,6 +99,7 @@ public class AuthServiceImpl implements AuthService {
         benhNhanRepository.save(bn);
 
         return AuthResponse.builder()
+                .accessToken(jwtService.createToken(tk))
                 .id(tk.getId())
                 .phone(tk.getSoDienThoai())
                 .email(tk.getEmail())
@@ -140,6 +152,7 @@ public class AuthServiceImpl implements AuthService {
         }
 
         return AuthResponse.builder()
+                .accessToken(jwtService.createToken(tk))
                 .id(tk.getId())
                 .phone(tk.getSoDienThoai())
                 .email(tk.getEmail())
@@ -221,7 +234,7 @@ public class AuthServiceImpl implements AuthService {
         }
 
         // Generate 6-digit OTP
-        String otp = String.format("%06d", new java.util.Random().nextInt(1000000));
+        String otp = String.format("%06d", secureRandom.nextInt(1000000));
         otpCache.put(username, new OtpData(otp, System.currentTimeMillis() + 5 * 60 * 1000)); // 5 mins
 
         // Send Email
@@ -233,6 +246,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public void resetPassword(String username, String otp, String newPassword) {
+        validateNewPassword(newPassword);
         OtpData data = otpCache.get(username);
         if (data == null) {
             throw new RuntimeException("Yêu cầu khôi phục mật khẩu không hợp lệ!");
@@ -244,6 +258,11 @@ public class AuthServiceImpl implements AuthService {
         }
 
         if (!data.otp.equals(otp)) {
+            data.failedAttempts++;
+            if (data.failedAttempts >= 5) {
+                otpCache.remove(username);
+                throw new RuntimeException("Mã OTP đã bị khóa do nhập sai quá nhiều lần!");
+            }
             throw new RuntimeException("Mã OTP không chính xác!");
         }
 
@@ -261,6 +280,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public void changePassword(Integer id, String oldPassword, String newPassword) {
+        validateNewPassword(newPassword);
         TaiKhoan tk = taiKhoanRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản tương ứng!"));
 
@@ -271,5 +291,11 @@ public class AuthServiceImpl implements AuthService {
         String hashedPw = BCrypt.hashpw(newPassword, BCrypt.gensalt());
         tk.setMatKhau(hashedPw);
         taiKhoanRepository.save(tk);
+    }
+
+    private void validateNewPassword(String password) {
+        if (password == null || password.length() < 8 || password.length() > 72) {
+            throw new RuntimeException("Mật khẩu phải có từ 8 đến 72 ký tự!");
+        }
     }
 }

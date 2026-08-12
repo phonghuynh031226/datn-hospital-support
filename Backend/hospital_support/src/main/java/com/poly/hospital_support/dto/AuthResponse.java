@@ -8,6 +8,9 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 public class AuthResponse {
+    private String accessToken;
+    @Builder.Default
+    private String tokenType = "Bearer";
     private Integer id;
     private String phone;
     private String email;

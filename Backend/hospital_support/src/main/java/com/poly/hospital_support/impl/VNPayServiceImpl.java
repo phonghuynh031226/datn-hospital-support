@@ -19,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -241,6 +240,12 @@ public class VNPayServiceImpl implements VNPayService {
         }
 
         // 4. Kiểm tra trạng thái đơn hàng trước đó
+        if (thanhToan.getSoTien() != null && thanhToan.getSoTien().longValue() != vnp_Amount) {
+            response.put("RspCode", "04");
+            response.put("Message", "Invalid Amount");
+            return response;
+        }
+
         if ("DA_THANH_TOAN".equals(thanhToan.getTrangThai())) {
             log.info("Đơn hàng đã được thanh toán trước đó với maGiaoDich: {}", vnp_TxnRef);
             response.put("RspCode", "02");
@@ -304,7 +309,7 @@ public class VNPayServiceImpl implements VNPayService {
         log.info("VNPay return callback - txnRef: {}, responseCode: {}, isValidChecksum: {}",
                 vnp_TxnRef, vnp_ResponseCode, isValidChecksum);
 
-        if ("00".equals(vnp_ResponseCode)) {
+        if (isValidChecksum && "00".equals(vnp_ResponseCode)) {
             result.put("success", true);
             result.put("message", "Thanh toán thành công qua VNPay");
 

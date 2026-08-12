@@ -35,13 +35,7 @@ async function loadDoctors() {
     }
     
     const res = await axios.get(url)
-    doctors.value = res.data.map((s, index) => {
-      const defaultImages = [
-        'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=600&q=80',
-        'https://images.unsplash.com/photo-1594824813573-246434de83fb?auto=format&fit=crop&w=600&q=80',
-        'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&w=600&q=80',
-        'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=600&q=80',
-      ]
+    doctors.value = res.data.map((s) => {
       return {
         id: s.id,
         name: s.hoTen,
@@ -91,7 +85,6 @@ watch([searchDocQuery, selectedSpecialty], () => {
   loadDoctors()
 })
 
-const specialties = ['ALL', 'Tim mạch', 'Nội tổng quát', 'Ngoại khoa', 'Sản phụ khoa', 'Nhi khoa', 'Mắt']
 const titles = ['ALL', 'GS.TS', 'PGS.TS', 'TS.BS', 'ThS.BS']
 
 const filteredDoctors = computed(() => {

@@ -90,8 +90,7 @@ async function handleUpdateProfile() {
       phone: profileForm.value.phone,
       email: profileForm.value.email || null,
       address: profileForm.value.address || null,
-      ngaySinh: profileForm.value.ngaySinh || null,
-      password: 'dummy'
+      ngaySinh: profileForm.value.ngaySinh || null
     })
     
     const user = res.data
