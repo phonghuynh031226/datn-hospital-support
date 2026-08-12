@@ -41,7 +41,7 @@ function hideAlert() {
 
 async function loadThongTinLienHe() {
   try {
-    const response = await axios.get('http://localhost:8080/api/thong-tin-lien-he')
+    const response = await axios.get('/api/thong-tin-lien-he')
     if (response.data) {
       if (response.data.diaChi) diaChi.value = response.data.diaChi
       if (response.data.soDienThoai) soDienThoai.value = response.data.soDienThoai
@@ -62,7 +62,7 @@ async function submitContact() {
   }
   
   try {
-    await axios.post('http://localhost:8080/api/lien-he', {
+    await axios.post('/api/lien-he', {
       hoTen: form.value.fullName,
       email: form.value.email || null,
       soDienThoai: form.value.phone,

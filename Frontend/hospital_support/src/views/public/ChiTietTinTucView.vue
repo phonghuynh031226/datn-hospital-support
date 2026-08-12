@@ -15,7 +15,7 @@ const currentId = computed(() => parseInt(route.params.id) || 1)
 
 async function loadArticle() {
   try {
-    const res = await axios.get(`http://localhost:8080/api/tin-tuc/${currentId.value}`)
+    const res = await axios.get(`/api/tin-tuc/${currentId.value}`)
     const item = res.data
     article.value = {
       id: item.id,
@@ -28,7 +28,7 @@ async function loadArticle() {
     }
     
     // Load some related/other articles
-    const relatedRes = await axios.get(`http://localhost:8080/api/tin-tuc?size=3`)
+    const relatedRes = await axios.get(`/api/tin-tuc?size=3`)
     relatedArticles.value = relatedRes.data.content
       .filter(a => a.id !== item.id)
       .slice(0, 2)

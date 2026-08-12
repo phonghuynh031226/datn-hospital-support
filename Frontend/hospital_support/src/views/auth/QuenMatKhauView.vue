@@ -42,7 +42,7 @@ async function handleSendOTP() {
   }
   loading.value = true
   try {
-    await axios.post('http://localhost:8080/api/auth/forgot-password', { username: info.value })
+    await axios.post('/api/auth/forgot-password', { username: info.value })
     showAlert(`Mã OTP đã được gửi về tài khoản: ${info.value}.`, 'success')
     step.value = 2
   } catch (err) {
@@ -73,7 +73,7 @@ async function handleResetPassword() {
   }
 
   try {
-    await axios.post('http://localhost:8080/api/auth/reset-password', {
+    await axios.post('/api/auth/reset-password', {
       username: info.value,
       otp: otp.value,
       newPassword: newPassword.value

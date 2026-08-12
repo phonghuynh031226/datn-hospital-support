@@ -68,7 +68,7 @@ const walkInDoctors = computed(() => {
 onMounted(async () => {
   // Load departments
   try {
-    const resKhoa = await axios.get('http://localhost:8080/api/khoa')
+    const resKhoa = await axios.get('/api/khoa')
     departmentList.value = resKhoa.data
     if (departmentList.value.length > 0) {
       walkInForm.value.department = departmentList.value[0].tenKhoa
@@ -79,7 +79,7 @@ onMounted(async () => {
 
   // Load doctors
   try {
-    const resBS = await axios.get('http://localhost:8080/api/bac-si')
+    const resBS = await axios.get('/api/bac-si')
     allDoctorList.value = resBS.data
   } catch (err) {
     console.error('Lỗi khi tải danh sách bác sĩ:', err)
@@ -102,7 +102,7 @@ async function loadDieuDuongBookings(showLoadingIndicator = false) {
     const params = {
       keyword: searchPhone.value.trim() || null
     }
-    const res = await axios.get('http://localhost:8080/api/dieu-duong/lich-hen', { params })
+    const res = await axios.get('/api/dieu-duong/lich-hen', { params })
     const mapped = res.data.map(lh => {
       const isPaid = lh.trangThaiThanhToan ? lh.trangThaiThanhToan === 'DA_THANH_TOAN' : (lh.soThuTu != null || lh.trangThai === 'DA_XAC_NHAN');
       const paymentStatus = isPaid ? 'Đã thanh toán' : 'Chưa thanh toán';
@@ -179,7 +179,7 @@ const filteredCheckinList = computed(() => {
 // Chức năng 2: Thu phí khám trực tiếp tại quầy -> Bắt thanh toán mới cấp số & cấp phòng
 async function collectPaymentAtCounter(id) {
   try {
-    const res = await axios.post(`http://localhost:8080/api/dieu-duong/thu-phi/${id}`)
+    const res = await axios.post(`/api/dieu-duong/thu-phi/${id}`)
     const data = res.data
     showToast(`✅ Thu phí tại quầy thành công!\nBN: ${data.patientName}\nSTT đã cấp: ${data.soThuTu}\nPhòng khám: ${data.phongKham}`, 'success')
     await loadDieuDuongBookings()
@@ -191,7 +191,7 @@ async function collectPaymentAtCounter(id) {
 // Chức năng 3: Xác nhận bệnh nhân có lịch hẹn trước
 async function checkInPatient(id) {
   try {
-    const res = await axios.put(`http://localhost:8080/api/dieu-duong/xac-nhan-checkin/${id}`)
+    const res = await axios.put(`/api/dieu-duong/xac-nhan-checkin/${id}`)
     const data = res.data
     showToast(`✅ Xác nhận check-in & chuyển vào ${data.phongKham} thành công!\nBN: ${data.patientName} (STT: ${data.soThuTu})`, 'success')
     await loadDieuDuongBookings()
@@ -203,7 +203,7 @@ async function checkInPatient(id) {
 // In phiếu số đã cấp từ trước
 async function openPrintTicket(id) {
   try {
-    const res = await axios.get(`http://localhost:8080/api/dieu-duong/in-phieu/${id}`)
+    const res = await axios.get(`/api/dieu-duong/in-phieu/${id}`)
     printData.value = res.data
     showPrintModal.value = true
   } catch (err) {
@@ -225,7 +225,7 @@ async function registerWalkInAtCounter() {
 
   try {
     const todayStr = new Date().toISOString().split('T')[0]
-    const createRes = await axios.post('http://localhost:8080/api/dieu-duong/dang-ky-truoc-tiep', {
+    const createRes = await axios.post('/api/dieu-duong/dang-ky-truoc-tiep', {
       hoTen: f.fullName,
       gioiTinh: f.gender,
       soDienThoai: f.phone,
@@ -239,7 +239,7 @@ async function registerWalkInAtCounter() {
     })
 
     const newAppointmentId = createRes.data.id
-    const payRes = await axios.post(`http://localhost:8080/api/dieu-duong/thu-phi/${newAppointmentId}`)
+    const payRes = await axios.post(`/api/dieu-duong/thu-phi/${newAppointmentId}`)
     const data = payRes.data
 
     showToast(`✅ Đăng ký & Thu phí tại quầy thành công!\nBN: ${f.fullName}\nSTT: ${data.soThuTu}\nPhòng: ${data.phongKham}`, 'success')

@@ -35,7 +35,7 @@ const dbAnalytics = ref({
 const loadAnalyticsData = async () => {
   loadingAnalytics.value = true
   try {
-    const response = await fetch(`http://localhost:8080/api/giam-doc/bao-cao-kham-benh/analytics?period=${activePeriod.value}`)
+    const response = await fetch(`/api/giam-doc/bao-cao-kham-benh/analytics?period=${activePeriod.value}`)
     if (!response.ok) throw new Error('Không tải được phân tích doanh thu')
     const data = await response.json()
     
@@ -185,8 +185,8 @@ const buildReportUrl = () => {
   const queryString = params.toString()
 
   return queryString
-    ? `http://localhost:8080/api/giam-doc/bao-cao-kham-benh?${queryString}`
-    : 'http://localhost:8080/api/giam-doc/bao-cao-kham-benh'
+    ? `/api/giam-doc/bao-cao-kham-benh?${queryString}`
+    : '/api/giam-doc/bao-cao-kham-benh'
 }
 
 const loadMedicalReport = async () => {

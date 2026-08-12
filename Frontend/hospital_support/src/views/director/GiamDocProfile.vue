@@ -3,12 +3,12 @@ import { computed, onMounted, ref } from 'vue'
 import axios from 'axios'
 
 const API_PROFILE =
-  'http://localhost:8080/api/bac-si/giam-doc/thong-tin-ca-nhan'
+  '/api/bac-si/giam-doc/thong-tin-ca-nhan'
 
 const API_UPLOAD =
-  'http://localhost:8080/api/cai-dat/upload'
+  '/api/cai-dat/upload'
 
-const BACKEND_URL = 'http://localhost:8080'
+const BACKEND_URL = ''
 const imageVersion = ref(Date.now())
 
 const emit = defineEmits(['profile-updated'])

@@ -7,11 +7,11 @@ import {
 } from 'vue'
 import axios from 'axios'
 
-const API_UPLOAD = 'http://localhost:8080/api/cai-dat/upload'
+const API_UPLOAD = '/api/cai-dat/upload'
 const API_CONTACT =
-  'http://localhost:8080/api/thong-tin-lien-he'
+  '/api/thong-tin-lien-he'
 const API_INTRO =
-'http://localhost:8080/api/gioi-thieu'
+'/api/gioi-thieu'
 
 const props = defineProps({
   systemConfig: {

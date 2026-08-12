@@ -12,10 +12,10 @@ const props = defineProps({
 const emit = defineEmits(['reload-staff'])
 
 const API_URL =
-  'http://localhost:8080/api/bac-si/giam-doc/nhan-vien'
+  '/api/bac-si/giam-doc/nhan-vien'
 
 const API_UPLOAD_URL =
-  'http://localhost:8080/api/cai-dat/upload'
+  '/api/cai-dat/upload'
 
 const showModal = ref(false)
 const isEditing = ref(false)
@@ -255,7 +255,7 @@ function getEmployeeImage(employee) {
     return image
   }
 
-  return `http://localhost:8080${image}`
+  return `${image}`
 }
 
 function formatDate(value) {

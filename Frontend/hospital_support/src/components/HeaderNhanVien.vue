@@ -20,7 +20,7 @@ function checkUser() {
 
 async function loadConfig() {
   try {
-    const response = await axios.get("http://localhost:8080/api/cai-dat")
+    const response = await axios.get("/api/cai-dat")
     if (response.data) {
       if (response.data.tenBenhVien) {
         hospitalName.value = response.data.tenBenhVien.toUpperCase()

@@ -11,7 +11,7 @@ const props = defineProps({
 })
 
 const API_BIO =
-  'http://localhost:8080/api/bio-bac-si'
+  '/api/bio-bac-si'
 
 const bioList = ref([])
 const searchText = ref('')

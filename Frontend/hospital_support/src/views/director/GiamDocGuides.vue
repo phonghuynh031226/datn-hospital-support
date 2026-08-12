@@ -2,8 +2,8 @@
 import { ref, onMounted, watch } from 'vue'
 import axios from 'axios'
 
-const API_DM_HUONGDAN = 'http://localhost:8080/api/danh-muc-huong-dan'
-const API_HUONGDAN = 'http://localhost:8080/api/huong-dan'
+const API_DM_HUONGDAN = '/api/danh-muc-huong-dan'
+const API_HUONGDAN = '/api/huong-dan'
 
 const categories = ref([])
 const guides = ref([])

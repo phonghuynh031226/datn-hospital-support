@@ -13,7 +13,7 @@ const props = defineProps({
 const emit = defineEmits(['reload-accounts'])
 
 const API_TAI_KHOAN =
-  'http://localhost:8080/api/giam-doc/tai-khoan'
+  '/api/giam-doc/tai-khoan'
 
 const updatingId = ref(null)
 

@@ -84,7 +84,7 @@ async function handleUpdateProfile() {
   }
   
   try {
-    const res = await axios.put(`http://localhost:8080/api/auth/update-profile/${currentUser.value.id}`, {
+    const res = await axios.put(`/api/auth/update-profile/${currentUser.value.id}`, {
       fullName: profileForm.value.fullName,
       gender: profileForm.value.gender,
       phone: profileForm.value.phone,
@@ -135,7 +135,7 @@ async function handleChangePassword() {
   }
   
   try {
-    await axios.post(`http://localhost:8080/api/auth/change-password/${currentUser.value.id}`, {
+    await axios.post(`/api/auth/change-password/${currentUser.value.id}`, {
       oldPassword: p.oldPassword,
       newPassword: p.newPassword
     })
@@ -159,7 +159,7 @@ const bookingHistory = ref([])
 async function loadBookings() {
   if (!currentUser.value?.id) return
   try {
-    const res = await axios.get(`http://localhost:8080/api/lich-hen/patient/${currentUser.value.id}`)
+    const res = await axios.get(`/api/lich-hen/patient/${currentUser.value.id}`)
     bookingHistory.value = res.data.map(b => ({
       id: b.id,
       code: 'LH-' + b.id,
@@ -183,7 +183,7 @@ async function confirmCancelBooking() {
   cancelTargetId.value = null
   
   try {
-    await axios.put(`http://localhost:8080/api/lich-hen/${id}/cancel`)
+    await axios.put(`/api/lich-hen/${id}/cancel`)
     showAlert('Đã hủy lịch hẹn khám thành công.', 'success')
     await loadBookings()
   } catch (err) {
@@ -200,12 +200,12 @@ const selectedPrescriptionModal = ref(null)
 async function loadMedicalHistoryAndPrescriptions() {
   if (!currentUser.value?.id) return
   try {
-    const examRes = await axios.get(`http://localhost:8080/api/benh-an/patient/${currentUser.value.id}`)
+    const examRes = await axios.get(`/api/benh-an/patient/${currentUser.value.id}`)
     const exams = examRes.data || []
 
     let prescriptionsList = []
     try {
-      const presRes = await axios.get(`http://localhost:8080/api/don-thuoc/patient/${currentUser.value.id}`)
+      const presRes = await axios.get(`/api/don-thuoc/patient/${currentUser.value.id}`)
       prescriptionsList = presRes.data || []
     } catch (e) {
       console.warn('Không tải được danh sách đơn thuốc', e)
@@ -248,7 +248,7 @@ async function loadMedicalHistoryAndPrescriptions() {
 
 function downloadPrescriptionPdfById(prescriptionId) {
   if (!prescriptionId) return
-  window.open(`http://localhost:8080/api/don-thuoc/${prescriptionId}/pdf`, '_blank')
+  window.open(`/api/don-thuoc/${prescriptionId}/pdf`, '_blank')
 }
 
 /* ==========================================

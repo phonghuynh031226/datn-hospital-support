@@ -48,7 +48,7 @@ function goToSlide(index) {
 // Load banner
 async function loadBanner() {
   try {
-    const response = await axios.get("http://localhost:8080/api/cai-dat");
+    const response = await axios.get("/api/cai-dat");
     slides.value = [];
     if (response.data) {
       if (response.data.banner1 != null && response.data.banner1 !== "") {
@@ -78,7 +78,7 @@ async function loadBanner() {
 // Load Doctors
 async function loadDoctors() {
   try {
-    const response = await axios.get("http://localhost:8080/api/bac-si");
+    const response = await axios.get("/api/bac-si");
     const list = response.data || [];
     doctors.value = list.map(function (item, index) {
       return {
@@ -98,7 +98,7 @@ async function loadDoctors() {
 // Load Departments
 async function loadDepartments() {
   try {
-    const response = await axios.get("http://localhost:8080/api/khoa");
+    const response = await axios.get("/api/khoa");
     departments.value = response.data || [];
   } catch (error) {
     console.error("Lỗi tải khoa:", error);
@@ -109,7 +109,7 @@ async function loadDepartments() {
 // Load News
 async function loadNews() {
   try {
-    const response = await axios.get("http://localhost:8080/api/tin-tuc?size=100");
+    const response = await axios.get("/api/tin-tuc?size=100");
     const list = (response.data && response.data.content) || [];
     const pinnedList = list.filter(item => item.ghim === true || item.ghim == 1);
     if (pinnedList.length > 0) {
