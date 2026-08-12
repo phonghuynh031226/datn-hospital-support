@@ -6,7 +6,7 @@ const hospitalName = ref('Bệnh Viện Đa Khoa')
 
 onMounted(async () => {
   try {
-    const response = await axios.get("https://datn-hospital-support-production.up.railway.app/api/cai-dat")
+    const response = await axios.get("/api/cai-dat")
     if (response.data && response.data.tenBenhVien) {
       hospitalName.value = response.data.tenBenhVien
     }

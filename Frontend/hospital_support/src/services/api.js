@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const apiClient = axios.create({
-  baseURL: 'http://localhost:8080/api', // Đảm bảo trùng cổng
+  baseURL: '/api',
   headers: {
     'Content-Type': 'application/json',
   },

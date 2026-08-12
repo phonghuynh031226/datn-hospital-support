@@ -3,11 +3,11 @@ import { nextTick, onMounted, ref } from 'vue'
 import axios from 'axios'
 
 const API_NEWS =
-  'https://datn-hospital-support-production.up.railway.app/api/tin-tuc'
+  '/api/tin-tuc'
 const API_UPLOAD =
-  'https://datn-hospital-support-production.up.railway.app/api/cai-dat/upload'
+  '/api/cai-dat/upload'
 const API_CATEGORIES =
-  'https://datn-hospital-support-production.up.railway.app/api/danh-muc-tin-tuc'
+  '/api/danh-muc-tin-tuc'
 
 const props = defineProps({
   newsList: {

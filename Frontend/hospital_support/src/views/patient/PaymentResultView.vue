@@ -47,14 +47,14 @@ onMounted(async () => {
 
     if (query.vnp_TxnRef) {
       // Gửi các tham số VNPay tới backend /api/vnpay/return để xác thực chữ ký, cập nhật DB -> DA_THANH_TOAN và cấp số thứ tự
-      const res = await axios.get('https://datn-hospital-support-production.up.railway.app/api/vnpay/return', { params: query })
+      const res = await axios.get('/api/vnpay/return', { params: query })
       if (res.data && res.data.success) {
         isSuccess = true
       } else {
         errorMessage.value = res.data.message || 'Giao dịch VNPay bị từ chối hoặc chữ ký không hợp lệ.'
       }
     } else {
-      const res = await axios.get(`https://datn-hospital-support-production.up.railway.app/api/momo/status/${orderId.value}`)
+      const res = await axios.get(`/api/momo/status/${orderId.value}`)
       if (res.data && res.data.resultCode === 0) {
         isSuccess = true
       }
@@ -67,7 +67,7 @@ onMounted(async () => {
       if (txnRef && txnRef.includes('LH')) {
         try {
           const idStr = txnRef.split('_')[0].replace('LH', '')
-          const lhRes = await axios.get(`https://datn-hospital-support-production.up.railway.app/api/lich-hen/${idStr}`)
+          const lhRes = await axios.get(`/api/lich-hen/${idStr}`)
           if (lhRes.data) {
             bookingDetail.value = lhRes.data
           }

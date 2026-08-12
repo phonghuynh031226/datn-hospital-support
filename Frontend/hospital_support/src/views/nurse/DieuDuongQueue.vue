@@ -132,7 +132,7 @@ function callNextPatient() {
   const isLane2 = target.status === 'Làn 2'
   const nextLane = isLane2 ? 'lane2' : 'lane1'
 
-  axios.put(`https://datn-hospital-support-production.up.railway.app/api/dieu-duong/chuyen-lan-kham/${target.id}?trangThai=DANG_KHAM`)
+  axios.put(`/api/dieu-duong/chuyen-lan-kham/${target.id}?trangThai=DANG_KHAM`)
     .then(() => {
       emit('update-last-called-lane', nextLane)
       emit('reload-bookings')
@@ -157,7 +157,7 @@ function callSpecificPatient(id) {
     const isLane2 = targetBooking.status === 'Làn 2'
     const nextLane = isLane2 ? 'lane2' : 'lane1'
 
-    axios.put(`https://datn-hospital-support-production.up.railway.app/api/dieu-duong/chuyen-lan-kham/${id}?trangThai=DANG_KHAM`)
+    axios.put(`/api/dieu-duong/chuyen-lan-kham/${id}?trangThai=DANG_KHAM`)
       .then(() => {
         emit('update-last-called-lane', nextLane)
         emit('reload-bookings')
@@ -172,7 +172,7 @@ function callSpecificPatient(id) {
 }
 
 function classifyToLane1(id) {
-  axios.put(`https://datn-hospital-support-production.up.railway.app/api/dieu-duong/chuyen-lan-kham/${id}?lanKham=KHAM_MOI&trangThai=CHO_GOI`)
+  axios.put(`/api/dieu-duong/chuyen-lan-kham/${id}?lanKham=KHAM_MOI&trangThai=CHO_GOI`)
     .then(() => {
       showToast('✅ Đã chuyển BN vào Làn 1 (Khám mới).', 'success')
       emit('reload-bookings')
@@ -184,7 +184,7 @@ function classifyToLane1(id) {
 }
 
 function classifyToLane2(id) {
-  axios.put(`https://datn-hospital-support-production.up.railway.app/api/dieu-duong/chuyen-lan-kham/${id}?lanKham=LAN_2&trangThai=CHO_GOI`)
+  axios.put(`/api/dieu-duong/chuyen-lan-kham/${id}?lanKham=LAN_2&trangThai=CHO_GOI`)
     .then(() => {
       showToast('✅ Đã chuyển BN vào Làn 2 (Có kết quả).', 'success')
       emit('reload-bookings')
@@ -196,7 +196,7 @@ function classifyToLane2(id) {
 }
 
 function confirmLabResults(id) {
-  axios.put(`https://datn-hospital-support-production.up.railway.app/api/dieu-duong/chuyen-lan-kham/${id}?lanKham=LAN_2&trangThai=CHO_GOI`)
+  axios.put(`/api/dieu-duong/chuyen-lan-kham/${id}?lanKham=LAN_2&trangThai=CHO_GOI`)
     .then(() => {
       showToast('Kết quả xét nghiệm đã sẵn sàng! Đã chuyển sang Làn 2.', 'success')
       emit('reload-bookings')

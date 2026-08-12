@@ -32,7 +32,7 @@ const avatarUrl = computed(() => {
   const path = profileData.value?.avatar
   if (!path) return null
   if (path.startsWith('http')) return path
-  return `https://datn-hospital-support-production.up.railway.app${path}`
+  return `${path}`
 })
 
 const bookings = ref([])
@@ -54,7 +54,7 @@ async function loadProfile() {
   if (user) {
     const u = JSON.parse(user)
     try {
-      const res = await axios.get(`https://datn-hospital-support-production.up.railway.app/api/bac-si/profile/${u.id}`)
+      const res = await axios.get(`/api/bac-si/profile/${u.id}`)
       const d = res.data
       profileData.value = {
         name: d.hoTen || u.fullName || '',
@@ -89,7 +89,7 @@ async function handleSaveProfile(updatedProfile) {
       gender: updatedProfile.gender,
       ngaySinh: updatedProfile.dob
     }
-    await axios.put(`https://datn-hospital-support-production.up.railway.app/api/auth/update-profile/${user.id}`, payload)
+    await axios.put(`/api/auth/update-profile/${user.id}`, payload)
     profileData.value = updatedProfile
     alert('✅ Đã lưu thông tin cá nhân lên hệ thống thành công!')
   } catch (err) {
@@ -100,7 +100,7 @@ async function handleSaveProfile(updatedProfile) {
 
 async function loadBookings() {
   try {
-    const res = await axios.get('https://datn-hospital-support-production.up.railway.app/api/dieu-duong/lich-hen')
+    const res = await axios.get('/api/dieu-duong/lich-hen')
     const mapped = res.data.map(lh => {
       const isPaid = lh.soThuTu != null || lh.trangThai === 'DA_XAC_NHAN';
       const paymentStatus = isPaid ? 'Đã thanh toán' : 'Chưa thanh toán';

@@ -21,7 +21,7 @@ onMounted(async () => {
 
 async function loadIntro() {
   try {
-    const res = await axios.get('https://datn-hospital-support-production.up.railway.app/api/gioi-thieu')
+    const res = await axios.get('/api/gioi-thieu')
     if (res.data && res.data.noiDung) {
       hospitalIntro.value = res.data.noiDung
     }
@@ -42,8 +42,8 @@ const floors = ref({})
 
 async function loadHospitalMap() {
   try {
-    const resFloors = await axios.get('https://datn-hospital-support-production.up.railway.app/api/so-do-benh-vien')
-    const resRooms = await axios.get('https://datn-hospital-support-production.up.railway.app/api/vi-tri-phong')
+    const resFloors = await axios.get('/api/so-do-benh-vien')
+    const resRooms = await axios.get('/api/vi-tri-phong')
     
     const tempFloors = {}
     resFloors.data.forEach(f => {
@@ -137,7 +137,7 @@ const departments = ref([])
 
 async function loadDepartments() {
   try {
-    const res = await axios.get('https://datn-hospital-support-production.up.railway.app/api/khoa')
+    const res = await axios.get('/api/khoa')
     if (res.data && res.data.length > 0) {
       departments.value = res.data.map(item => {
         let type = 'CLINICAL'
@@ -197,7 +197,7 @@ function extractTitle(name) {
 
 async function loadDoctors() {
   try {
-    const res = await axios.get('https://datn-hospital-support-production.up.railway.app/api/bac-si')
+    const res = await axios.get('/api/bac-si')
     if (res.data && res.data.length > 0) {
       doctors.value = res.data.map((s, index) => {
         return {
@@ -224,7 +224,7 @@ async function loadDoctors() {
 async function viewDoctorDetail(doc) {
   selectedDoctor.value = doc
   try {
-    const res = await axios.get(`https://datn-hospital-support-production.up.railway.app/api/bac-si/${doc.id}`)
+    const res = await axios.get(`/api/bac-si/${doc.id}`)
     if (res.data && res.data.bio) {
       selectedDoctor.value.bio = res.data.bio
     }

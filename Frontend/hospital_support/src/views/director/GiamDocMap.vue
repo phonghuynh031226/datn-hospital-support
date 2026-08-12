@@ -2,8 +2,8 @@
 import { ref, onMounted, watch } from 'vue'
 import axios from 'axios'
 
-const API_SODO = 'https://datn-hospital-support-production.up.railway.app/api/so-do-benh-vien'
-const API_PHONG = 'https://datn-hospital-support-production.up.railway.app/api/vi-tri-phong'
+const API_SODO = '/api/so-do-benh-vien'
+const API_PHONG = '/api/vi-tri-phong'
 
 const floors = ref([])
 const rooms = ref([])

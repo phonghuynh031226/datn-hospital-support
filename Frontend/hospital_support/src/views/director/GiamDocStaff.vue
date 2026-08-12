@@ -12,10 +12,10 @@ const props = defineProps({
 const emit = defineEmits(['reload-staff'])
 
 const API_URL =
-  'https://datn-hospital-support-production.up.railway.app/api/bac-si/giam-doc/nhan-vien'
+  '/api/bac-si/giam-doc/nhan-vien'
 
 const API_UPLOAD_URL =
-  'https://datn-hospital-support-production.up.railway.app/api/cai-dat/upload'
+  '/api/cai-dat/upload'
 
 const showModal = ref(false)
 const isEditing = ref(false)
@@ -255,7 +255,7 @@ function getEmployeeImage(employee) {
     return image
   }
 
-  return `https://datn-hospital-support-production.up.railway.app${image}`
+  return `${image}`
 }
 
 function formatDate(value) {

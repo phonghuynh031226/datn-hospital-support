@@ -18,7 +18,7 @@ onMounted(async () => {
 
 async function loadCategories() {
   try {
-    const res = await axios.get('https://datn-hospital-support-production.up.railway.app/api/danh-muc-tin-tuc')
+    const res = await axios.get('/api/danh-muc-tin-tuc')
     categories.value = [{ id: 'ALL', tenDanhMuc: 'Tất cả' }, ...res.data]
   } catch (err) {
     console.error(err)
@@ -38,7 +38,7 @@ async function loadNews(isLoadMore = false) {
       currentPage.value++
     }
     
-    let url = `https://datn-hospital-support-production.up.railway.app/api/tin-tuc?page=${currentPage.value}&size=6`
+    let url = `/api/tin-tuc?page=${currentPage.value}&size=6`
     if (selectedCategory.value !== 'ALL') {
       url += `&categoryId=${selectedCategory.value}`
     }

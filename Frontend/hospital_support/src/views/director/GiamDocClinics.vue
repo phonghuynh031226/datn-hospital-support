@@ -2,8 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import axios from 'axios'
 
-const API_KHOA = 'https://datn-hospital-support-production.up.railway.app/api/khoa'
-const API_NHAN_VIEN = 'https://datn-hospital-support-production.up.railway.app/api/bac-si'
+const API_KHOA = '/api/khoa'
+const API_NHAN_VIEN = '/api/bac-si'
 
 const props = defineProps({
   clinics: {

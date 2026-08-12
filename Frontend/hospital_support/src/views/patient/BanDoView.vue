@@ -18,8 +18,8 @@ const floors = ref([])
 
 async function loadFloorLayouts() {
   try {
-    const sodoRes = await axios.get('https://datn-hospital-support-production.up.railway.app/api/so-do-benh-vien')
-    const vitriRes = await axios.get('https://datn-hospital-support-production.up.railway.app/api/vi-tri-phong')
+    const sodoRes = await axios.get('/api/so-do-benh-vien')
+    const vitriRes = await axios.get('/api/vi-tri-phong')
     
     const rooms = vitriRes.data
     floors.value = sodoRes.data.map(f => ({

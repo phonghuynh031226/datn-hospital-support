@@ -11,7 +11,7 @@ const props = defineProps({
 })
 
 const API_BIO =
-  'https://datn-hospital-support-production.up.railway.app/api/bio-bac-si'
+  '/api/bio-bac-si'
 
 const bioList = ref([])
 const searchText = ref('')

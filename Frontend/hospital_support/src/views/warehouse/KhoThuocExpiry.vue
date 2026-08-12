@@ -61,7 +61,7 @@ async function confirmDestroy() {
     }
 
     await axios.post(
-      "https://datn-hospital-support-production.up.railway.app/api/xuat-kho",
+      "/api/xuat-kho",
       body
     )
 
@@ -167,7 +167,7 @@ const nearExpiryList = computed(() => {
 const exportHistory = ref([])
 const loadingExport = ref(false)
 
-const API_XUAT_KHO = 'https://datn-hospital-support-production.up.railway.app/api/xuat-kho'
+const API_XUAT_KHO = '/api/xuat-kho'
 
 async function loadExportHistory() {
   try {

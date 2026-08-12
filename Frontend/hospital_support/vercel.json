@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "https://datn-hospital-support-production.up.railway.app/api/:path*"
+    },
+    {
+      "source": "/images/:path*",
+      "destination": "https://datn-hospital-support-production.up.railway.app/images/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
