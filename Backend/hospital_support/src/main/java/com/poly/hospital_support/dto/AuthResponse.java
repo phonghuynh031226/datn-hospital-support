@@ -7,10 +7,8 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class AuthResponse {
-    private String accessToken;
-    @Builder.Default
-    private String tokenType = "Bearer";
+public class AuthResponse implements java.io.Serializable {
+    private static final long serialVersionUID = 1L;
     private Integer id;
     private String phone;
     private String email;

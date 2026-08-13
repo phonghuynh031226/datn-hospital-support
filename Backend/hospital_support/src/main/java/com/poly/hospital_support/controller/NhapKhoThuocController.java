@@ -10,7 +10,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/nhap-kho")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class NhapKhoThuocController {
 
     private final NhapKhoThuocService service;

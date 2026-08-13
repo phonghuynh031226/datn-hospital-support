@@ -1,9 +1,11 @@
 <script setup>
-import { ref, onMounted, watch } from 'vue'
-import axios from 'axios'
 
-const API_SODO = '/api/so-do-benh-vien'
-const API_PHONG = '/api/vi-tri-phong'
+import { confirmDialog as confirm } from '../../services/notification'
+import { ref, onMounted, watch } from 'vue'
+import axios from '../../services/api'
+
+const API_SODO = '/so-do-benh-vien'
+const API_PHONG = '/vi-tri-phong'
 
 const floors = ref([])
 const rooms = ref([])
@@ -122,7 +124,7 @@ async function saveFloor() {
 
 // Delete Floor
 async function deleteFloor(id) {
-  if (!confirm('Bạn có chắc chắn muốn xóa tầng này và tất cả các phòng thuộc tầng này?')) {
+  if (!await confirm('Bạn có chắc chắn muốn xóa tầng này và tất cả các phòng thuộc tầng này?')) {
     return
   }
   try {
@@ -181,7 +183,7 @@ async function saveRoom() {
 
 // Delete Room
 async function deleteRoom(id) {
-  if (!confirm('Bạn có chắc chắn muốn xóa phòng này?')) {
+  if (!await confirm('Bạn có chắc chắn muốn xóa phòng này?')) {
     return
   }
   try {

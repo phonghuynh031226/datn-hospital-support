@@ -12,7 +12,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/lich-hen")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class LichHenController {
 
     private final LichHenService service;

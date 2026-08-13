@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/lien-he")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class YeuCauLienHeController {
 
     private final YeuCauLienHeService yeuCauLienHeService;

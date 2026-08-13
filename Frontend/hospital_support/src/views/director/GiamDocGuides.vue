@@ -1,9 +1,11 @@
 <script setup>
-import { ref, onMounted, watch } from 'vue'
-import axios from 'axios'
 
-const API_DM_HUONGDAN = '/api/danh-muc-huong-dan'
-const API_HUONGDAN = '/api/huong-dan'
+import { confirmDialog as confirm } from '../../services/notification'
+import { ref, onMounted, watch } from 'vue'
+import axios from '../../services/api'
+
+const API_DM_HUONGDAN = '/danh-muc-huong-dan'
+const API_HUONGDAN = '/huong-dan'
 
 const categories = ref([])
 const guides = ref([])
@@ -128,7 +130,7 @@ async function saveCategory() {
 
 // Delete Category
 async function deleteCategory(id) {
-  if (!confirm('Bạn có chắc chắn muốn xóa danh mục này? Tất cả các bài hướng dẫn trong danh mục sẽ mất liên kết.')) {
+  if (!await confirm('Bạn có chắc chắn muốn xóa danh mục này? Tất cả các bài hướng dẫn trong danh mục sẽ mất liên kết.')) {
     return
   }
   try {
@@ -193,7 +195,7 @@ async function saveGuide() {
 
 // Delete Guide
 async function deleteGuide(id) {
-  if (!confirm('Bạn có chắc chắn muốn xóa bài hướng dẫn này?')) {
+  if (!await confirm('Bạn có chắc chắn muốn xóa bài hướng dẫn này?')) {
     return
   }
   try {

@@ -12,7 +12,6 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/danh-muc-tin-tuc")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class DanhMucTinTucController {
 
     private final DanhMucTinTucService service;

@@ -1,5 +1,7 @@
 <script setup>
-import axios from 'axios'
+
+import { notify as alert, promptDialog as prompt } from '../../services/notification'
+import axios from '../../services/api'
 import { ref, computed, onMounted, watch, nextTick } from 'vue';
 
 import DuocSiQueue from './DuocSiQueue.vue'
@@ -122,7 +124,7 @@ const STATUS_UI_TO_DB = Object.fromEntries(
 //         orderDescription: `Thanh toan don thuoc ${activePrescription.value.code}`
 //       };
       
-//       const response = await axios.post('/api/payment/create-url', payload);
+//       const response = await axios.post('/payment/create-url', payload);
 //       if (response.data && response.data.payUrl) {
 //         window.location.href = response.data.payUrl;
 //       } else {
@@ -933,7 +935,7 @@ async function handleVNPayPayment() {
     };
 
     // Gọi API tạo URL thanh toán VNPay
-    const response = await apiClient.post('/api/vnpay/create-payment', payload);
+    const response = await apiClient.post('/vnpay/create-payment', payload);
     
     // Backend trả về VNPayResponse chứa payUrl
     if (response.data && response.data.payUrl) {
@@ -1016,8 +1018,8 @@ function callPatientName() {
   }
 }
 
-function handleRequestEdit() {
-  const reason = prompt('Nhập lý do thiếu thuốc / yêu cầu sửa đơn:', 'Thiếu thuốc thực tế tại quầy')
+async function handleRequestEdit() {
+  const reason = await prompt('Nhập lý do thiếu thuốc / yêu cầu sửa đơn:', 'Thiếu thuốc thực tế tại quầy')
   if (reason) requestPrescriptionEdit(reason)
 }
 
@@ -1211,7 +1213,7 @@ const createVNPayPayment = async () => {
   console.log("Payload gửi lên VNPay:", payload); // Mở F12 xem dòng này log ra gì
 
   try {
-    const response = await axios.post('/api/vnpay/create-payment', payload);
+    const response = await axios.post('/vnpay/create-payment', payload);
     const paymentUrl = response.data.paymentUrl || response.data.url;
     if (paymentUrl) {
       window.location.href = paymentUrl;

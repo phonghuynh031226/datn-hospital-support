@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
+import axios from '../../services/api'
 
 const props = defineProps({
   staff: {
@@ -35,9 +36,8 @@ const dbAnalytics = ref({
 const loadAnalyticsData = async () => {
   loadingAnalytics.value = true
   try {
-    const response = await fetch(`/api/giam-doc/bao-cao-kham-benh/analytics?period=${activePeriod.value}`)
-    if (!response.ok) throw new Error('Không tải được phân tích doanh thu')
-    const data = await response.json()
+    const response = await axios.get(`/giam-doc/bao-cao-kham-benh/analytics?period=${activePeriod.value}`)
+    const data = response.data
     
     // Đổi đơn vị sang triệu đồng cho biểu đồ nếu cần
     let chartValues = data.chart?.values ?? [];
@@ -185,8 +185,8 @@ const buildReportUrl = () => {
   const queryString = params.toString()
 
   return queryString
-    ? `/api/giam-doc/bao-cao-kham-benh?${queryString}`
-    : '/api/giam-doc/bao-cao-kham-benh'
+    ? `/giam-doc/bao-cao-kham-benh?${queryString}`
+    : '/giam-doc/bao-cao-kham-benh'
 }
 
 const loadMedicalReport = async () => {
@@ -194,15 +194,9 @@ const loadMedicalReport = async () => {
   reportError.value = ''
 
   try {
-    const response = await fetch(buildReportUrl())
+    const response = await axios.get(buildReportUrl())
 
-    if (!response.ok) {
-      throw new Error(
-        `Không thể tải báo cáo. Mã lỗi: ${response.status}`
-      )
-    }
-
-    const data = await response.json()
+    const data = response.data
 
     medicalReport.value = {
       tongLichHen: data.tongLichHen ?? 0,

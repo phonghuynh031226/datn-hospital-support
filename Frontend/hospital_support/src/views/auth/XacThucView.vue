@@ -1,7 +1,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from 'axios'
+import axios from '../../services/api'
 
 const props = defineProps({
   activeTab: {
@@ -122,12 +122,11 @@ async function handleLogin() {
     }
     
     try {
-      const res = await axios.post('/api/auth/login', {
+      const res = await axios.post('/auth/login', {
         username: loginForm.value.username,
         password: loginForm.value.password
       })
       const user = res.data
-      localStorage.setItem('accessToken', user.accessToken)
       const backendRole = user.role || user.vaiTro
 
       const mappedUser = {
@@ -176,7 +175,7 @@ async function handleRegister() {
   }
   
   try {
-    await axios.post('/api/auth/register', {
+    await axios.post('/auth/register', {
       fullName: f.fullName,
       gender: f.gender,
       phone: f.phone,

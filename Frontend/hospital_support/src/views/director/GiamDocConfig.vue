@@ -1,17 +1,19 @@
 <script setup>
+
+import { notify as alert, confirmDialog as confirm, promptDialog as prompt } from '../../services/notification'
 import {
   ref,
   watch,
   onMounted,
   nextTick
 } from 'vue'
-import axios from 'axios'
+import axios from '../../services/api'
 
-const API_UPLOAD = '/api/cai-dat/upload'
+const API_UPLOAD = '/cai-dat/upload'
 const API_CONTACT =
-  '/api/thong-tin-lien-he'
+  '/thong-tin-lien-he'
 const API_INTRO =
-'/api/gioi-thieu'
+'/gioi-thieu'
 
 const props = defineProps({
   systemConfig: {
@@ -164,8 +166,8 @@ async function handleBannerFile(event, key) {
   event.target.value = ''
 }
 
-function deleteLogo() {
-  const confirmed = confirm(
+async function deleteLogo() {
+  const confirmed = await confirm(
     'Bạn có chắc chắn muốn xóa logo bệnh viện không?'
   )
 
@@ -176,8 +178,8 @@ function deleteLogo() {
   localConfig.value.duongDanLogo = ''
 }
 
-function deleteBanner(key, bannerName) {
-  const confirmed = confirm(
+async function deleteBanner(key, bannerName) {
+  const confirmed = await confirm(
     `Bạn có chắc chắn muốn xóa ${bannerName} không?`
   )
 
@@ -321,9 +323,9 @@ function setIntroEditorBlock(event) {
 
 }
 
-function insertIntroEditorLink() {
+async function insertIntroEditorLink() {
 
-  const url = prompt(
+  const url = await prompt(
     'Nhập đường dẫn liên kết:'
   )
 

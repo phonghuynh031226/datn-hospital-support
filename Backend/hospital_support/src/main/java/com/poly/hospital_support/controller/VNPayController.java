@@ -15,7 +15,6 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/vnpay")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class VNPayController {
 
     private final VNPayService vnPayService;

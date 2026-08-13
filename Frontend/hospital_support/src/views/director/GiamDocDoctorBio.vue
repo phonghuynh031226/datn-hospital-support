@@ -1,6 +1,8 @@
 <script setup>
+
+import { confirmDialog as confirm } from '../../services/notification'
 import { computed, onMounted, ref } from 'vue'
-import axios from 'axios'
+import axios from '../../services/api'
 
 const props = defineProps({
   doctorsList: {
@@ -11,7 +13,7 @@ const props = defineProps({
 })
 
 const API_BIO =
-  '/api/bio-bac-si'
+  '/bio-bac-si'
 
 const bioList = ref([])
 const searchText = ref('')
@@ -190,7 +192,7 @@ async function deleteDoctorBio(doctor) {
     return
   }
 
-  const confirmed = confirm(
+  const confirmed = await confirm(
     `Bạn có chắc muốn xóa Bio của bác sĩ "${doctor.name}" không?`
   )
 

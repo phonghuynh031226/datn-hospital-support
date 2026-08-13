@@ -1,6 +1,8 @@
 <script setup>
+
+import { notify as alert } from '../../services/notification'
 import { ref, onMounted, computed } from 'vue'
-import axios from 'axios'
+import axios from '../../services/api'
 import KhoThuocCatalog from './KhoThuocCatalog.vue'
 import KhoThuocExpiry from './KhoThuocExpiry.vue'
 import KhoThuocProfile from './KhoThuocProfile.vue'
@@ -18,8 +20,8 @@ const avatarUrl = computed(() => {
   if (path.startsWith('http')) return path
   return `${path}`
 })
-const API_THUOC = "/api/thuoc"
-const API_NHAP = "/api/nhap-kho"
+const API_THUOC = "/thuoc"
+const API_NHAP = "/nhap-kho"
 const selectedMedicine = ref(null)
 
 function viewImportHistory(item) {
@@ -43,7 +45,7 @@ onMounted(async () => {
     currentUser.value = JSON.parse(userJson)
     if (currentUser.value?.id) {
       try {
-        const res = await axios.get(`/api/bac-si/profile/${currentUser.value.id}`)
+        const res = await axios.get(`/bac-si/profile/${currentUser.value.id}`)
         employeeProfile.value = res.data
         console.log("Dashboard loaded employee profile:", employeeProfile.value)
       } catch (err) {

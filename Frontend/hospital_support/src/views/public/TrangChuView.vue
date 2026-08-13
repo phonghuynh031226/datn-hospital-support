@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from "vue";
-import axios from "axios";
+import axios from '../../services/api';
 
 
 // ========== STATE VARIABLES ==========
@@ -48,7 +48,7 @@ function goToSlide(index) {
 // Load banner
 async function loadBanner() {
   try {
-    const response = await axios.get("/api/cai-dat");
+    const response = await axios.get("/cai-dat");
     slides.value = [];
     if (response.data) {
       if (response.data.banner1 != null && response.data.banner1 !== "") {
@@ -78,7 +78,7 @@ async function loadBanner() {
 // Load Doctors
 async function loadDoctors() {
   try {
-    const response = await axios.get("/api/bac-si");
+    const response = await axios.get("/bac-si");
     const list = response.data || [];
     doctors.value = list.map(function (item, index) {
       return {
@@ -98,7 +98,7 @@ async function loadDoctors() {
 // Load Departments
 async function loadDepartments() {
   try {
-    const response = await axios.get("/api/khoa");
+    const response = await axios.get("/khoa");
     departments.value = response.data || [];
   } catch (error) {
     console.error("Lỗi tải khoa:", error);
@@ -109,7 +109,7 @@ async function loadDepartments() {
 // Load News
 async function loadNews() {
   try {
-    const response = await axios.get("/api/tin-tuc?size=100");
+    const response = await axios.get("/tin-tuc?size=100");
     const list = (response.data && response.data.content) || [];
     const pinnedList = list.filter(item => item.ghim === true || item.ghim == 1);
     if (pinnedList.length > 0) {

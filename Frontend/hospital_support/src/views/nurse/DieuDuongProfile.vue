@@ -1,6 +1,8 @@
 <script setup>
+
+import { notify as alert } from '../../services/notification'
 import { ref, watch, computed } from 'vue'
-import axios from 'axios'
+import axios from '../../services/api'
 
 const props = defineProps({
   profileData: {
@@ -64,7 +66,7 @@ async function handleChangePassword() {
       newPassword: changePasswordForm.value.newPassword
     }
     const accountId = localProfile.value.taiKhoanId
-    await axios.post(`/api/auth/change-password/${accountId}`, payload)
+    await axios.post(`/auth/change-password/${accountId}`, payload)
     alert('Đổi mật khẩu thành công!')
     showChangePasswordModal.value = false
     changePasswordForm.value = {

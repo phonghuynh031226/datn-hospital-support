@@ -1,13 +1,15 @@
 <script setup>
+
+import { notify as alert, confirmDialog as confirm, promptDialog as prompt } from '../../services/notification'
 import { nextTick, onMounted, ref } from 'vue'
-import axios from 'axios'
+import axios from '../../services/api'
 
 const API_NEWS =
-  '/api/tin-tuc'
+  '/tin-tuc'
 const API_UPLOAD =
-  '/api/cai-dat/upload'
+  '/cai-dat/upload'
 const API_CATEGORIES =
-  '/api/danh-muc-tin-tuc'
+  '/danh-muc-tin-tuc'
 
 const props = defineProps({
   newsList: {
@@ -137,8 +139,8 @@ function setEditorBlock(event) {
   runEditorCommand('formatBlock', tag)
 }
 
-function insertEditorLink() {
-  const url = prompt('Nhập đường dẫn liên kết:')
+async function insertEditorLink() {
+  const url = await prompt('Nhập đường dẫn liên kết:')
 
   if (!url) {
     return
@@ -415,7 +417,7 @@ async function saveNews() {
 }
 
 async function deleteNews(id) {
-  const confirmed = confirm(
+  const confirmed = await confirm(
     'Bạn có chắc chắn muốn xóa bài viết tin tức này không?'
   )
 
@@ -556,7 +558,7 @@ async function saveCategory() {
 }
 
 async function deleteCategory(category) {
-  const confirmed = confirm(
+  const confirmed = await confirm(
     `Bạn có chắc chắn muốn xóa danh mục "${category.tenDanhMuc}" không?`
   )
 

@@ -1,4 +1,5 @@
 <script setup>
+import AppNotifications from './components/AppNotifications.vue'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import HeaderChung from './components/HeaderChung.vue'
@@ -14,6 +15,7 @@ const isStaffRoute = computed(() => {
 </script>
 
 <template>
+  <AppNotifications />
   <div class="min-h-screen flex flex-col bg-white">
     <HeaderChung v-if="!isStaffRoute" />
     <HeaderNhanVien v-else />
