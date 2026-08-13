@@ -1,12 +1,12 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import axios from 'axios'
+import axios from '../../services/api'
 
 const API_PROFILE =
-  '/api/bac-si/giam-doc/thong-tin-ca-nhan'
+  '/bac-si/giam-doc/thong-tin-ca-nhan'
 
 const API_UPLOAD =
-  '/api/cai-dat/upload'
+  '/cai-dat/upload'
 
 const BACKEND_URL = ''
 const imageVersion = ref(Date.now())

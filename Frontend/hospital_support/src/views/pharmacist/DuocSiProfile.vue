@@ -1,6 +1,8 @@
 <script setup>
+
+import { notify as alert } from '../../services/notification'
 import { ref, watch } from 'vue'
-import axios from 'axios'
+import axios from '../../services/api'
 
 const props = defineProps({
   currentUser: {
@@ -47,7 +49,7 @@ async function handleChangePassword() {
 
   try {
     isChangingPassword.value = true
-    await axios.post(`/api/auth/change-password/${user.id}`, {
+    await axios.post(`/auth/change-password/${user.id}`, {
       oldPassword: passwordForm.value.oldPassword,
       newPassword: passwordForm.value.newPassword
     })

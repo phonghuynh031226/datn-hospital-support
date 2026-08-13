@@ -14,7 +14,6 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/giam-doc/bao-cao-kham-benh")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class BaoCaoKhamBenhController {
 
     private final BaoCaoKhamBenhService baoCaoKhamBenhService;

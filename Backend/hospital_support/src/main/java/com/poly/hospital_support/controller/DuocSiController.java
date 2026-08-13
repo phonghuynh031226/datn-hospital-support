@@ -15,7 +15,6 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/don-thuoc")
-@CrossOrigin(origins = "http://localhost:5173") // Đảm bảo trùng với cổng Vue.js
 public class DuocSiController {
 
 }

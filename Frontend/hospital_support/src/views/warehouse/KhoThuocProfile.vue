@@ -1,6 +1,8 @@
 <script setup>
+
+import { notify as alert } from '../../services/notification'
 import { ref, computed, onMounted } from "vue"
-import axios from "axios"
+import axios from '../../services/api'
 
 const currentUser = ref(null)
 const backendProfile = ref(null)
@@ -33,7 +35,7 @@ onMounted(async () => {
 async function fetchDetailedProfile(accountId) {
   try {
     loadingProfile.value = true
-    const response = await axios.get(`/api/bac-si/profile/${accountId}`)
+    const response = await axios.get(`/bac-si/profile/${accountId}`)
     backendProfile.value = response.data
     console.log("Thủ kho logged in user info (Backend):", backendProfile.value)
   } catch (error) {
@@ -148,7 +150,7 @@ async function handleChangePassword() {
       return
     }
 
-    const response = await axios.post(`/api/auth/change-password/${userId}`, {
+    const response = await axios.post(`/auth/change-password/${userId}`, {
       oldPassword: passwordForm.value.oldPassword,
       newPassword: passwordForm.value.newPassword
     })
@@ -173,7 +175,7 @@ async function saveProfile() {
   if (!accountId) return
   try {
     loadingProfile.value = true
-    const response = await axios.put(`/api/auth/update-profile/${accountId}`, {
+    const response = await axios.put(`/auth/update-profile/${accountId}`, {
       fullName: hoTen.value,
       phone: soDienThoai.value,
       email: email.value === 'Chưa cập nhật' ? null : email.value,

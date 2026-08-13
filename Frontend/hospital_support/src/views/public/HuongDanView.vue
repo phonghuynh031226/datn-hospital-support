@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import axios from 'axios'
+import axios from '../../services/api'
 
 const searchQuery = ref('')
 const expandedGuide = ref(null)
@@ -9,7 +9,7 @@ const guides = ref([])
 
 async function loadGuides() {
   try {
-    const res = await axios.get(`/api/huong-dan?search=${encodeURIComponent(searchQuery.value)}`)
+    const res = await axios.get(`/huong-dan?search=${encodeURIComponent(searchQuery.value)}`)
     guides.value = res.data.map(item => ({
       id: item.id,
       category: item.danhMuc ? item.danhMuc.tenDanhMuc : 'Hướng dẫn',

@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import axios from 'axios'
+import axios from '../../services/api'
 
 const searchDocQuery = ref('')
 const selectedSpecialty = ref('ALL')
@@ -17,7 +17,7 @@ function extractTitle(name) {
 
 async function loadSpecialties() {
   try {
-    const res = await axios.get('/api/khoa')
+    const res = await axios.get('/khoa')
     specialtiesList.value = [{ id: 'ALL', tenKhoa: 'Tất cả chuyên khoa' }, ...res.data]
   } catch (err) {
     console.error(err)
@@ -26,7 +26,7 @@ async function loadSpecialties() {
 
 async function loadDoctors() {
   try {
-    let url = '/api/bac-si?'
+    let url = '/bac-si?'
     if (selectedSpecialty.value !== 'ALL') {
       url += `departmentId=${selectedSpecialty.value}&`
     }
@@ -56,7 +56,7 @@ async function loadDoctors() {
 
 async function viewDoctorDetail(docId) {
   try {
-    const res = await axios.get(`/api/bac-si/${docId}`)
+    const res = await axios.get(`/bac-si/${docId}`)
     const item = res.data.nhanVien
     const bio = res.data.bio
     selectedDoctor.value = {

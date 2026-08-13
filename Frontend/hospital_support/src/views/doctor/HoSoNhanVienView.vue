@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import axios from 'axios'
+import axios from '../../services/api'
 
 const currentUser = ref(null)
 const isLoggedIn = ref(false)

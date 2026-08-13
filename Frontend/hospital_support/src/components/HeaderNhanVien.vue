@@ -1,7 +1,9 @@
 <script setup>
+
+import { notify as alert } from '../services/notification'
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from 'axios'
+import axios from '../services/api'
 
 const router = useRouter()
 const currentUser = ref(null)
@@ -20,7 +22,7 @@ function checkUser() {
 
 async function loadConfig() {
   try {
-    const response = await axios.get("/api/cai-dat")
+    const response = await axios.get("/cai-dat")
     if (response.data) {
       if (response.data.tenBenhVien) {
         hospitalName.value = response.data.tenBenhVien.toUpperCase()
@@ -34,8 +36,12 @@ async function loadConfig() {
   }
 }
 
-function handleLogout() {
-  localStorage.removeItem('accessToken')
+async function handleLogout() {
+  try {
+    await axios.post('/auth/logout')
+  } catch (error) {
+    console.error('Không thể kết nối API đăng xuất:', error)
+  }
   localStorage.removeItem('currentUser')
   alert('Đã đăng xuất khỏi tài khoản nhân viên!')
   router.push('/')

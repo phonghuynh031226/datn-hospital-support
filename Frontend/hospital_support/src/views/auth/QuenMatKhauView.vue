@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from 'axios'
+import axios from '../../services/api'
 
 const router = useRouter()
 const step = ref(1) // 1: Enter Phone/Email, 2: Enter OTP, 3: Reset Password
@@ -42,7 +42,7 @@ async function handleSendOTP() {
   }
   loading.value = true
   try {
-    await axios.post('/api/auth/forgot-password', { username: info.value })
+    await axios.post('/auth/forgot-password', { username: info.value })
     showAlert(`Mã OTP đã được gửi về tài khoản: ${info.value}.`, 'success')
     step.value = 2
   } catch (err) {
@@ -73,7 +73,7 @@ async function handleResetPassword() {
   }
 
   try {
-    await axios.post('/api/auth/reset-password', {
+    await axios.post('/auth/reset-password', {
       username: info.value,
       otp: otp.value,
       newPassword: newPassword.value

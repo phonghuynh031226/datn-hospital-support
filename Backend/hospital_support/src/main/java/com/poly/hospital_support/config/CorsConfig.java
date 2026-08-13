@@ -37,7 +37,7 @@ public class CorsConfig {
                                                                 "DELETE",
                                                                 "OPTIONS")
                                                 .allowedHeaders("*")
-                                                .allowCredentials(false);
+                                                .allowCredentials(true);
                         }
 
                         @Override

@@ -1,4 +1,6 @@
 <script setup>
+
+import { notify as alert } from '../../services/notification'
 import {
   ref,
   computed,
@@ -11,7 +13,7 @@ import {
   useRouter
 } from 'vue-router'
 
-import axios from 'axios'
+import axios from '../../services/api'
 
 import GiamDocAnalytics
   from './GiamDocAnalytics.vue'
@@ -41,16 +43,16 @@ const route = useRoute()
 const router = useRouter()
 
 const API_GIAM_DOC =
-  '/api/v1/giam-doc'
+  '/v1/giam-doc'
 
 const API_TIN_TUC =
   `${API_GIAM_DOC}/tin-tuc`
 
 const API_NHAN_VIEN =
-  '/api/bac-si/giam-doc/nhan-vien'
+  '/bac-si/giam-doc/nhan-vien'
 
 const API_TAI_KHOAN =
-  '/api/giam-doc/tai-khoan'
+  '/giam-doc/tai-khoan'
 
 const activeMenu = ref('analytics')
 const staff = ref([])
@@ -99,7 +101,7 @@ async function loadDirectorProfile() {
 
   try {
     const response = await axios.get(
-      `/api/bac-si/giam-doc/thong-tin-ca-nhan/${currentUser.id}`
+      `/bac-si/giam-doc/thong-tin-ca-nhan/${currentUser.id}`
     )
 
     applyDirectorProfile(response.data)
@@ -206,15 +208,9 @@ onMounted(() => {
 
 async function loadStaff() {
   try {
-    const response = await fetch(API_NHAN_VIEN)
+    const response = await axios.get(API_NHAN_VIEN)
 
-    if (!response.ok) {
-      throw new Error(
-        'Không tải được danh sách nhân viên'
-      )
-    }
-
-    const data = await response.json()
+    const data = response.data
 
     staff.value = data.map(item => ({
       id: item.id,
@@ -275,15 +271,9 @@ async function loadStaff() {
 
 async function loadAccounts() {
   try {
-    const response = await fetch(API_TAI_KHOAN)
+    const response = await axios.get(API_TAI_KHOAN)
 
-    if (!response.ok) {
-      throw new Error(
-        'Không tải được danh sách tài khoản'
-      )
-    }
-
-    const responseData = await response.json()
+    const responseData = response.data
 
     const data = Array.isArray(responseData)
       ? responseData
@@ -346,7 +336,7 @@ async function loadAccounts() {
 }
 
 const API_KHOA =
-  '/api/khoa'
+  '/khoa'
 
 async function loadClinics() {
   try {
@@ -399,7 +389,7 @@ async function loadClinics() {
 
 async function loadNews() {
   try {
-    const res = await axios.get('/api/tin-tuc?size=1000')
+    const res = await axios.get('/tin-tuc?size=1000')
     const list = (res.data && res.data.content) || []
     newsList.value = list.map(item => ({
       id: item.id,
@@ -419,7 +409,7 @@ async function loadNews() {
 async function loadSystemConfig() {
   let apiData = null
   try {
-    const response = await axios.get('/api/cai-dat')
+    const response = await axios.get('/cai-dat')
     apiData = response.data
   } catch (err) {
     console.warn('Không thể tải cấu hình từ API, sử dụng dữ liệu mặc định.', err)
@@ -449,7 +439,7 @@ function updateClinics(newClinics) {
 
 async function saveSystemConfig(newConfig) {
   try {
-    await axios.put('/api/cai-dat', {
+    await axios.put('/cai-dat', {
       tenBenhVien: newConfig.tenBenhVien,
       duongDanLogo: newConfig.duongDanLogo,
       banner1: newConfig.banner1,

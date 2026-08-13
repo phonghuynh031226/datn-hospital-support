@@ -1,6 +1,8 @@
 <script setup>
+
+import { notify as alert, confirmDialog as confirm } from '../../services/notification'
 import { ref, computed, onMounted } from 'vue'
-import axios from 'axios'
+import axios from '../../services/api'
 
 const props = defineProps({
   bookings: {
@@ -34,7 +36,7 @@ const shiftStarted = ref(true)
 const shiftData = ref(null)
 
 onMounted(async () => {
-  axios.get('/api/thuoc')
+  axios.get('/thuoc')
     .then(res => {
       medicineDirectory.value = res.data.map(t => ({
         name: t.tenThuoc,
@@ -51,10 +53,10 @@ onMounted(async () => {
     const user = JSON.parse(userJson)
     const userName = user.hoTen || user.name || ''
     
-    const resBS = await axios.get('/api/bac-si')
+    const resBS = await axios.get('/bac-si')
     const doc = resBS.data.find(d => d.hoTen === userName || d.taiKhoan?.id === user.id)
     if (doc) {
-      const resCa = await axios.get(`/api/ca-lam-viec/doctor/${doc.id}`)
+      const resCa = await axios.get(`/ca-lam-viec/doctor/${doc.id}`)
       if (resCa.data && resCa.data.length > 0) {
         const now = new Date()
         const y = now.getFullYear()
@@ -79,7 +81,7 @@ onMounted(async () => {
 async function startShift() {
   if (!shiftData.value) return
   try {
-    await axios.put(`/api/ca-lam-viec/${shiftData.value.id}`, {
+    await axios.put(`/ca-lam-viec/${shiftData.value.id}`, {
       maBacSi: shiftData.value.docId,
       ngayLam: shiftData.value.ngayLam,
       caLam: shiftData.value.caLam,
@@ -143,13 +145,13 @@ function resetExamState() {
 
 async function callPatient(p) {
   if (currentPatient.value) {
-    if (!confirm(`Bác sĩ đang khám cho bệnh nhân ${currentPatient.value.fullName}. Bạn có chắc chắn muốn tạm dừng và khám bệnh nhân ${p.fullName}?`)) {
+    if (!await confirm(`Bác sĩ đang khám cho bệnh nhân ${currentPatient.value.fullName}. Bạn có chắc chắn muốn tạm dừng và khám bệnh nhân ${p.fullName}?`)) {
       return
     }
   }
 
   try {
-    await axios.put(`/api/dieu-duong/chuyen-lan-kham/${p.id}?trangThai=DANG_KHAM`);
+    await axios.put(`/dieu-duong/chuyen-lan-kham/${p.id}?trangThai=DANG_KHAM`);
     
     const updatedBookings = props.bookings.map(b => {
       if (b.id === p.id) {
@@ -185,7 +187,7 @@ function sendForTests() {
   if (subclinicals.value.ultrasound) ordered.push('ultrasound')
   if (subclinicals.value.ctscan) ordered.push('ctscan')
 
-  axios.put(`/api/dieu-duong/chuyen-lan-kham/${currentPatient.value.id}?trangThai=CHO_GOI&lanKham=KHAM_LAI`)
+  axios.put(`/dieu-duong/chuyen-lan-kham/${currentPatient.value.id}?trangThai=CHO_GOI&lanKham=KHAM_LAI`)
     .then(() => {
       const updatedBookings = props.bookings.map(b => {
         if (b.id === currentPatient.value.id) {
@@ -215,7 +217,7 @@ function getTestName(key) {
 
 async function loadPrescriptionForEdit(p) {
   if (currentPatient.value) {
-    if (!confirm(`Bác sĩ đang khám cho bệnh nhân ${currentPatient.value.fullName}. Bạn có muốn tạm dừng để sửa đơn cho bệnh nhân ${p.fullName} không?`)) {
+    if (!await confirm(`Bác sĩ đang khám cho bệnh nhân ${currentPatient.value.fullName}. Bạn có muốn tạm dừng để sửa đơn cho bệnh nhân ${p.fullName} không?`)) {
       return
     }
   }
@@ -223,7 +225,7 @@ async function loadPrescriptionForEdit(p) {
   // Tải chi tiết đơn thuốc từ Backend database
   editingPrescriptionCode.value = p.prescriptionCode
   try {
-    const resDetails = await axios.get(`/api/don-thuoc/${p.prescriptionCode}/chi-tiet`)
+    const resDetails = await axios.get(`/don-thuoc/${p.prescriptionCode}/chi-tiet`)
     prescriptionList.value = resDetails.data.map(d => ({
       id: d.id,
       name: d.medicine?.tenThuoc || d.medicine?.name || '',
@@ -275,7 +277,7 @@ async function completeExamination() {
   try {
     if (patient.isPrescriptionEdit) {
       // 1. Cập nhật trạng thái đơn về 'CHO_PHAT_THUOC' trên API
-      await axios.put(`/api/don-thuoc/${patient.prescriptionCode}/trang-thai`, {
+      await axios.put(`/don-thuoc/${patient.prescriptionCode}/trang-thai`, {
         trangThai: 'CHO_PHAT_THUOC'
       })
       alert(`✅ Đã cập nhật và sửa đơn thuốc thành công cho bệnh nhân: ${patient.fullName}.\nTrạng thái đơn: Chờ phát thuốc.`)
@@ -292,7 +294,7 @@ async function completeExamination() {
         }))
       }
       // Gọi API hoàn thành khám
-      await axios.post('/api/lich-hen/hoan-thanh-kham', payload)
+      await axios.post('/lich-hen/hoan-thanh-kham', payload)
       alert(`✅ Đã khám và hoàn thành kê đơn cho bệnh nhân: ${patient.fullName}.`)
     }
 

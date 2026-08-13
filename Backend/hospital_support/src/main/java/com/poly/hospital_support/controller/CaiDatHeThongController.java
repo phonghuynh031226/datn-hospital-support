@@ -19,7 +19,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/cai-dat")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class CaiDatHeThongController {
 
     private final CaiDatHeThongService service;

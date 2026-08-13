@@ -1,15 +1,17 @@
 <script setup>
+
+import { confirmDialog as confirm } from '../../services/notification'
 import { computed, onMounted, ref } from 'vue'
-import axios from 'axios'
+import axios from '../../services/api'
 
 const API_CA_LAM_VIEC =
-  '/api/ca-lam-viec'
+  '/ca-lam-viec'
 
 const API_NHAN_VIEN =
-  '/api/bac-si/giam-doc/nhan-vien'
+  '/bac-si/giam-doc/nhan-vien'
 
 const API_VI_TRI_PHONG =
-  '/api/vi-tri-phong'
+  '/vi-tri-phong'
 
 const schedules = ref([])
 const doctors = ref([])
@@ -359,7 +361,7 @@ async function saveSchedule() {
 }
 
 async function deleteSchedule(schedule) {
-  const confirmed = window.confirm(
+  const confirmed = await confirm(
     `Bạn có chắc muốn xóa lịch làm việc của bác sĩ "${schedule.tenBacSi}" vào ngày ${formatDate(schedule.ngayLam)} không?`
   )
 

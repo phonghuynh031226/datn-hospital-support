@@ -1,6 +1,8 @@
 <script setup>
+
+import { notify as alert } from '../../services/notification'
 import { ref, onMounted, onUnmounted } from 'vue'
-import axios from 'axios'
+import axios from '../../services/api'
 
 // Import components
 import BacSiCheckup from './BacSiCheckup.vue'
@@ -55,7 +57,7 @@ async function loadProfile() {
     const userName = user.hoTen || user.fullName || user.name || ''
 
     try {
-      const resBS = await axios.get('/api/bac-si')
+      const resBS = await axios.get('/bac-si')
       const doc = resBS.data.find(d => d.hoTen === userName || d.maTaiKhoan === user.id)
       
       if (doc) {
@@ -74,7 +76,7 @@ async function loadProfile() {
         profileData.value.avatar = doc.anhNhanVien || ''
         
         try {
-          const resBio = await axios.get(`/api/bio-bac-si/tai-khoan/${user.id}`)
+          const resBio = await axios.get(`/bio-bac-si/tai-khoan/${user.id}`)
           if (resBio.data) {
             profileData.value.bio = resBio.data.noiDung || ''
           }
@@ -95,7 +97,7 @@ async function handleSaveProfile(updatedProfile) {
   if (userJson) {
     const user = JSON.parse(userJson)
     try {
-      await axios.put(`/api/bio-bac-si/tai-khoan/${user.id}`, {
+      await axios.put(`/bio-bac-si/tai-khoan/${user.id}`, {
         maTaiKhoan: user.id,
         noiDung: updatedProfile.bio || ' '
       })
@@ -117,12 +119,12 @@ async function loadDoctorSchedule() {
     currentDoctorName.value = userName || currentDoctorName.value
     
     try {
-      const resBS = await axios.get('/api/bac-si')
+      const resBS = await axios.get('/bac-si')
       const doc = resBS.data.find(d => d.hoTen === userName || d.taiKhoan?.id === user.id)
       
       if (doc) {
         const docId = doc.id
-        const resCa = await axios.get(`/api/ca-lam-viec/doctor/${docId}`)
+        const resCa = await axios.get(`/ca-lam-viec/doctor/${docId}`)
         if (resCa.data && resCa.data.length > 0) {
           const shift = resCa.data[0]
           
@@ -153,7 +155,7 @@ async function loadPatients() {
     const userName = user.hoTen || user.fullName || user.name || ''
     
     // 1. Tải danh sách lịch hẹn đặt trước từ API
-    const resHen = await axios.get('/api/dieu-duong/lich-hen')
+    const resHen = await axios.get('/dieu-duong/lich-hen')
     const mapped = resHen.data
       .filter(lh => lh.doctorName === userName)
       .map(lh => {
@@ -197,7 +199,7 @@ async function loadPatients() {
       })
 
     // 2. Tải danh sách đơn thuốc có trạng thái yêu cầu sửa đổi
-    const resPres = await axios.get('/api/don-thuoc/all')
+    const resPres = await axios.get('/don-thuoc/all')
     const editPresList = resPres.data
       .filter(p => p.trangThai === 'YEU_CAU_SUA_DON' && p.bacSi?.hoTen === userName)
       .map(p => ({

@@ -11,7 +11,6 @@ import com.poly.hospital_support.repository.NhanVienRepository;
 import com.poly.hospital_support.repository.TaiKhoanRepository;
 import com.poly.hospital_support.service.AuthService;
 import com.poly.hospital_support.service.EmailService;
-import com.poly.hospital_support.security.JwtService;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
@@ -31,7 +30,6 @@ public class AuthServiceImpl implements AuthService {
     private final BenhNhanRepository benhNhanRepository;
     private final NhanVienRepository nhanVienRepository;
     private final EmailService emailService;
-    private final JwtService jwtService;
 
     // Cache tạm thời lưu mã OTP trong bộ nhớ
     private final Map<String, OtpData> otpCache = new ConcurrentHashMap<>();
@@ -53,12 +51,11 @@ public class AuthServiceImpl implements AuthService {
     public AuthServiceImpl(TaiKhoanRepository taiKhoanRepository,
                            BenhNhanRepository benhNhanRepository,
                            NhanVienRepository nhanVienRepository,
-                           EmailService emailService, JwtService jwtService) {
+                           EmailService emailService) {
         this.taiKhoanRepository = taiKhoanRepository;
         this.benhNhanRepository = benhNhanRepository;
         this.nhanVienRepository = nhanVienRepository;
         this.emailService = emailService;
-        this.jwtService = jwtService;
     }
 
     @Override
@@ -99,7 +96,6 @@ public class AuthServiceImpl implements AuthService {
         benhNhanRepository.save(bn);
 
         return AuthResponse.builder()
-                .accessToken(jwtService.createToken(tk))
                 .id(tk.getId())
                 .phone(tk.getSoDienThoai())
                 .email(tk.getEmail())
@@ -152,7 +148,6 @@ public class AuthServiceImpl implements AuthService {
         }
 
         return AuthResponse.builder()
-                .accessToken(jwtService.createToken(tk))
                 .id(tk.getId())
                 .phone(tk.getSoDienThoai())
                 .email(tk.getEmail())

@@ -10,7 +10,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/danh-muc-huong-dan")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class DanhMucHuongDanController {
 
     private final DanhMucHuongDanService service;

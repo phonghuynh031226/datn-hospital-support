@@ -161,11 +161,10 @@ const router = createRouter({
 router.beforeEach((to, from) => {
 
   const userJson = localStorage.getItem('currentUser')
-  const accessToken = localStorage.getItem('accessToken')
   let currentUser = null
 
   try {
-    currentUser = userJson && accessToken ? JSON.parse(userJson) : null
+    currentUser = userJson ? JSON.parse(userJson) : null
   } catch (error) {
     console.error('Dữ liệu đăng nhập không hợp lệ:', error)
     localStorage.removeItem('currentUser')

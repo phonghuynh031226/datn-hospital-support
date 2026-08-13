@@ -1,5 +1,7 @@
 <script setup>
-import axios from 'axios'
+
+import { notify as alert } from '../../services/notification'
+import axios from '../../services/api'
 import { ref, computed, watch, onMounted } from 'vue'
 
 const props = defineProps({
@@ -61,7 +63,7 @@ async function confirmDestroy() {
     }
 
     await axios.post(
-      "/api/xuat-kho",
+      "/xuat-kho",
       body
     )
 
@@ -167,7 +169,7 @@ const nearExpiryList = computed(() => {
 const exportHistory = ref([])
 const loadingExport = ref(false)
 
-const API_XUAT_KHO = '/api/xuat-kho'
+const API_XUAT_KHO = '/xuat-kho'
 
 async function loadExportHistory() {
   try {

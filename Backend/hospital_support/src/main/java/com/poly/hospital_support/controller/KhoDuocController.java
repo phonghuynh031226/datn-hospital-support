@@ -12,7 +12,6 @@ import java.util.HashMap;
 
 @RestController
 @RequestMapping("/api/kho-duoc")
-@CrossOrigin(origins = "http://localhost:5173")
 public class KhoDuocController {
 
     @Autowired

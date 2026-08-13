@@ -1,12 +1,12 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import axios from 'axios'
+import axios from '../services/api'
 
 const hospitalName = ref('Bệnh Viện Đa Khoa')
 
 onMounted(async () => {
   try {
-    const response = await axios.get("/api/cai-dat")
+    const response = await axios.get("/cai-dat")
     if (response.data && response.data.tenBenhVien) {
       hospitalName.value = response.data.tenBenhVien
     }

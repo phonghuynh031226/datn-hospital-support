@@ -17,13 +17,6 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/khoa")
 @RequiredArgsConstructor
-@CrossOrigin(
-        origins = {
-                "http://localhost:5173",
-                "http://localhost:5174",
-                "http://localhost:5175"
-        }
-)
 public class KhoaController {
 
     private final KhoaService khoaService;

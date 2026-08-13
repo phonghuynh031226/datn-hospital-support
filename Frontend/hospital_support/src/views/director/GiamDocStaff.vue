@@ -1,6 +1,8 @@
 <script setup>
+
+import { notify as alert, confirmDialog as confirm } from '../../services/notification'
 import { computed, ref } from 'vue'
-import axios from 'axios'
+import axios from '../../services/api'
 
 const props = defineProps({
   staff: {
@@ -12,10 +14,10 @@ const props = defineProps({
 const emit = defineEmits(['reload-staff'])
 
 const API_URL =
-  '/api/bac-si/giam-doc/nhan-vien'
+  '/bac-si/giam-doc/nhan-vien'
 
 const API_UPLOAD_URL =
-  '/api/cai-dat/upload'
+  '/cai-dat/upload'
 
 const showModal = ref(false)
 const isEditing = ref(false)
@@ -322,7 +324,7 @@ async function saveEmployee() {
 }
 
 async function deleteEmployee(employee) {
-  const confirmDelete = confirm(
+  const confirmDelete = await confirm(
     `Bạn có chắc muốn xóa nhân viên "${employee.name}" không?`
   )
 
