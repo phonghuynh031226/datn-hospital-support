@@ -1,4 +1,6 @@
 <script setup>
+
+import { notify as alert } from '../../services/notification'
 import { ref, computed } from 'vue'
 
 const props = defineProps({

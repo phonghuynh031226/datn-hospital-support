@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import axios from 'axios'
+import axios from '../services/api'
 
 const router = useRouter()
 const route = useRoute()
@@ -59,8 +59,12 @@ function closeMobileMenu() {
   isMobileMenuOpen.value = false
 }
 
-function handleLogout() {
-  localStorage.removeItem('accessToken')
+async function handleLogout() {
+  try {
+    await axios.post('/auth/logout')
+  } catch (error) {
+    console.error('Không thể kết nối API đăng xuất:', error)
+  }
   localStorage.removeItem('currentUser')
   checkUser()
   router.push('/')
@@ -69,7 +73,7 @@ function handleLogout() {
 
 async function loadConfig() {
   try {
-    const response = await axios.get("/api/cai-dat")
+    const response = await axios.get("/cai-dat")
     if (response.data) {
       if (response.data.tenBenhVien) {
         hospitalName.value = response.data.tenBenhVien

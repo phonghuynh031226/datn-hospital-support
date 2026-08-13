@@ -1,9 +1,11 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import axios from 'axios'
 
-const API_KHOA = '/api/khoa'
-const API_NHAN_VIEN = '/api/bac-si'
+import { confirmDialog as confirm } from '../../services/notification'
+import { computed, onMounted, ref } from 'vue'
+import axios from '../../services/api'
+
+const API_KHOA = '/khoa'
+const API_NHAN_VIEN = '/bac-si'
 
 const props = defineProps({
   clinics: {
@@ -357,7 +359,7 @@ async function deleteClinic(clinic) {
     return
   }
 
-  const result = confirm(
+  const result = await confirm(
     `Bạn có chắc muốn xóa chuyên khoa "${clinic.name}" không?`
   )
 

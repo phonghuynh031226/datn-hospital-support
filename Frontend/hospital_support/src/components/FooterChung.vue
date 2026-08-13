@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import axios from 'axios'
+import axios from '../services/api'
 
 const currentYear = new Date().getFullYear()
 
@@ -27,7 +27,7 @@ const departments = ref([])
 async function loadConfig() {
   // Load cài đặt hệ thống (tên bệnh viện, logo)
   try {
-    const response = await axios.get("/api/cai-dat")
+    const response = await axios.get("/cai-dat")
     if (response.data) {
       if (response.data.tenBenhVien) {
         hospitalName.value = response.data.tenBenhVien
@@ -42,7 +42,7 @@ async function loadConfig() {
 
   // Load thông tin liên hệ từ database
   try {
-    const response = await axios.get("/api/thong-tin-lien-he")
+    const response = await axios.get("/thong-tin-lien-he")
     if (response.data) {
       if (response.data.diaChi) diaChi.value = response.data.diaChi
       if (response.data.soDienThoai) soDienThoai.value = response.data.soDienThoai
@@ -55,7 +55,7 @@ async function loadConfig() {
 
   // Load danh sách chuyên khoa từ database
   try {
-    const response = await axios.get("/api/khoa")
+    const response = await axios.get("/khoa")
     const data = response.data
     const list = Array.isArray(data) ? data : (data?.content || [])
     if (list.length > 0) {

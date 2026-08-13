@@ -14,13 +14,6 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/giam-doc/tai-khoan")
 @RequiredArgsConstructor
-@CrossOrigin(
-        origins = {
-                "http://localhost:5173",
-                "http://localhost:5174",
-                "http://localhost:5175"
-        }
-)
 public class TaiKhoanController {
 
     private final TaiKhoanService taiKhoanService;

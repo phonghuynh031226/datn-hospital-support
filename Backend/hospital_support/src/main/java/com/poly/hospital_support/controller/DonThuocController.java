@@ -17,13 +17,12 @@ import java.util.Map;
 import java.util.Optional;
 import com.poly.hospital_support.dto.DonThuocResponse;
 import com.poly.hospital_support.service.DonThuocService;
-import com.poly.hospital_support.security.AuthenticatedAccount;
+import com.poly.hospital_support.dto.AuthResponse;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.access.AccessDeniedException;
 
 @RestController
 @RequestMapping("/api/don-thuoc")
-@CrossOrigin(origins = "http://localhost:5173") // Đảm bảo trùng với cổng Vue.js
 public class DonThuocController {
 
     private final DonThuocRepository donThuocRepository;
@@ -66,8 +65,8 @@ public class DonThuocController {
     @GetMapping("/patient/{patientId}")
     public ResponseEntity<List<DonThuocResponse>> getPrescriptionsByPatient(
             @PathVariable Integer patientId,
-            @AuthenticationPrincipal AuthenticatedAccount account) {
-        if (account != null && "BENH_NHAN".equals(account.role()) && !account.id().equals(patientId)) {
+            @AuthenticationPrincipal AuthResponse account) {
+        if (account != null && "BENH_NHAN".equals(account.getRole()) && !account.getId().equals(patientId)) {
             throw new AccessDeniedException("Bạn không có quyền xem đơn thuốc này");
         }
         return ResponseEntity.ok(donThuocService.getDonThuocResponseByPatientId(patientId));

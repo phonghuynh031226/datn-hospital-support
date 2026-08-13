@@ -20,7 +20,6 @@ import java.util.HashMap;
 @RestController
 @RequestMapping("/api/bac-si")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class NhanVienController {
 
     private final NhanVienService nhanVienService;

@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import axios from 'axios'
+import axios from '../../services/api'
 
 // Thông tin liên hệ từ database
 const diaChi = ref('')
@@ -41,7 +41,7 @@ function hideAlert() {
 
 async function loadThongTinLienHe() {
   try {
-    const response = await axios.get('/api/thong-tin-lien-he')
+    const response = await axios.get('/thong-tin-lien-he')
     if (response.data) {
       if (response.data.diaChi) diaChi.value = response.data.diaChi
       if (response.data.soDienThoai) soDienThoai.value = response.data.soDienThoai
@@ -62,7 +62,7 @@ async function submitContact() {
   }
   
   try {
-    await axios.post('/api/lien-he', {
+    await axios.post('/lien-he', {
       hoTen: form.value.fullName,
       email: form.value.email || null,
       soDienThoai: form.value.phone,

@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/thong-tin-lien-he")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class ThongTinLienHeController {
 
     private final ThongTinLienHeService service;

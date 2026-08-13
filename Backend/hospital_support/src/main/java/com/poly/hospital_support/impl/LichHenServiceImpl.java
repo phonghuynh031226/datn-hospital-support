@@ -26,7 +26,7 @@ import com.poly.hospital_support.repository.SoThuTuRepository;
 import com.poly.hospital_support.repository.CaLamViecRepository;
 import com.poly.hospital_support.repository.BacSiKhoaRepository;
 import com.poly.hospital_support.service.LichHenService;
-import com.poly.hospital_support.security.AuthenticatedAccount;
+import com.poly.hospital_support.dto.AuthResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -61,28 +61,28 @@ public class LichHenServiceImpl implements LichHenService {
     private final CTDonThuocRepository ctDonThuocRepository;
     private final ThuocRepository thuocRepository;
 
-    private AuthenticatedAccount currentAccount() {
+    private AuthResponse currentAccount() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return authentication != null && authentication.getPrincipal() instanceof AuthenticatedAccount account
+        return authentication != null && authentication.getPrincipal() instanceof AuthResponse account
                 ? account : null;
     }
 
-    private boolean isPatient(AuthenticatedAccount account) {
-        return account != null && "BENH_NHAN".equalsIgnoreCase(account.role());
+    private boolean isPatient(AuthResponse account) {
+        return account != null && "BENH_NHAN".equalsIgnoreCase(account.getRole());
     }
 
     private void assertPatientOwns(LichHen appointment) {
-        AuthenticatedAccount account = currentAccount();
+        AuthResponse account = currentAccount();
         if (isPatient(account) && (appointment.getBenhNhan().getTaiKhoan() == null
-                || !account.id().equals(appointment.getBenhNhan().getTaiKhoan().getId()))) {
+                || !account.getId().equals(appointment.getBenhNhan().getTaiKhoan().getId()))) {
             throw new AccessDeniedException("Bạn không có quyền thao tác lịch hẹn này");
         }
     }
 
     private BenhNhan resolvePatient(Integer requestedPatientId) {
-        AuthenticatedAccount account = currentAccount();
+        AuthResponse account = currentAccount();
         if (isPatient(account)) {
-            return benhNhanRepository.findByTaiKhoanId(account.id())
+            return benhNhanRepository.findByTaiKhoanId(account.getId())
                     .orElseThrow(() -> new RuntimeException("Không tìm thấy hồ sơ bệnh nhân của tài khoản"));
         }
         if (requestedPatientId == null) throw new RuntimeException("Thiếu mã bệnh nhân");
@@ -200,8 +200,8 @@ public class LichHenServiceImpl implements LichHenService {
     @Override
     @Transactional
     public LichHenResponse createAppointment(LichHenRequest request) {
-        AuthenticatedAccount account = currentAccount();
-        if (isPatient(account)) request.setPatientId(account.id());
+        AuthResponse account = currentAccount();
+        if (isPatient(account)) request.setPatientId(account.getId());
         BenhNhan bn = benhNhanRepository.findById(request.getPatientId())
                 .orElseGet(() -> benhNhanRepository.findByTaiKhoanId(request.getPatientId())
                         .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin bệnh nhân!")));
@@ -253,8 +253,8 @@ public class LichHenServiceImpl implements LichHenService {
 
     @Override
     public List<LichHenResponse> getAppointmentsByPatientId(Integer patientId) {
-        AuthenticatedAccount account = currentAccount();
-        if (isPatient(account)) patientId = account.id();
+        AuthResponse account = currentAccount();
+        if (isPatient(account)) patientId = account.getId();
         List<LichHen> list = lichHenRepository.findByBenhNhanId(patientId);
         if (list.isEmpty()) {
             list = lichHenRepository.findByBenhNhanTaiKhoanId(patientId);

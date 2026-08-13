@@ -1,6 +1,8 @@
 <script setup>
+
+import { notify as alert } from '../../services/notification'
 import { ref, onMounted } from 'vue'
-import axios from 'axios'
+import axios from '../../services/api'
 
 const address = '121/4a Trung mỹ tây Quận 12, TP. Hồ Chí Minh'
 const searchFrom = ref('')
@@ -18,8 +20,8 @@ const floors = ref([])
 
 async function loadFloorLayouts() {
   try {
-    const sodoRes = await axios.get('/api/so-do-benh-vien')
-    const vitriRes = await axios.get('/api/vi-tri-phong')
+    const sodoRes = await axios.get('/so-do-benh-vien')
+    const vitriRes = await axios.get('/vi-tri-phong')
     
     const rooms = vitriRes.data
     floors.value = sodoRes.data.map(f => ({

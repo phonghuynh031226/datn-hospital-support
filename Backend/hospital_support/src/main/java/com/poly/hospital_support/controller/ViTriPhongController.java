@@ -10,7 +10,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/vi-tri-phong")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class ViTriPhongController {
 
     private final ViTriPhongService viTriPhongService;

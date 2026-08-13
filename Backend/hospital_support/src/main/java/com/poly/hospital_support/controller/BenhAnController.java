@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import com.poly.hospital_support.security.AuthenticatedAccount;
+import com.poly.hospital_support.dto.AuthResponse;
 import org.springframework.security.access.AccessDeniedException;
 
 import java.util.List;
@@ -14,7 +14,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/benh-an")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class BenhAnController {
 
     private final BenhAnService benhAnService;
@@ -23,9 +22,9 @@ public class BenhAnController {
     public ResponseEntity<List<BenhAn>> getPatientMedicalHistory(
             @PathVariable Integer patientId,
             @RequestParam(required = false) String search,
-            @AuthenticationPrincipal AuthenticatedAccount account
+            @AuthenticationPrincipal AuthResponse account
     ) {
-        if (account != null && "BENH_NHAN".equals(account.role()) && !account.id().equals(patientId)) {
+        if (account != null && "BENH_NHAN".equals(account.getRole()) && !account.getId().equals(patientId)) {
             throw new AccessDeniedException("Bạn không có quyền xem bệnh án này");
         }
         return ResponseEntity.ok(benhAnService.getPatientMedicalHistory(patientId, search));

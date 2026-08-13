@@ -20,7 +20,6 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/tin-tuc")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class TinTucController {
 
     private final TinTucService tinTucService;

@@ -1,6 +1,8 @@
 <script setup>
+
+import { confirmDialog as confirm } from '../../services/notification'
 import { ref } from 'vue'
-import axios from 'axios'
+import axios from '../../services/api'
 
 const props = defineProps({
   accounts: {
@@ -13,7 +15,7 @@ const props = defineProps({
 const emit = defineEmits(['reload-accounts'])
 
 const API_TAI_KHOAN =
-  '/api/giam-doc/tai-khoan'
+  '/giam-doc/tai-khoan'
 
 const updatingId = ref(null)
 
@@ -51,7 +53,7 @@ async function toggleAccountStatus(account) {
     ? 'khóa'
     : 'mở khóa'
 
-  const confirmed = confirm(
+  const confirmed = await confirm(
     `Bạn có chắc muốn ${actionText} tài khoản "${account.username}" không?`
   )
 
