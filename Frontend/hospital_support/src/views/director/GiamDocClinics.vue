@@ -1,86 +1,635 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import axios from 'axios'
+
+const API_KHOA = '/api/khoa'
+const API_NHAN_VIEN = '/api/bac-si'
 
 const props = defineProps({
   clinics: {
     type: Array,
-    required: true
+    required: true,
+    default: () => []
   }
 })
 
 const emit = defineEmits(['update-clinics'])
 
-const showAddClinicModal = ref(false)
-const clinicForm = ref({ 
-  name: '', 
-  price: 150000, 
-  headDoctor: 'PGS.TS Nguyễn Văn An' 
+const searchText = ref('')
+const showModal = ref(false)
+const isEditing = ref(false)
+const editingId = ref(null)
+const isSaving = ref(false)
+const deletingId = ref(null)
+const employees = ref([])
+const isLoadingEmployees = ref(false)
+
+const toast = ref({
+  show: false,
+  message: '',
+  type: 'success'
 })
 
-function addClinic() {
-  const f = clinicForm.value
-  if (!f.name || !f.price) {
-    alert('Vui lòng nhập đầy đủ thông tin!')
-    return
+let toastTimer = null
+
+const emptyForm = () => ({
+  id: null,
+  name: '',
+  price: '',
+  headDoctor: '',
+  description: '',
+  introduction: '',
+  equipment: '',
+  status: 'HOAT_DONG'
+})
+
+const form = ref(emptyForm())
+
+
+const employeeOptions = computed(() => {
+  const options = employees.value
+    .filter(employee => {
+      const status = employee.trangThai
+
+      return (
+        status === undefined ||
+        status === null ||
+        Number(status) === 1
+      )
+    })
+    .map(employee => ({
+      id: employee.id,
+      name: employee.hoTen || employee.name || '',
+      role: employee.vaiTro || employee.role || ''
+    }))
+    .filter(employee => employee.name)
+
+  const currentHeadDoctor = form.value.headDoctor?.trim()
+
+  // Giữ lại trưởng khoa cũ trong trường hợp nhân viên đó
+  // không còn nằm trong danh sách API hiện tại.
+  if (
+    currentHeadDoctor &&
+    !options.some(
+      employee =>
+        employee.name.toLowerCase() ===
+        currentHeadDoctor.toLowerCase()
+    )
+  ) {
+    options.unshift({
+      id: `current-${currentHeadDoctor}`,
+      name: currentHeadDoctor,
+      role: 'Hiện tại'
+    })
   }
-  
-  const newClinic = {
-    name: f.name,
-    price: Number(f.price),
-    headDoctor: f.headDoctor
+
+  return options
+})
+
+async function loadEmployees() {
+  isLoadingEmployees.value = true
+
+  try {
+    const response = await axios.get(API_NHAN_VIEN)
+
+    const data = Array.isArray(response.data)
+      ? response.data
+      : Array.isArray(response.data?.content)
+        ? response.data.content
+        : []
+
+    employees.value = data
+  } catch (error) {
+    console.error('Lỗi tải danh sách nhân viên:', error)
+    employees.value = []
+
+    showToast(
+      getErrorMessage(
+        error,
+        'Không thể tải danh sách nhân viên'
+      ),
+      'error'
+    )
+  } finally {
+    isLoadingEmployees.value = false
   }
-  
-  const updatedClinics = [...props.clinics, newClinic]
-  emit('update-clinics', updatedClinics)
-  
-  clinicForm.value = { name: '', price: 150000, headDoctor: 'PGS.TS Nguyễn Văn An' }
-  showAddClinicModal.value = false
-  alert('Đã mở thêm khoa khám bệnh thành công!')
 }
 
-function removeClinic(name) {
-  if (confirm('Đóng khoa chuyên môn này?')) {
-    const updatedClinics = props.clinics.filter(c => c.name !== name)
-    emit('update-clinics', updatedClinics)
+onMounted(() => {
+  loadEmployees()
+})
+
+const filteredClinics = computed(() => {
+  const keyword = searchText.value.trim().toLowerCase()
+
+  if (!keyword) {
+    return props.clinics
   }
+
+  return props.clinics.filter(clinic => {
+    return (
+      String(clinic.name || '').toLowerCase().includes(keyword) ||
+      String(clinic.headDoctor || '').toLowerCase().includes(keyword) ||
+      String(clinic.description || '').toLowerCase().includes(keyword)
+    )
+  })
+})
+
+function showToast(message, type = 'success') {
+  toast.value = {
+    show: true,
+    message,
+    type
+  }
+
+  if (toastTimer) {
+    clearTimeout(toastTimer)
+  }
+
+  toastTimer = setTimeout(() => {
+    toast.value.show = false
+  }, 3000)
+}
+
+function openAddModal() {
+  loadEmployees()
+  isEditing.value = false
+  editingId.value = null
+  form.value = emptyForm()
+  showModal.value = true
+}
+
+function openEditModal(clinic) {
+  loadEmployees()
+  isEditing.value = true
+  editingId.value = clinic.id
+
+  form.value = {
+    id: clinic.id,
+    name: clinic.name || '',
+    price: clinic.price ?? '',
+    headDoctor:
+      clinic.headDoctor === 'Chưa cập nhật'
+        ? ''
+        : clinic.headDoctor || '',
+    description:
+      clinic.description === 'Chưa có mô tả'
+        ? ''
+        : clinic.description || '',
+    introduction: clinic.introduction || '',
+    equipment: clinic.equipment || '',
+    status: clinic.status || 'HOAT_DONG'
+  }
+
+  showModal.value = true
+}
+
+function closeModal() {
+  if (isSaving.value) {
+    return
+  }
+
+  showModal.value = false
+  isEditing.value = false
+  editingId.value = null
+  form.value = emptyForm()
+}
+
+function validateForm() {
+  if (!form.value.name.trim()) {
+    showToast('Vui lòng nhập tên chuyên khoa', 'error')
+    return false
+  }
+
+  if (!form.value.headDoctor.trim()) {
+    showToast('Vui lòng nhập trưởng khoa', 'error')
+    return false
+  }
+
+  if (
+    form.value.price === '' ||
+    form.value.price === null ||
+    Number.isNaN(Number(form.value.price)) ||
+    Number(form.value.price) < 0
+  ) {
+    showToast('Giá khám phải lớn hơn hoặc bằng 0', 'error')
+    return false
+  }
+
+  const duplicate = props.clinics.some(clinic => {
+    const sameName =
+      String(clinic.name || '').trim().toLowerCase() ===
+      form.value.name.trim().toLowerCase()
+
+    const differentClinic =
+      !isEditing.value || Number(clinic.id) !== Number(editingId.value)
+
+    return sameName && differentClinic
+  })
+
+  if (duplicate) {
+    showToast('Tên chuyên khoa đã tồn tại', 'error')
+    return false
+  }
+
+  return true
+}
+
+function toClinic(responseData) {
+  return {
+    id: responseData.id,
+    name: responseData.tenKhoa || '',
+    price: Number(responseData.giaKham || 0),
+    headDoctor: responseData.truongKhoa || 'Chưa cập nhật',
+    description: responseData.moTaNgan || 'Chưa có mô tả',
+    introduction: responseData.noiDungGioiThieu || '',
+    equipment: responseData.trangThietBi || '',
+    thuTu: responseData.thuTu ?? 0,
+    status:
+      Number(responseData.trangThai) === 0
+        ? 'TAM_NGUNG'
+        : 'HOAT_DONG'
+  }
+}
+
+function getErrorMessage(error, fallbackMessage) {
+  const responseData = error?.response?.data
+
+  if (typeof responseData === 'string' && responseData.trim()) {
+    return responseData
+  }
+
+  if (responseData?.message) {
+    return responseData.message
+  }
+
+  if (error?.message) {
+    return error.message
+  }
+
+  return fallbackMessage
+}
+
+async function saveClinic() {
+  if (!validateForm() || isSaving.value) {
+    return
+  }
+
+  isSaving.value = true
+
+  const payload = {
+    tenKhoa: form.value.name.trim(),
+    giaKham: Number(form.value.price),
+    truongKhoa: form.value.headDoctor.trim(),
+    moTaNgan: form.value.description.trim() || null,
+    noiDungGioiThieu: form.value.introduction.trim() || null,
+    trangThietBi: form.value.equipment.trim() || null,
+    thuTu: isEditing.value
+      ? (
+          props.clinics.find(
+            clinic => Number(clinic.id) === Number(editingId.value)
+          )?.thuTu ?? 0
+        )
+      : props.clinics.length + 1,
+    trangThai: form.value.status === 'TAM_NGUNG' ? 0 : 1
+  }
+
+  try {
+    let response
+
+    if (isEditing.value) {
+      response = await axios.put(
+        `${API_KHOA}/${editingId.value}`,
+        payload
+      )
+
+      const updatedClinic = toClinic(response.data)
+
+      const newClinics = props.clinics.map(clinic =>
+        Number(clinic.id) === Number(editingId.value)
+          ? {
+              ...clinic,
+              ...updatedClinic
+            }
+          : clinic
+      )
+
+      emit('update-clinics', newClinics)
+      showToast('Cập nhật chuyên khoa thành công')
+    } else {
+      response = await axios.post(API_KHOA, payload)
+
+      const createdClinic = toClinic(response.data)
+
+      emit('update-clinics', [
+        ...props.clinics,
+        createdClinic
+      ])
+
+      showToast('Thêm chuyên khoa thành công')
+    }
+
+    closeModal()
+  } catch (error) {
+    console.error(
+      isEditing.value
+        ? 'Lỗi cập nhật chuyên khoa:'
+        : 'Lỗi thêm chuyên khoa:',
+      error
+    )
+
+    showToast(
+      getErrorMessage(
+        error,
+        isEditing.value
+          ? 'Không thể cập nhật chuyên khoa'
+          : 'Không thể thêm chuyên khoa'
+      ),
+      'error'
+    )
+  } finally {
+    isSaving.value = false
+  }
+}
+
+async function deleteClinic(clinic) {
+  if (deletingId.value !== null) {
+    return
+  }
+
+  const result = confirm(
+    `Bạn có chắc muốn xóa chuyên khoa "${clinic.name}" không?`
+  )
+
+  if (!result) {
+    return
+  }
+
+  deletingId.value = clinic.id
+
+  try {
+    await axios.delete(`${API_KHOA}/${clinic.id}`)
+
+    const newClinics = props.clinics.filter(
+      item => Number(item.id) !== Number(clinic.id)
+    )
+
+    emit('update-clinics', newClinics)
+    showToast('Xóa chuyên khoa thành công')
+  } catch (error) {
+    console.error('Lỗi xóa chuyên khoa:', error)
+
+    showToast(
+      getErrorMessage(
+        error,
+        'Không thể xóa chuyên khoa'
+      ),
+      'error'
+    )
+  } finally {
+    deletingId.value = null
+  }
+}
+
+function formatPrice(price) {
+  const value = Number(price || 0)
+
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND'
+  }).format(value)
+}
+
+function getStatusText(status) {
+  return status === 'TAM_NGUNG'
+    ? 'Tạm ngừng'
+    : 'Hoạt động'
+}
+
+function getStatusClass(status) {
+  return status === 'TAM_NGUNG'
+    ? 'bg-red-100 text-red-700'
+    : 'bg-emerald-100 text-emerald-700'
 }
 </script>
 
 <template>
-  <div class="space-y-6 animate-fade-in">
-    <div class="flex justify-between items-center">
+  <div class="space-y-6">
+    <!-- Thông báo -->
+    <div
+      v-if="toast.show"
+      class="fixed top-5 right-5 z-[9999] px-5 py-4 rounded-2xl shadow-2xl text-white font-semibold"
+      :class="
+        toast.type === 'success'
+          ? 'bg-emerald-600'
+          : 'bg-red-600'
+      "
+    >
+      {{ toast.message }}
+    </div>
+
+    <!-- Tiêu đề -->
+    <div
+      class="flex flex-col md:flex-row md:items-center md:justify-between gap-4"
+    >
       <div>
-        <h2 class="text-2xl font-black text-gray-800">Quản lý chuyên khoa & Giá khám</h2>
-        <p class="text-sm text-gray-400">Danh sách chuyên khoa lâm sàng, trưởng khoa và định giá khám chữa bệnh.</p>
+        <h2 class="text-2xl font-black text-gray-800">
+          Quản lý chuyên khoa
+        </h2>
+
+        <p class="text-sm text-gray-400 mt-1">
+          Xem danh sách, thêm, sửa và xóa chuyên khoa.
+        </p>
       </div>
-      <button 
-        @click="showAddClinicModal = true"
-        class="py-2.5 px-4 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl text-xs transition-colors flex items-center gap-1"
+
+      <button
+        type="button"
+        @click="openAddModal"
+        class="px-5 py-3 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl transition"
       >
-        <i class="bi bi-plus-circle"></i> Mở thêm chuyên khoa
+        <i class="bi bi-plus-circle mr-2"></i>
+        Thêm chuyên khoa
       </button>
     </div>
 
-    <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+    <!-- Thống kê -->
+    <div class="grid md:grid-cols-3 gap-4">
+      <div
+        class="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm"
+      >
+        <p class="text-sm text-gray-400">
+          Tổng chuyên khoa
+        </p>
+
+        <p class="text-3xl font-black text-purple-700 mt-2">
+          {{ clinics.length }}
+        </p>
+      </div>
+
+      <div
+        class="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm"
+      >
+        <p class="text-sm text-gray-400">
+          Đang hoạt động
+        </p>
+
+        <p class="text-3xl font-black text-emerald-600 mt-2">
+          {{
+            clinics.filter(
+              clinic => clinic.status !== 'TAM_NGUNG'
+            ).length
+          }}
+        </p>
+      </div>
+
+      <div
+        class="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm"
+      >
+        <p class="text-sm text-gray-400">
+          Tạm ngừng
+        </p>
+
+        <p class="text-3xl font-black text-red-600 mt-2">
+          {{
+            clinics.filter(
+              clinic => clinic.status === 'TAM_NGUNG'
+            ).length
+          }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Tìm kiếm -->
+    <div
+      class="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm"
+    >
+      <div class="relative">
+        <i
+          class="bi bi-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+        ></i>
+
+        <input
+          v-model="searchText"
+          type="text"
+          placeholder="Tìm theo tên chuyên khoa hoặc trưởng khoa..."
+          class="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500"
+        />
+      </div>
+    </div>
+
+    <!-- Danh sách chuyên khoa -->
+    <div
+      class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden"
+    >
       <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-sm">
+        <table class="w-full text-left text-sm">
           <thead>
-            <tr class="bg-gray-50 border-b border-gray-100 font-bold text-gray-500">
-              <th class="py-3.5 px-6">Tên chuyên khoa</th>
-              <th class="py-3.5 px-6">Bác sĩ Trưởng khoa phụ trách</th>
-              <th class="py-3.5 px-6 text-right">Giá khám dịch vụ</th>
-              <th class="py-3.5 px-6 text-center">Xóa bỏ</th>
+            <tr
+              class="bg-gray-50 border-b border-gray-100 text-gray-500"
+            >
+              <th class="py-4 px-5">STT</th>
+              <th class="py-4 px-5">Tên chuyên khoa</th>
+              <th class="py-4 px-5">Trưởng khoa</th>
+              <th class="py-4 px-5">Giá khám</th>
+              <th class="py-4 px-5">Mô tả</th>
+              <th class="py-4 px-5">Trạng thái</th>
+              <th class="py-4 px-5 text-center">
+                Hành động
+              </th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-gray-100 text-gray-700">
-            <tr v-for="c in clinics" :key="c.name" class="hover:bg-gray-50/20">
-              <td class="py-4 px-6 font-bold text-gray-850">Khoa {{ c.name }}</td>
-              <td class="py-4 px-6 text-gray-600 font-medium">{{ c.headDoctor }}</td>
-              <td class="py-4 px-6 text-right font-bold text-purple-700">{{ c.price.toLocaleString('vi-VN') }}đ</td>
-              <td class="py-4 px-6 text-center">
-                <button @click="removeClinic(c.name)" class="text-rose-500 hover:bg-rose-50 p-1.5 rounded-lg transition-colors">
-                  <i class="bi bi-trash"></i>
-                </button>
+
+          <tbody class="divide-y divide-gray-100">
+            <tr
+              v-for="(clinic, index) in filteredClinics"
+              :key="clinic.id"
+              class="hover:bg-gray-50 transition"
+            >
+              <td class="py-4 px-5 font-bold text-gray-600">
+                {{ index + 1 }}
+              </td>
+
+              <td class="py-4 px-5">
+                <div class="flex items-center gap-3">
+                  <div
+                    class="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center"
+                  >
+                    <i class="bi bi-hospital"></i>
+                  </div>
+
+                  <span class="font-bold text-gray-800">
+                    {{ clinic.name }}
+                  </span>
+                </div>
+              </td>
+
+              <td class="py-4 px-5 text-gray-600">
+                {{ clinic.headDoctor || 'Chưa cập nhật' }}
+              </td>
+
+              <td class="py-4 px-5 font-bold text-purple-700">
+                {{ formatPrice(clinic.price) }}
+              </td>
+
+              <td class="py-4 px-5 text-gray-500 max-w-xs">
+                <p class="line-clamp-2">
+                  {{
+                    clinic.description ||
+                    'Chưa có mô tả'
+                  }}
+                </p>
+              </td>
+
+              <td class="py-4 px-5">
+                <span
+                  class="px-3 py-1 rounded-full text-xs font-bold"
+                  :class="getStatusClass(clinic.status)"
+                >
+                  {{ getStatusText(clinic.status) }}
+                </span>
+              </td>
+
+              <td class="py-4 px-5">
+                <div class="flex justify-center gap-2">
+                  <button
+                    type="button"
+                    @click="openEditModal(clinic)"
+                    class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition"
+                    title="Sửa chuyên khoa"
+                  >
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+
+                  <button
+                    type="button"
+                    @click="deleteClinic(clinic)"
+                    :disabled="deletingId === clinic.id"
+                    class="w-9 h-9 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                    title="Xóa chuyên khoa"
+                  >
+                    <i
+                      class="bi"
+                      :class="
+                        deletingId === clinic.id
+                          ? 'bi-arrow-repeat animate-spin'
+                          : 'bi-trash'
+                      "
+                    ></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr v-if="filteredClinics.length === 0">
+              <td
+                colspan="7"
+                class="py-12 text-center text-gray-400"
+              >
+                <i
+                  class="bi bi-inbox text-4xl block mb-3"
+                ></i>
+
+                Không tìm thấy chuyên khoa nào.
               </td>
             </tr>
           </tbody>
@@ -88,66 +637,205 @@ function removeClinic(name) {
       </div>
     </div>
 
-    <!-- ==================== ADD CLINIC MODAL ==================== -->
-    <div v-if="showAddClinicModal" class="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-      <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 md:p-8 animate-fade-in-up space-y-6">
-        <div class="flex justify-between items-center border-b pb-4">
-          <h3 class="text-2xl font-black text-gray-800">Mở Thêm Khoa Lâm Sàng</h3>
-          <button @click="showAddClinicModal = false" class="text-gray-400 hover:text-gray-600 text-2xl">
+    <!-- Modal thêm/sửa -->
+    <div
+      v-if="showModal"
+      class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+    >
+      <div
+        class="bg-white rounded-3xl w-full max-w-2xl max-h-[95vh] overflow-y-auto shadow-2xl"
+      >
+        <div
+          class="flex items-center justify-between px-6 py-5 border-b border-gray-100"
+        >
+          <div>
+            <h3 class="text-xl font-black text-gray-800">
+              {{
+                isEditing
+                  ? 'Cập nhật chuyên khoa'
+                  : 'Thêm chuyên khoa'
+              }}
+            </h3>
+
+            <p class="text-sm text-gray-400 mt-1">
+              Nhập đầy đủ thông tin chuyên khoa.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            @click="closeModal"
+            class="w-10 h-10 rounded-xl text-gray-400 hover:text-red-500 hover:bg-red-50"
+          >
             <i class="bi bi-x-lg"></i>
           </button>
         </div>
 
-        <form @submit.prevent="addClinic" class="space-y-4 text-sm">
+        <form
+          @submit.prevent="saveClinic"
+          class="p-6 space-y-5"
+        >
           <div>
-            <label for="clinic-name" class="block text-sm font-semibold text-gray-700 mb-1.5">Tên chuyên khoa khám bệnh mới:</label>
-            <input 
-              id="clinic-name"
-              v-model="clinicForm.name" 
-              type="text" 
-              required 
-              placeholder="Ví dụ: Da liễu, Tai Mũi Họng..." 
-              class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none"
+            <label class="block font-semibold mb-2">
+              Tên chuyên khoa
+              <span class="text-red-500">*</span>
+            </label>
+
+            <input
+              v-model="form.name"
+              type="text"
+              placeholder="Ví dụ: Tim mạch"
+              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500"
             />
           </div>
 
-          <div>
-            <label for="clinic-price" class="block text-sm font-semibold text-gray-700 mb-1.5">Giá khám dịch vụ (VNĐ):</label>
-            <input 
-              id="clinic-price"
-              v-model="clinicForm.price" 
-              type="number" 
-              required 
-              placeholder="Ví dụ: 120000" 
-              class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none"
-            />
+          <div class="grid md:grid-cols-2 gap-5">
+            <div>
+              <label class="block font-semibold mb-2">
+                Trưởng khoa
+                <span class="text-red-500">*</span>
+              </label>
+
+              <select
+                v-model="form.headDoctor"
+                :disabled="isLoadingEmployees"
+                class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+              >
+                <option value="" disabled>
+                  {{
+                    isLoadingEmployees
+                      ? 'Đang tải danh sách nhân viên...'
+                      : 'Chọn trưởng khoa'
+                  }}
+                </option>
+
+                <option
+                  v-for="employee in employeeOptions"
+                  :key="employee.id"
+                  :value="employee.name"
+                >
+                  {{ employee.name }}
+                  {{ employee.role ? ` - ${employee.role}` : '' }}
+                </option>
+              </select>
+
+              <p
+                v-if="!isLoadingEmployees && employeeOptions.length === 0"
+                class="text-xs text-red-500 mt-2"
+              >
+                Không có nhân viên đang hoạt động để chọn.
+              </p>
+            </div>
+
+            <div>
+              <label class="block font-semibold mb-2">
+                Giá khám
+                <span class="text-red-500">*</span>
+              </label>
+
+              <input
+                v-model.number="form.price"
+                type="number"
+                min="0"
+                step="1000"
+                placeholder="Ví dụ: 150000"
+                class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500"
+              />
+            </div>
           </div>
 
           <div>
-            <label for="clinic-headDoctor" class="block text-sm font-semibold text-gray-700 mb-1.5">Bác sĩ phụ trách Trưởng khoa:</label>
-            <input 
-              id="clinic-headDoctor"
-              v-model="clinicForm.headDoctor" 
-              type="text" 
-              required 
-              placeholder="Nhập tên bác sĩ..." 
-              class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none"
-            />
+            <label class="block font-semibold mb-2">
+              Trạng thái
+            </label>
+
+            <select
+              v-model="form.status"
+              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500"
+            >
+              <option value="HOAT_DONG">
+                Hoạt động
+              </option>
+
+              <option value="TAM_NGUNG">
+                Tạm ngừng
+              </option>
+            </select>
           </div>
 
-          <div class="flex gap-3 pt-3">
-            <button 
-              type="button" 
-              @click="showAddClinicModal = false" 
-              class="flex-1 py-3 border border-gray-200 rounded-xl font-bold text-gray-650 hover:bg-gray-50 text-sm"
+          <div>
+            <label class="block font-semibold mb-2">
+              Mô tả chuyên khoa
+            </label>
+
+            <textarea
+              v-model="form.description"
+              rows="4"
+              placeholder="Nhập mô tả chuyên khoa..."
+              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 resize-none"
+            ></textarea>
+          </div>
+
+          <div>
+            <label class="block font-semibold mb-2">
+              Nội dung giới thiệu
+            </label>
+
+            <textarea
+              v-model="form.introduction"
+              rows="5"
+              placeholder="Nhập nội dung giới thiệu chi tiết về chuyên khoa..."
+              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 resize-y"
+            ></textarea>
+          </div>
+
+          <div>
+            <label class="block font-semibold mb-2">
+              Trang thiết bị
+            </label>
+
+            <textarea
+              v-model="form.equipment"
+              rows="4"
+              placeholder="Nhập danh sách hoặc mô tả trang thiết bị của chuyên khoa..."
+              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 resize-y"
+            ></textarea>
+          </div>
+
+          <div
+            class="flex justify-end gap-3 pt-4 border-t border-gray-100"
+          >
+            <button
+              type="button"
+              @click="closeModal"
+              class="px-6 py-3 border border-gray-200 rounded-xl font-bold text-gray-600 hover:bg-gray-50"
             >
               Hủy
             </button>
-            <button 
-              type="submit" 
-              class="flex-1 py-3 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl text-sm shadow animate-all"
+
+            <button
+              type="submit"
+              :disabled="isSaving"
+              class="px-6 py-3 bg-purple-700 hover:bg-purple-800 text-white rounded-xl font-bold disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              Mở chuyên khoa
+              <i
+                class="bi mr-2"
+                :class="
+                  isSaving
+                    ? 'bi-arrow-repeat animate-spin'
+                    : isEditing
+                      ? 'bi-check-circle'
+                      : 'bi-plus-circle'
+                "
+              ></i>
+
+              {{
+                isSaving
+                  ? 'Đang lưu...'
+                  : isEditing
+                    ? 'Cập nhật'
+                    : 'Thêm chuyên khoa'
+              }}
             </button>
           </div>
         </form>

@@ -19,4 +19,5 @@ public class ThuocController {
     public List<Thuoc> getAll() {
         return service.getAll();
     }
+
 }

@@ -1,68 +1,25 @@
-ines<script setup>
-import { ref, onMounted } from 'vue'
+<script setup>
+import { ref, onMounted, computed } from 'vue'
 import axios from 'axios'
-// Import components
 import KhoThuocCatalog from './KhoThuocCatalog.vue'
-import KhoThuocImport from './KhoThuocImport.vue'
- import KhoThuocExportHistory from './KhoThuocExportHistory.vue'
 import KhoThuocExpiry from './KhoThuocExpiry.vue'
-// import KhoThuocHistory from './KhoThuocHistory.vue'
 import KhoThuocProfile from './KhoThuocProfile.vue'
 
 const activeMenu = ref('catalog') // catalog, import, classification, expiry
 const stock = ref([])
 const medicines = ref([])
 const profile = ref({})
-const API_THUOC = "http://localhost:8080/api/thuoc"
-const API_NHAP = "http://localhost:8080/api/nhap-kho"
-// async function loadMedicines() {
-//   try {
-//     const res = await axios.get(API_THUOC)
+const currentUser = ref(null)
+const employeeProfile = ref(null)
 
-//     console.log('DANH SÁCH THUỐC:', res.data)
-
-//     stock.value = res.data
-
-//   } catch (error) {
-//     console.error('Lỗi lấy danh sách thuốc:', error)
-//   }
-// }
-
-// onMounted(() => {
-//   loadMedicines()
-// })
-
-// async function loadData() {
-//   try {
-
-//     // =========================
-//     // LẤY DANH SÁCH THUỐC
-//     // =========================
-//     const thuocRes = await axios.get(API_THUOC)
-
-//     console.log('DANH SÁCH THUỐC:', thuocRes.data)
-
-//     medicines.value = thuocRes.data
-
-
-//     // =========================
-//     // LẤY DANH SÁCH LÔ NHẬP
-//     // =========================
-//     const nhapRes = await axios.get(API_NHAP)
-
-//     console.log('DANH SÁCH LÔ NHẬP:', nhapRes.data)
-
-//     stock.value = nhapRes.data
-
-//   } catch (error) {
-
-//     console.error('LỖI LOAD DỮ LIỆU:', error)
-
-//   }
-// }
-// onMounted(() => {
-//   loadData()
-// })
+const avatarUrl = computed(() => {
+  const path = employeeProfile.value?.anhNhanVien || currentUser.value?.anhNhanVien || currentUser.value?.avatar
+  if (!path) return null
+  if (path.startsWith('http')) return path
+  return `${path}`
+})
+const API_THUOC = "/api/thuoc"
+const API_NHAP = "/api/nhap-kho"
 const selectedMedicine = ref(null)
 
 function viewImportHistory(item) {
@@ -70,19 +27,8 @@ function viewImportHistory(item) {
 
   selectedMedicine.value = item
 }
-const suppliers = ref([
-  { id: 1, name: 'Dược phẩm TW1 (Pharmedic)', contact: 'Bà Nguyễn Thị Hoa', phone: '028 3829 1234', address: 'Quận 1, TP.HCM' },
-  { id: 2, name: 'Công ty cổ phần Traphaco', contact: 'Ông Trần Văn Nam', phone: '024 3766 2288', address: 'Quận Hoàng Mai, Hà Nội' },
-  { id: 3, name: 'Dược Hậu Giang (DHG Pharma)', contact: 'Bà Lê Thu Trang', phone: '0292 3891 433', address: 'Bình Thủy, Cần Thơ' },
-   { id: 4, name: 'Stellapharm', contact: 'Ông Phạm Minh Đức', phone: '028 3812 5678', address: 'TP.HCM' },
-  { id: 5, name: 'Pymepharco', contact: 'Bà Võ Thanh Mai', phone: '0257 3822 999', address: 'Phú Yên' },
-  { id: 6, name: 'Imexpharm', contact: 'Ông Nguyễn Quốc Huy', phone: '0277 3851 941', address: 'Đồng Tháp' },
-  { id: 7, name: 'Boston Pharma', contact: 'Bà Trần Kim Ngân', phone: '024 3681 5678', address: 'Hà Nội' },
-  { id: 8, name: 'Mekophar', contact: 'Ông Lê Văn Thành', phone: '028 3862 1234', address: 'TP.HCM' },
-  { id: 9, name: 'Bidiphar', contact: 'Bà Nguyễn Thị Lan', phone: '0256 3846 789', address: 'Bình Định' },
-  { id: 10, name: 'Sanofi Việt Nam', contact: 'Ông Jean Pierre', phone: '028 3829 4567', address: 'TP.HCM' }
-
-])
+// Chưa có API nhà cung cấp: để trống thay vì hiển thị dữ liệu giả.
+const suppliers = ref([])
 
 const stats = ref({
   totalItems: 0,
@@ -91,7 +37,20 @@ const stats = ref({
   expiredCount: 0
 })
 
-onMounted(() => {
+onMounted(async () => {
+  const userJson = localStorage.getItem('currentUser')
+  if (userJson) {
+    currentUser.value = JSON.parse(userJson)
+    if (currentUser.value?.id) {
+      try {
+        const res = await axios.get(`/api/bac-si/profile/${currentUser.value.id}`)
+        employeeProfile.value = res.data
+        console.log("Dashboard loaded employee profile:", employeeProfile.value)
+      } catch (err) {
+        console.error("Lỗi lấy hồ sơ nhân viên trong Dashboard:", err)
+      }
+    }
+  }
   loadStock()
 })
 
@@ -112,6 +71,8 @@ async function loadStock() {
 medicines.value = thuocList
 
 console.log("MEDICINES =", medicines.value)
+
+    medicines.value = thuocList
 
     stock.value = thuocList.map(thuoc => {
 
@@ -278,6 +239,7 @@ function handleQuickRestock() {
 async function handleImportSubmit(f) {
     try {
 
+<<<<<<< HEAD
         let thuoc = {}
 
         // Nếu chọn thuốc có sẵn
@@ -305,6 +267,19 @@ async function handleImportSubmit(f) {
 
             nhanVien: {
                 id: 1
+=======
+        const data = {
+            thuoc: {
+                id: f.thuocId || null,
+                tenThuoc: f.tenThuoc,
+                donViTinh: f.donViTinh,
+                donGia: f.donGiaBan,
+                soLuongToiThieu: f.soLuongToiThieu !== undefined ? f.soLuongToiThieu : 10
+            },
+
+            nhanVien: {
+                id: employeeProfile.value?.id || 26
+>>>>>>> develop
             },
 
             soLo: f.soLo,
@@ -314,15 +289,20 @@ async function handleImportSubmit(f) {
             trangThai: f.trangThai
         }
 
+<<<<<<< HEAD
         console.log("DATA GỬI =", data)
 console.log("f =", f)
 console.log("thuoc =", thuoc)
 console.log("data =", JSON.stringify(data, null, 2))
+=======
+        console.log("Submitting import batch data:", data)
+
+>>>>>>> develop
         await axios.post(API_NHAP, data)
 
         await loadStock()
 
-        alert("🎉 Nhập kho thành công")
+        alert("🎉 Nhập kho lô thuốc mới thành công!")
 
     } catch (e) {
 
@@ -333,22 +313,6 @@ console.log("data =", JSON.stringify(data, null, 2))
     }
 } 
 
-// function handleUpdateClassification(payload) {
-//   const list = [...stock.value]
-//   const idx = list.findIndex(s => s.name === payload.medName)
-//   if (idx !== -1) {
-//     list[idx].category = payload.category
-//     stock.value = list
-//     localStorage.setItem('warehouseStock', JSON.stringify(list))
-//     alert(`🏷️ Đã phân loại thành công thuốc "${payload.medName}" vào nhóm "${payload.category}".`)
-//     calculateStats()
-//   }
-// }
-// function handleUpdateClassification(){
-
-//     alert("Chức năng phân loại chưa được xây dựng ở Backend.")
-
-// }
 </script>
 
 <template>
@@ -356,16 +320,19 @@ console.log("data =", JSON.stringify(data, null, 2))
     <!-- Left Navigation Sidebar -->
     <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 flex-shrink-0">
       <div class="space-y-6">
-        <!-- Logo and header -->
+        <!-- Brand/User Header -->
         <div class="flex items-center gap-3 p-2 pb-4 border-b border-gray-100">
-          <img 
-            src="https://i.ibb.co/4gXZ9qs4/z7939748517288-6fea6e7a88629fd0c0ef6ce9326fd25f.png" 
-            alt="Logo" 
-            class="w-10 h-10 object-contain rounded-lg bg-gray-50 p-0.5 shadow-sm"
-          />
+          <div v-if="avatarUrl" class="w-10 h-10 rounded-full shadow-sm border border-amber-100 overflow-hidden bg-white flex-shrink-0">
+            <img :src="avatarUrl" alt="Avatar" class="w-full h-full object-cover" />
+          </div>
+          <div v-else class="w-10 h-10 rounded-full shadow-sm border border-amber-100 bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-white text-base font-bold flex-shrink-0">
+            {{ (employeeProfile?.hoTen || currentUser?.fullName || 'K').charAt(0).toUpperCase() }}
+          </div>
           <div>
             <h4 class="text-sm font-bold text-gray-800">Kho Dược Phẩm</h4>
-            <span class="text-xs text-amber-600 font-semibold">Thủ kho Phạm M. Tuấn</span>
+            <span class="text-xs font-bold text-amber-700 leading-tight">
+              {{ employeeProfile?.hoTen || currentUser?.hoTen || currentUser?.fullName || 'Nguyễn Minh Nhựt' }}
+            </span>
           </div>
         </div>
 
@@ -378,15 +345,6 @@ console.log("data =", JSON.stringify(data, null, 2))
           >
             <i class="bi bi-box-seam text-lg"></i>
             Xem tồn kho thuốc
-          </button>
-          
-          <button 
-            @click="activeMenu = 'import'"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'import' ? 'bg-amber-50 text-amber-850 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
-          >
-            <i class="bi bi-file-earmark-plus text-lg"></i>
-            Nhập lô thuốc
           </button>
 
           <!-- <button 
@@ -404,31 +362,8 @@ console.log("data =", JSON.stringify(data, null, 2))
             :class="activeMenu === 'expiry' ? 'bg-amber-50 text-amber-850 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-calendar-x-fill text-lg text-rose-600"></i>
-            Báo cáo thuốc hết hạn
+            Báo cáo & Lịch sử xuất
           </button>
-          <!-- <button
-  @click="activeMenu = 'history'"
-  class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-  :class="activeMenu === 'history'
-    ? 'bg-amber-50 text-amber-850 shadow-sm'
-    : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
->
-  <i class="bi bi-clock-history text-lg text-sky-600"></i>
-  Lịch sử nhập kho
-</button> -->
-
-
-
-<button
-  @click="activeMenu = 'export-history'"
-  class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-  :class="activeMenu === 'export-history'
-    ? 'bg-amber-50 text-amber-850 shadow-sm'
-    : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
->
-  <i class="bi bi-box-arrow-up text-lg text-red-600"></i>
-  Lịch sử xuất kho
-</button>
 
 
 
@@ -446,16 +381,14 @@ console.log("data =", JSON.stringify(data, null, 2))
         </nav>
       </div>
 
-      <div class="p-2 border-t text-xs text-gray-400 text-center">
-        Hospital Inventory v3.0
-      </div>
+
     </aside>
 
     <!-- Main Content Area -->
     <main class="flex-1 p-6 md:p-8 overflow-y-auto">
       
       <!-- Statistics summary boxes customized for the warehouse keeper roles -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div v-if="activeMenu === 'catalog'" class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between">
           <div>
             <span class="text-xs text-gray-400 font-bold uppercase">Tổng Số Mặt Hàng</span>
@@ -492,14 +425,10 @@ console.log("data =", JSON.stringify(data, null, 2))
       <KhoThuocCatalog 
         v-if="activeMenu === 'catalog'"
         :stock="stock"
-        @quick-restock="handleQuickRestock"
-         @view-history="viewImportHistory"
-      />
-      <KhoThuocImport 
-        v-else-if="activeMenu === 'import'"
         :suppliers="suppliers"
-        :stock="stock"
         :medicines="medicines"
+        @quick-restock="handleQuickRestock"
+        @view-history="viewImportHistory"
         @submit-import="handleImportSubmit"
       />
       <!-- <KhoThuocClassification 
@@ -512,13 +441,7 @@ console.log("data =", JSON.stringify(data, null, 2))
   :stock="stock"
   @refresh-stock="loadStock"
 />
-<!-- <KhoThuocHistory
-    v-else-if="activeMenu === 'history'"
-    :stock="stock"
-/> -->
-<KhoThuocExportHistory
-  v-else-if="activeMenu === 'export-history'"
-/>
+
 
 <KhoThuocProfile
     v-else-if="activeMenu === 'profile'"

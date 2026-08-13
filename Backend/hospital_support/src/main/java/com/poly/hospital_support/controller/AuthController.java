@@ -7,14 +7,15 @@ import com.poly.hospital_support.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import com.poly.hospital_support.security.AuthenticatedAccount;
 
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class AuthController {
 
     private final AuthService authService;
@@ -40,7 +41,9 @@ public class AuthController {
     }
 
     @PutMapping("/update-profile/{id}")
-    public ResponseEntity<?> updateProfile(@PathVariable Integer id, @Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<?> updateProfile(@PathVariable Integer id, @RequestBody RegisterRequest request,
+                                           Authentication authentication) {
+        requireOwnerOrDirector(id, authentication);
         try {
             AuthResponse response = authService.updateProfile(id, request);
             return ResponseEntity.ok(response);
@@ -53,10 +56,10 @@ public class AuthController {
     public ResponseEntity<?> forgotPassword(@RequestBody java.util.Map<String, String> body) {
         try {
             authService.forgotPassword(body.get("username"));
-            return ResponseEntity.ok(java.util.Map.of("message", "Mã OTP đã được gửi về email của bạn!"));
         } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+            // Do not reveal whether an account exists.
         }
+        return ResponseEntity.ok(java.util.Map.of("message", "Nếu tài khoản hợp lệ, mã OTP sẽ được gửi về email của bạn!"));
     }
 
     @PostMapping("/reset-password")
@@ -70,12 +73,25 @@ public class AuthController {
     }
 
     @PostMapping("/change-password/{id}")
-    public ResponseEntity<?> changePassword(@PathVariable Integer id, @RequestBody java.util.Map<String, String> body) {
+    public ResponseEntity<?> changePassword(@PathVariable Integer id, @RequestBody java.util.Map<String, String> body,
+                                            Authentication authentication) {
+        requireOwnerOrDirector(id, authentication);
         try {
             authService.changePassword(id, body.get("oldPassword"), body.get("newPassword"));
             return ResponseEntity.ok(java.util.Map.of("message", "Đổi mật khẩu thành công!"));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        }
+    }
+
+    private void requireOwnerOrDirector(Integer requestedId, Authentication authentication) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof AuthenticatedAccount account)) {
+            throw new org.springframework.security.access.AccessDeniedException("Unauthenticated");
+        }
+        boolean director = authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_GIAM_DOC".equals(authority.getAuthority()));
+        if (!director && !account.id().equals(requestedId)) {
+            throw new org.springframework.security.access.AccessDeniedException("Cannot modify another account");
         }
     }
 }

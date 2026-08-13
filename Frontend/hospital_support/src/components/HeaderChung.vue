@@ -60,16 +60,16 @@ function closeMobileMenu() {
 }
 
 function handleLogout() {
+  localStorage.removeItem('accessToken')
   localStorage.removeItem('currentUser')
   checkUser()
-  alert('Đã đăng xuất tài khoản!')
   router.push('/')
   closeMobileMenu()
 }
 
 async function loadConfig() {
   try {
-    const response = await axios.get("http://localhost:8080/api/cai-dat")
+    const response = await axios.get("/api/cai-dat")
     if (response.data) {
       if (response.data.tenBenhVien) {
         hospitalName.value = response.data.tenBenhVien
@@ -247,27 +247,11 @@ onUnmounted(() => {
                 <div v-if="currentUser.role === 'patient'" class="py-1">
                   <RouterLink
                     to="/ho-so"
-                    class="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-600 hover:text-primary-700 hover:bg-primary-50 transition-colors"
+                    class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:text-primary-700 hover:bg-primary-50 transition-colors font-medium"
                     @click="closeDropdown"
                   >
-                    <i class="bi bi-person-bounding-box text-gray-450"></i>
-                    Hồ sơ của tôi
-                  </RouterLink>
-                  <RouterLink
-                    to="/lich-su-kham"
-                    class="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-600 hover:text-primary-700 hover:bg-primary-50 transition-colors"
-                    @click="closeDropdown"
-                  >
-                    <i class="bi bi-clock-history text-gray-450"></i>
-                    Lịch sử khám
-                  </RouterLink>
-                  <RouterLink
-                    to="/don-thuoc"
-                    class="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-600 hover:text-primary-700 hover:bg-primary-50 transition-colors"
-                    @click="closeDropdown"
-                  >
-                    <i class="bi bi-capsule text-gray-450"></i>
-                    Đơn thuốc của tôi
+                    <i class="bi bi-person-badge text-primary-600 text-base"></i>
+                    Trang cá nhân & Y bạ
                   </RouterLink>
                 </div>
 
@@ -369,29 +353,12 @@ onUnmounted(() => {
           
           <template v-if="isLoggedIn && currentUser?.role === 'patient'">
             <RouterLink
-              to="/don-thuoc"
-              class="block px-4 py-3 rounded-lg text-base font-medium text-gray-600 hover:text-primary-700 hover:bg-primary-50 transition-all"
-              active-class="!text-primary-700 !bg-primary-50"
-              @click="closeMobileMenu"
-            >
-              Đơn thuốc
-            </RouterLink>
-
-            <RouterLink
-              to="/lich-su-kham"
-              class="block px-4 py-3 rounded-lg text-base font-medium text-gray-600 hover:text-primary-700 hover:bg-primary-50 transition-all"
-              active-class="!text-primary-700 !bg-primary-50"
-              @click="closeMobileMenu"
-            >
-              Lịch sử khám
-            </RouterLink>
-            <RouterLink
               to="/ho-so"
-              class="block px-4 py-3 rounded-lg text-base font-medium text-gray-600 hover:text-primary-700 hover:bg-primary-50 transition-all"
-              active-class="!text-primary-700 !bg-primary-50"
+              class="block px-4 py-3 rounded-lg text-base font-medium text-gray-700 hover:text-primary-700 hover:bg-primary-50 transition-all"
+              active-class="!text-primary-700 !bg-primary-50 font-bold"
               @click="closeMobileMenu"
             >
-              Hồ sơ của tôi
+              <i class="bi bi-person-badge text-primary-600 mr-2"></i> Trang cá nhân & Y bạ
             </RouterLink>
           </template>
 

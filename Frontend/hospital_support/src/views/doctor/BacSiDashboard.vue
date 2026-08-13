@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
+import axios from 'axios'
 
 // Import components
 import BacSiCheckup from './BacSiCheckup.vue'
@@ -12,31 +13,26 @@ const activeMenu = ref('checkup') // checkup, history, schedule, performance, pr
 
 /* ========== PROFILE STATE ========== */
 const profileData = ref({
-  name: 'PGS.TS Nguyễn Văn An',
-  role: 'Bác sĩ chuyên khoa',
-  employeeId: 'BS-2024-001',
-  department: 'Khoa Tim mạch',
-  phone: '0909 888 777',
-  email: 'an.nguyen@hospital.vn',
-  address: '121/4a Trung Mỹ Tây, Quận 12, TP.HCM',
-  dob: '1975-08-20',
-  gender: 'Nam',
-  startDate: '2005-01-15',
-  qualification: 'Phó Giáo sư, Tiến sĩ Y khoa — Đại học Y Hà Nội',
-  bio: 'Nguyên Phó Giám đốc Bệnh viện Tim TP.HCM. Chuyên sâu về can thiệp tim mạch, điều trị suy tim và tăng huyết áp. Hơn 20 năm kinh nghiệm lâm sàng.',
+  name: '',
+  role: '',
+  employeeId: '',
+  department: '',
+  phone: '',
+  email: '',
+  address: '',
+  dob: '',
+  gender: '',
+  startDate: '',
+  bio: '',
   avatar: ''
 })
 
 const bookings = ref([])
-const mockMedicalHistory = ref([
-  { date: '15/06/2026', patient: 'Võ Văn Đức', doctor: 'PGS.TS Nguyễn Văn An', diagnose: 'Tăng huyết áp vô căn độ 1, rối loạn lipid máu', treatment: 'Concor 2.5mg sáng, Atorvastatin 20mg tối', lane: 'Làn 2' },
-  { date: '14/06/2026', patient: 'Nguyễn Thị Hồng', doctor: 'PGS.TS Nguyễn Văn An', diagnose: 'Rối loạn dạ dày tá tràng dạng trào ngược (GERD)', treatment: 'Nexium mups 20mg sáng, Phosphalugel khi đau', lane: 'Làn 1' },
-  { date: '13/06/2026', patient: 'Trần Minh Đạt', doctor: 'PGS.TS Nguyễn Văn An', diagnose: 'Viêm phế quản cấp, suy nhược cơ thể', treatment: 'Amoxicillin 500mg sáng tối, Pharmaton trưa', lane: 'Làn 1' }
-])
+const medicalHistory = ref([])
 
-const doctorSchedule = ref('Thứ 2 - Thứ 6 Ca sáng (08:00 - 12:00)')
-const doctorRoom = ref('Phòng 101 (Tim mạch)')
-const currentDoctorName = ref('PGS.TS Nguyễn Văn An')
+const doctorSchedule = ref('Đang tải...')
+const doctorRoom = ref('Đang tải...')
+const currentDoctorName = ref('')
 
 let pollTimer = null
 
@@ -52,85 +48,195 @@ onUnmounted(() => {
   if (pollTimer) clearInterval(pollTimer)
 })
 
-function loadProfile() {
-  const saved = localStorage.getItem('doctorProfile')
-  if (saved) profileData.value = { ...profileData.value, ...JSON.parse(saved) }
-  const user = localStorage.getItem('currentUser')
-  if (user) {
-    const u = JSON.parse(user)
-    if (u.name) profileData.value.name = u.name
-    if (u.email) profileData.value.email = u.email
-    if (u.phone) profileData.value.phone = u.phone
-  }
-  const staffData = localStorage.getItem('hospitalStaff')
-  if (staffData) {
-    const staffList = JSON.parse(staffData)
-    const found = staffList.find(s => s.name.includes(profileData.value.name) || profileData.value.name.includes(s.name))
-    if (found) {
-      if (found.bio) profileData.value.bio = found.bio
-      if (found.specialty) profileData.value.department = 'Khoa ' + found.specialty
-    }
-  }
-}
-
-function handleSaveProfile(updatedProfile) {
-  profileData.value = updatedProfile
-  localStorage.setItem('doctorProfile', JSON.stringify(updatedProfile))
-  
-  // Also sync with hospitalStaff list if it exists
-  const staffData = localStorage.getItem('hospitalStaff')
-  if (staffData) {
-    let staffList = JSON.parse(staffData)
-    const idx = staffList.findIndex(s => s.name.includes(updatedProfile.name) || updatedProfile.name.includes(s.name))
-    if (idx !== -1) {
-      staffList[idx].bio = updatedProfile.bio
-      localStorage.setItem('hospitalStaff', JSON.stringify(staffList))
-    }
-  }
-  
-  alert('✅ Đã lưu thông tin cá nhân thành công!')
-}
-
-function loadDoctorSchedule() {
+async function loadProfile() {
   const userJson = localStorage.getItem('currentUser')
   if (userJson) {
     const user = JSON.parse(userJson)
-    currentDoctorName.value = user.name || currentDoctorName.value
-    const staffData = localStorage.getItem('hospitalStaff')
-    if (staffData) {
-      const staffList = JSON.parse(staffData)
-      const found = staffList.find(s => s.name.includes(user.name) || user.name.includes(s.name))
-      if (found) {
-        doctorSchedule.value = found.schedule || doctorSchedule.value
-        doctorRoom.value = found.room || doctorRoom.value
+    const userName = user.hoTen || user.fullName || user.name || ''
+
+    try {
+      const resBS = await axios.get('/api/bac-si')
+      const doc = resBS.data.find(d => d.hoTen === userName || d.maTaiKhoan === user.id)
+      
+      if (doc) {
+        profileData.value.name = doc.hoTen || currentDoctorName.value
+        profileData.value.role = doc.chucVu || doc.vaiTro || 'Bác sĩ chuyên khoa'
+        profileData.value.employeeId = doc.id ? `Mã nhân viên ${doc.id}` : ''
+        profileData.value.department = doc.chuyenKhoa || doc.tenKhoa || ''
+        profileData.value.phone = doc.soDienThoai || (doc.taiKhoan && doc.taiKhoan.soDienThoai) || ''
+        profileData.value.email = doc.email || (doc.taiKhoan && doc.taiKhoan.email) || ''
+        profileData.value.address = doc.diaChi || ''
+        
+        profileData.value.dob = doc.ngaySinh || ''
+        const gender = (doc.gioiTinh || '').toLowerCase()
+        profileData.value.gender = (gender === 'nu' || gender === 'nữ') ? 'Nữ' : (gender === 'nam' ? 'Nam' : 'Nam')
+        profileData.value.startDate = doc.ngayLam || ''
+        profileData.value.avatar = doc.anhNhanVien || ''
+        
+        try {
+          const resBio = await axios.get(`/api/bio-bac-si/tai-khoan/${user.id}`)
+          if (resBio.data) {
+            profileData.value.bio = resBio.data.noiDung || ''
+          }
+        } catch (e) {
+          profileData.value.bio = ''
+        }
       }
+    } catch (err) {
+      console.error('Lỗi tải thông tin bác sĩ:', err)
     }
   }
 }
 
-function loadPatients() {
-  const data = localStorage.getItem('patientBookings')
-  if (data) bookings.value = JSON.parse(data)
+async function handleSaveProfile(updatedProfile) {
+  profileData.value = updatedProfile
+  
+  const userJson = localStorage.getItem('currentUser')
+  if (userJson) {
+    const user = JSON.parse(userJson)
+    try {
+      await axios.put(`/api/bio-bac-si/tai-khoan/${user.id}`, {
+        maTaiKhoan: user.id,
+        noiDung: updatedProfile.bio || ' '
+      })
+      alert('✅ Đã lưu thông tin cá nhân thành công!')
+    } catch (err) {
+      console.error(err)
+      alert('❌ Lỗi khi lưu tiểu sử!')
+    }
+  } else {
+    alert('✅ Đã lưu thông tin cá nhân thành công!')
+  }
+}
+
+async function loadDoctorSchedule() {
+  const userJson = localStorage.getItem('currentUser')
+  if (userJson) {
+    const user = JSON.parse(userJson)
+    const userName = user.hoTen || user.fullName || user.name || ''
+    currentDoctorName.value = userName || currentDoctorName.value
+    
+    try {
+      const resBS = await axios.get('/api/bac-si')
+      const doc = resBS.data.find(d => d.hoTen === userName || d.taiKhoan?.id === user.id)
+      
+      if (doc) {
+        const docId = doc.id
+        const resCa = await axios.get(`/api/ca-lam-viec/doctor/${docId}`)
+        if (resCa.data && resCa.data.length > 0) {
+          const shift = resCa.data[0]
+          
+          let ngayLamStr = shift.ngayLam
+          if (ngayLamStr && ngayLamStr.includes('-')) {
+             const p = ngayLamStr.split('-')
+             if (p.length === 3) ngayLamStr = `${p[2]}/${p[1]}/${p[0]}`
+          }
+          
+          doctorSchedule.value = `${shift.tenCa} - ${ngayLamStr} (${shift.gioBatDau} - ${shift.gioKetThuc})`
+          doctorRoom.value = `Phòng ${shift.phongKham || 'chưa phân'}`
+        } else {
+          doctorSchedule.value = 'Chưa có lịch trực'
+          doctorRoom.value = 'Chưa phân phòng'
+        }
+      }
+    } catch (err) {
+      console.error('Lỗi tải lịch trực bác sĩ:', err)
+    }
+  }
+}
+
+async function loadPatients() {
+  try {
+    const userJson = localStorage.getItem('currentUser')
+    if (!userJson) return
+    const user = JSON.parse(userJson)
+    const userName = user.hoTen || user.fullName || user.name || ''
+    
+    // 1. Tải danh sách lịch hẹn đặt trước từ API
+    const resHen = await axios.get('/api/dieu-duong/lich-hen')
+    const mapped = resHen.data
+      .filter(lh => lh.doctorName === userName)
+      .map(lh => {
+        const isPaid = lh.soThuTu != null || lh.trangThai === 'DA_XAC_NHAN';
+        const paymentStatus = isPaid ? 'Đã thanh toán' : 'Chưa thanh toán';
+
+        let status = 'Chờ khám';
+        if (lh.trangThai === 'DA_HUY') {
+          status = 'Đã hủy';
+        } else if (lh.soThuTuTrangThai === 'DANG_KHAM') {
+          status = 'Đang khám';
+        } else if (lh.soThuTuTrangThai === 'HOAN_THANH') {
+          status = 'Đã khám';
+        } else if (lh.soThuTuTrangThai === 'CHO_GOI' || (isPaid && lh.soThuTu != null && lh.soThuTu > 0)) {
+          if (lh.lanKham === 'KHAM_LAI') {
+            status = 'Làn 2';
+          } else {
+            status = 'Làn 1';
+          }
+        }
+
+        return {
+          id: lh.id,
+          code: 'BV-' + (30000 + lh.id),
+          stt: lh.soThuTu || 0,
+          fullName: lh.patientName,
+          gender: lh.gender || 'Nam',
+          phone: lh.phone || '',
+          email: lh.email || '',
+          address: lh.address || '',
+          department: lh.departmentName || 'Nội tổng quát',
+          doctor: lh.doctorName,
+          date: lh.ngayHen,
+          timeSlot: lh.khungGio,
+          symptoms: lh.trieuChung,
+          paymentMethod: lh.phuongThucThanhToan === 'ONLINE' ? 'Online' : 'Tại quầy',
+          paymentStatus: paymentStatus,
+          status: status,
+          room: lh.phongKham || 'Chờ xếp phòng'
+        }
+      })
+
+    // 2. Tải danh sách đơn thuốc có trạng thái yêu cầu sửa đổi
+    const resPres = await axios.get('/api/don-thuoc/all')
+    const editPresList = resPres.data
+      .filter(p => p.trangThai === 'YEU_CAU_SUA_DON' && p.bacSi?.hoTen === userName)
+      .map(p => ({
+        id: p.id, // Dùng ID đơn thuốc làm ID hàng chờ tạm
+        isPrescriptionEdit: true,
+        code: 'DT-' + p.id,
+        prescriptionCode: p.id,
+        stt: 0,
+        fullName: p.benhNhan?.hoTen || 'Bệnh nhân',
+        gender: p.benhNhan?.gioiTinh || 'Nam',
+        phone: p.benhNhan?.taiKhoan?.soDienThoai || '',
+        email: p.benhNhan?.taiKhoan?.email || '',
+        address: p.benhNhan?.diaChi || '',
+        department: p.bacSi?.tenKhoa || 'Khoa Dược',
+        doctor: p.bacSi?.hoTen,
+        date: p.ngayTao,
+        timeSlot: 'Hàng chờ sửa đơn',
+        symptoms: 'Yêu cầu sửa đơn thuốc thực tế tại quầy',
+        paymentMethod: 'Tiền mặt',
+        paymentStatus: 'Đã thanh toán',
+        status: 'Yêu cầu sửa đơn',
+        room: 'Nhà thuốc'
+      }))
+
+    bookings.value = [...mapped, ...editPresList]
+  } catch (err) {
+    console.error('Lỗi tải danh sách bệnh nhân cho bác sĩ:', err)
+  }
 }
 
 function loadMedicalHistory() {
-  const saved = localStorage.getItem('hospitalMedicalHistory')
-  if (saved) {
-    mockMedicalHistory.value = JSON.parse(saved)
-  } else {
-    localStorage.setItem('hospitalMedicalHistory', JSON.stringify(mockMedicalHistory.value))
-  }
+  // Không dựng lịch sử giả. Danh sách giữ rỗng cho tới khi backend có API bệnh án theo bác sĩ.
+  medicalHistory.value = []
 }
 
 function updateBookings(newBookings) {
   bookings.value = newBookings
-  localStorage.setItem('patientBookings', JSON.stringify(newBookings))
 }
 
-function updateHistory(newHistory) {
-  mockMedicalHistory.value = newHistory
-  localStorage.setItem('hospitalMedicalHistory', JSON.stringify(newHistory))
-}
 </script>
 
 <template>
@@ -140,11 +246,12 @@ function updateHistory(newHistory) {
       <div class="space-y-6">
         <!-- Brand/User Header -->
         <div class="flex items-center gap-3 p-2 pb-4 border-b border-gray-100">
-          <img 
-            src="https://i.ibb.co/4gXZ9qs4/z7939748517288-6fea6e7a88629fd0c0ef6ce9326fd25f.png" 
-            alt="Logo" 
-            class="w-10 h-10 object-contain rounded-lg bg-gray-50 p-0.5 shadow-sm"
-          />
+          <div v-if="profileData.avatar" class="w-12 h-12 rounded-full shadow-sm border border-sky-100 overflow-hidden bg-white">
+            <img :src="profileData.avatar" alt="Doctor Avatar" class="w-full h-full object-cover" />
+          </div>
+          <div v-else class="w-12 h-12 rounded-full shadow-sm border border-sky-100 bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white text-xl font-bold">
+            {{ currentDoctorName.replace(/^(GS\.TS|PGS\.TS|TS\.BS|ThS\.BS|BS)\s*/, '').charAt(0) || 'U' }}
+          </div>
           <div>
             <h4 class="text-sm font-bold text-gray-800">Bác Sĩ Điều Trị</h4>
             <span class="text-xs text-sky-600 font-semibold">{{ currentDoctorName }}</span>
@@ -200,9 +307,7 @@ function updateHistory(newHistory) {
         </nav>
       </div>
 
-      <div class="p-2 border-t text-xs text-gray-400 text-center">
-        Doctor Portal v2.0
-      </div>
+
     </aside>
 
     <!-- Main Content Area -->
@@ -210,14 +315,13 @@ function updateHistory(newHistory) {
       <BacSiCheckup 
         v-if="activeMenu === 'checkup'" 
         :bookings="bookings" 
-        :mockMedicalHistory="mockMedicalHistory"
+        :medicalHistory="medicalHistory"
         :currentDoctorName="currentDoctorName"
         @update-bookings="updateBookings"
-        @update-history="updateHistory"
       />
       <BacSiHistory 
         v-else-if="activeMenu === 'history'" 
-        :mockMedicalHistory="mockMedicalHistory" 
+        :medicalHistory="medicalHistory"
       />
       <BacSiSchedule 
         v-else-if="activeMenu === 'schedule'" 

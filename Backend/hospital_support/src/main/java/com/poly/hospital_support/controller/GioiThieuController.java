@@ -16,6 +16,19 @@ public class GioiThieuController {
 
     @GetMapping
     public ResponseEntity<GioiThieu> getIntroduction() {
-        return ResponseEntity.ok(gioiThieuService.getIntroduction());
+        return ResponseEntity.ok(
+                gioiThieuService.getIntroduction()
+        );
+    }
+
+    @PutMapping
+    public ResponseEntity<GioiThieu> updateIntroduction(
+            @RequestBody GioiThieu gioiThieu) {
+
+        return ResponseEntity.ok(
+                gioiThieuService.updateIntroduction(
+                        gioiThieu
+                )
+        );
     }
 }

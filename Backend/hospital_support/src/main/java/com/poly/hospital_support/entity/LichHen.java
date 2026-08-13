@@ -23,7 +23,7 @@ public class LichHen {
     private BenhNhan benhNhan;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "ma_bac_si", nullable = false)
+    @JoinColumn(name = "ma_bac_si", nullable = true)
     private NhanVien bacSi;
 
     @Column(name = "ngay_hen", nullable = false)

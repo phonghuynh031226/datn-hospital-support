@@ -25,34 +25,32 @@ public class ThanhToanLichHen {
     @Column(name = "so_tien", nullable = false, columnDefinition = "DECIMAL(12,2) DEFAULT 0")
     private BigDecimal soTien;
 
-    /**
-     * 'ONLINE' | 'TAI_QUAY'
-     */
-    @Column(name = "phuong_thuc", nullable = false, length = 30,
-            columnDefinition = "VARCHAR(30) DEFAULT 'TAI_QUAY'")
+    @Column(name = "phuong_thuc", nullable = false, length = 30, columnDefinition = "VARCHAR(30) DEFAULT 'TAI_QUAY'")
     private String phuongThuc;
 
-    /**
-     * 'CHO_THANH_TOAN' | 'DA_THANH_TOAN'
-     */
-    @Column(name = "trang_thai", nullable = false, length = 30,
-            columnDefinition = "VARCHAR(30) DEFAULT 'CHO_THANH_TOAN'")
+    @Column(name = "trang_thai", nullable = false, length = 30, columnDefinition = "VARCHAR(30) DEFAULT 'CHO_THANH_TOAN'")
     private String trangThai;
 
-    /** Điều dưỡng thu tiền tại quầy (NULL nếu thanh toán online) */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ma_nhan_vien_thu")
     private NhanVien nhanVienThu;
 
-    /** Mã đơn hàng MoMo - dùng để nhận IPN callback */
-    @Column(name = "momo_order_id", length = 200)
-    private String momoOrderId;
+    /** Mã đơn hàng/giao dịch của cổng thanh toán dùng để đối soát/IPN callback */
+    @Column(name = "ma_giao_dich", length = 200)
+    private String maGiaoDich;
 
-    /** URL thanh toán MoMo - trả về cho client */
-    @Column(name = "momo_pay_url", length = 500)
-    private String momoPayUrl;
+    /** URL thanh toán trả về từ cổng thanh toán để điều hướng client */
+    @Column(name = "pay_url", length = 1000)
+    private String payUrl;
 
-    @Column(name = "ngay_tao", insertable = false, updatable = false,
-            columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
+    /** Nhà cung cấp dịch vụ thanh toán (MOMO, VNPAY, ZALOPAY,...) */
+    @Column(name = "nha_cung_cap", length = 50)
+    private String nhaCungCap;
+
+    @Column(name = "ngay_tao", insertable = false, updatable = false, columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime ngayTao;
+
+    @Column(name = "vnpay_transaction_id") // hoặc tên cột tương ứng trong database của bạn
+    private String vnpayTransactionId;
+
 }

@@ -18,7 +18,7 @@ onMounted(async () => {
 
 async function loadCategories() {
   try {
-    const res = await axios.get('http://localhost:8080/api/danh-muc-tin-tuc')
+    const res = await axios.get('/api/danh-muc-tin-tuc')
     categories.value = [{ id: 'ALL', tenDanhMuc: 'Tất cả' }, ...res.data]
   } catch (err) {
     console.error(err)
@@ -38,7 +38,7 @@ async function loadNews(isLoadMore = false) {
       currentPage.value++
     }
     
-    let url = `http://localhost:8080/api/tin-tuc?page=${currentPage.value}&size=6`
+    let url = `/api/tin-tuc?page=${currentPage.value}&size=6`
     if (selectedCategory.value !== 'ALL') {
       url += `&categoryId=${selectedCategory.value}`
     }
@@ -49,7 +49,7 @@ async function loadNews(isLoadMore = false) {
     const res = await axios.get(url)
     const newArticles = res.data.content.map(item => ({
       id: item.id,
-      image: item.anhDaiDien || 'https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=600&q=80',
+      image: item.anhDaiDien || '',
       title: item.tieuDe,
       summary: item.noiDung ? item.noiDung.replace(/<[^>]*>/g, '').substring(0, 150) + '...' : '',
       date: item.ngayTao ? new Date(item.ngayTao).toLocaleDateString('vi-VN') : '',

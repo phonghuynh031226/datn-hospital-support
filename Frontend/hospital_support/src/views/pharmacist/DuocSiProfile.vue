@@ -1,5 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue'
+import axios from 'axios'
 
 const props = defineProps({
   currentUser: {
@@ -13,6 +14,14 @@ const emit = defineEmits(['save-profile'])
 const isEditingProfile = ref(false)
 const localProfile = ref(JSON.parse(JSON.stringify(props.currentUser)))
 
+const showChangePasswordModal = ref(false)
+const isChangingPassword = ref(false)
+const passwordForm = ref({
+  oldPassword: '',
+  newPassword: '',
+  confirmPassword: ''
+})
+
 watch(() => props.currentUser, (newVal) => {
   localProfile.value = JSON.parse(JSON.stringify(newVal))
 }, { deep: true })
@@ -21,139 +30,153 @@ function saveProfile() {
   emit('save-profile', localProfile.value)
   isEditingProfile.value = false
 }
+
+async function handleChangePassword() {
+  if (!passwordForm.value.oldPassword || !passwordForm.value.newPassword) {
+    alert("Vui lòng nhập đầy đủ thông tin!")
+    return
+  }
+  if (passwordForm.value.newPassword !== passwordForm.value.confirmPassword) {
+    alert("Mật khẩu mới và xác nhận không khớp!")
+    return
+  }
+  
+  const userJson = localStorage.getItem('currentUser')
+  if (!userJson) return
+  const user = JSON.parse(userJson)
+
+  try {
+    isChangingPassword.value = true
+    await axios.post(`/api/auth/change-password/${user.id}`, {
+      oldPassword: passwordForm.value.oldPassword,
+      newPassword: passwordForm.value.newPassword
+    })
+    alert('✅ Đổi mật khẩu thành công!')
+    showChangePasswordModal.value = false
+    passwordForm.value = { oldPassword: '', newPassword: '', confirmPassword: '' }
+  } catch (err) {
+    alert(err.response?.data?.message || '❌ Lỗi khi đổi mật khẩu!')
+  } finally {
+    isChangingPassword.value = false
+  }
+}
+
+function formatDisplayDate(dStr) {
+  if (!dStr) return 'Chưa cập nhật'
+  const parts = dStr.split('T')[0].split('-')
+  if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`
+  
+  if (dStr.includes('/')) return dStr
+  return dStr
+}
 </script>
 
 <template>
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-fade-in bg-gray-50 p-6 md:p-8 min-h-[calc(100vh-112px)]">
-    
-    <div class="lg:col-span-5 flex flex-col items-center">
-      <div class="w-full max-w-[320px] bg-gradient-to-br from-blue-500 via-sky-600 to-blue-700 border border-blue-400 rounded-3xl p-6 shadow-2xl relative overflow-hidden flex flex-col justify-between items-center text-center space-y-6 aspect-[2/3] group transition-all duration-350 hover:shadow-blue-500/15 text-white">
-        <div class="absolute top-8 left-6 w-10 h-8 rounded bg-gradient-to-br from-amber-300 to-amber-600 border border-amber-400 flex flex-col justify-between p-1 opacity-90">
-          <div class="flex justify-between"><span class="w-2 h-0.5 bg-slate-900/20"></span><span class="w-2 h-0.5 bg-slate-900/20"></span></div>
-          <div class="w-full h-px bg-slate-900/20"></div>
-          <div class="flex justify-between"><span class="w-2 h-0.5 bg-slate-900/20"></span><span class="w-2 h-0.5 bg-slate-900/20"></span></div>
-        </div>
-
-        <div class="w-full flex justify-end">
-          <div>
-            <h5 class="text-[9px] font-black text-blue-100 tracking-widest text-right">METRO HOSPITAL</h5>
-            <span class="text-[8px] text-blue-200/90 block font-bold text-right uppercase mt-0.5">Thẻ nhân viên nội bộ</span>
-          </div>
-        </div>
-
-        <div class="relative">
-          <div class="w-28 h-28 rounded-full border-2 border-white/40 overflow-hidden shadow-lg p-1 bg-white">
-            <img :src="localProfile.avatar" alt="Avatar" class="w-full h-full object-cover rounded-full" />
-          </div>
-          <span class="absolute bottom-1 right-2 w-4 h-4 bg-emerald-500 border-2 border-blue-600 rounded-full shadow" title="Đang trực tuyến"></span>
-        </div>
-
-        <div class="space-y-1">
-          <h3 class="text-lg font-black tracking-wide text-white">{{ localProfile.fullName }}</h3>
-          <p class="text-[10px] text-blue-100 font-bold uppercase tracking-wider">{{ localProfile.specialty }}</p>
-          <p class="text-[9px] text-blue-200/80 font-mono">{{ localProfile.department }}</p>
-        </div>
-
-        <div class="w-full space-y-1.5 flex flex-col items-center">
-          <div class="w-full h-8 bg-white rounded-lg flex items-center justify-around px-4 overflow-hidden shadow-inner">
-            <div class="w-0.5 h-6 bg-slate-900"></div>
-            <div class="w-1 h-6 bg-slate-900"></div>
-            <div class="w-px h-6 bg-slate-900"></div>
-            <div class="w-1.5 h-6 bg-slate-900"></div>
-            <div class="w-0.5 h-6 bg-slate-900"></div>
-            <div class="w-px h-6 bg-slate-900"></div>
-            <div class="w-2 h-6 bg-slate-900"></div>
-            <div class="w-px h-6 bg-slate-900"></div>
-            <div class="w-0.5 h-6 bg-slate-900"></div>
-            <div class="w-1 h-6 bg-slate-900"></div>
-            <div class="w-1.5 h-6 bg-slate-900"></div>
-            <div class="w-px h-6 bg-slate-900"></div>
-            <div class="w-0.5 h-6 bg-slate-900"></div>
-          </div>
-          <span class="font-mono text-[9px] text-blue-100/90 tracking-widest uppercase font-bold">{{ localProfile.staffId }}</span>
-        </div>
-
-        <div class="w-full border-t border-white/20 pt-3 flex justify-between items-center text-[9px] text-blue-100/80">
-          <span>Ngày cấp: {{ localProfile.joinDate }}</span>
-          <span class="text-emerald-350 font-bold flex items-center gap-1">
-            <span class="w-1.5 h-1.5 bg-emerald-450 rounded-full animate-ping"></span> RFID ACTIVE
-          </span>
-        </div>
+  <div class="p-6 md:p-8 space-y-6 animate-fade-in bg-gray-50 min-h-[calc(100vh-112px)]">
+    <div class="flex items-end justify-between">
+      <div>
+        <h2 class="text-2xl font-black text-gray-800">Thông tin cá nhân</h2>
+        <p class="text-sm text-gray-400">Hồ sơ dược sĩ và thông tin nghề nghiệp của bạn.</p>
       </div>
-      <p class="text-[10px] text-slate-505 text-center mt-3 max-w-[280px]">
-        * Thẻ nhân viên được tích hợp chip cảm ứng RFID dùng để mở khóa kho và đăng nhập thiết bị chuyên dụng tại quầy thuốc.
-      </p>
-    </div>
-
-    <div class="lg:col-span-7 bg-white p-6 rounded-3xl border border-blue-100 shadow-sm space-y-6">
-      <div class="flex justify-between items-center border-b border-blue-50 pb-3">
-        <h3 class="text-base font-bold text-slate-800">Thông Tin Hồ Sơ Cá Nhân</h3>
-        <button 
-          @click="isEditingProfile ? saveProfile() : (isEditingProfile = true)"
-          class="py-1.5 px-4 font-bold rounded-xl text-xs transition-colors flex items-center gap-1.5 bg-blue-50 text-blue-600 border border-blue-200 hover:bg-blue-100"
-        >
-          <i :class="isEditingProfile ? 'bi bi-check-lg' : 'bi bi-pencil-square'"></i>
-          {{ isEditingProfile ? 'Lưu cập nhật' : 'Chỉnh sửa hồ sơ' }}
+      <div class="flex gap-2">
+        <button @click="showChangePasswordModal = true" class="py-2.5 px-5 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold rounded-xl shadow transition-all flex items-center gap-2">
+          <i class="bi bi-key"></i> Đổi mật khẩu
         </button>
       </div>
+    </div>
 
-      <div v-if="isEditingProfile" class="space-y-4 text-xs">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-[10px] text-slate-505 font-bold uppercase mb-1.5">Họ và tên nhân viên</label>
-            <input type="text" v-model="localProfile.fullName" class="w-full bg-white border border-blue-100 rounded-xl px-3 py-2.5 text-slate-850 focus:outline-none focus:ring-2 focus:ring-blue-100" />
-          </div>
-          <div> 
-            <label class="block text-[10px] text-slate-505 font-bold uppercase mb-1.5">Số điện thoại</label>
-            <input type="tel" v-model="localProfile.phone" class="w-full bg-white border border-blue-100 rounded-xl px-3 py-2.5 text-slate-850 focus:outline-none focus:ring-2 focus:ring-blue-100" />
-          </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Avatar & Summary Card -->
+      <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm text-center">
+        <div v-if="localProfile.avatar" class="w-24 h-24 rounded-full mx-auto shadow-lg overflow-hidden border-2 border-white">
+          <img :src="localProfile.avatar" alt="Avatar" class="w-full h-full object-cover" />
         </div>
-        <div>
-          <label class="block text-[10px] text-slate-505 font-bold uppercase mb-1.5">Địa chỉ Email</label>
-          <input type="email" v-model="localProfile.email" class="w-full bg-white border border-blue-100 rounded-xl px-3 py-2.5 text-slate-850 focus:outline-none focus:ring-2 focus:ring-blue-100" />
+        <div v-else class="w-24 h-24 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 mx-auto flex items-center justify-center text-white text-3xl font-black shadow-lg">
+          {{ (localProfile.fullName || 'DS').charAt(0) }}
         </div>
-        <div>
-          <label class="block text-[10px] text-slate-505 font-bold uppercase mb-1.5">Chức danh / Học hàm học vị</label>
-          <input type="text" v-model="localProfile.specialty" class="w-full bg-white border border-blue-100 rounded-xl px-3 py-2.5 text-slate-850 focus:outline-none focus:ring-2 focus:ring-blue-100" />
-        </div>
-        <div>
-          <label class="block text-[10px] text-slate-505 font-bold uppercase mb-1.5">Bộ phận / Nơi công tác</label>
-          <input type="text" v-model="localProfile.department" class="w-full bg-white border border-blue-100 rounded-xl px-3 py-2.5 text-slate-850 focus:outline-none focus:ring-2 focus:ring-blue-100" />
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" @click="isEditingProfile = false" class="py-2 px-4 border border-slate-200 hover:bg-slate-50 rounded-xl text-slate-500 font-bold text-xs">
-            Hủy bỏ
-          </button>
+        <h3 class="text-lg font-black text-gray-800 mt-4">{{ localProfile.fullName }}</h3>
+        <span class="text-xs bg-sky-100 text-sky-700 font-bold px-3 py-1 rounded-full">{{ localProfile.role || 'Dược Sĩ' }}</span>
+        <div class="mt-4 space-y-2 text-sm text-gray-500">
+          <p v-if="localProfile.staffId"><i class="bi bi-person-vcard text-sky-400 mr-1.5"></i>{{ localProfile.staffId }}</p>
         </div>
       </div>
 
-      <div v-else class="space-y-4 text-xs">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4.5">
-          <div class="bg-slate-50/60 border border-blue-50 p-3.5 rounded-2xl">
-            <span class="text-[9px] text-slate-450 font-bold uppercase tracking-wider block mb-1">Mã nhân viên:</span>
-            <span class="font-mono text-sm font-bold text-slate-800">{{ localProfile.staffId }}</span>
+      <!-- Detail Fields -->
+      <div class="lg:col-span-2 bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+        <h3 class="text-base font-bold text-gray-800 mb-5 flex items-center gap-2"><i class="bi bi-person-vcard text-sky-600"></i>Chi tiết hồ sơ</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Họ và tên</label>
+            <input v-if="isEditingProfile" v-model="localProfile.fullName" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-200" />
+            <p v-else class="text-sm font-semibold text-gray-800 py-2.5">{{ localProfile.fullName || 'Chưa cập nhật' }}</p>
           </div>
-          <div class="bg-slate-50/60 border border-blue-50 p-3.5 rounded-2xl">
-            <span class="text-[9px] text-slate-455 font-bold uppercase tracking-wider block mb-1">Họ & Tên:</span>
-            <span class="text-sm font-bold text-slate-850">{{ localProfile.fullName }}</span>
+          <div>
+            <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Giới tính</label>
+            <select v-if="isEditingProfile" v-model="localProfile.gender" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none">
+              <option>Nam</option><option>Nữ</option>
+            </select>
+            <p v-else class="text-sm font-semibold text-gray-800 py-2.5">{{ localProfile.gender || 'Chưa cập nhật' }}</p>
           </div>
-          <div class="bg-slate-50/60 border border-blue-50 p-3.5 rounded-2xl">
-            <span class="text-[9px] text-slate-455 font-bold uppercase tracking-wider block mb-1">Số điện thoại di động:</span>
-            <span class="font-mono text-sm font-bold text-slate-800">{{ localProfile.phone }}</span>
+          <div>
+            <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Ngày sinh</label>
+            <input v-if="isEditingProfile" v-model="localProfile.ngaySinh" type="date" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-200" />
+            <p v-else class="text-sm font-semibold text-gray-800 py-2.5">{{ formatDisplayDate(localProfile.ngaySinh) }}</p>
           </div>
-          <div class="bg-slate-50/60 border border-blue-50 p-3.5 rounded-2xl">
-            <span class="text-[9px] text-slate-455 font-bold uppercase tracking-wider block mb-1">Địa chỉ hòm thư điện tử:</span>
-            <span class="text-sm font-bold text-slate-850">{{ localProfile.email }}</span>
+          <div>
+            <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Số điện thoại</label>
+            <input v-if="isEditingProfile" v-model="localProfile.phone" type="tel" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-200" />
+            <p v-else class="text-sm font-semibold text-gray-800 py-2.5">{{ localProfile.phone || 'Chưa cập nhật' }}</p>
           </div>
-          <div class="bg-slate-50/60 border border-blue-50 p-3.5 rounded-2xl">
-            <span class="text-[9px] text-slate-455 font-bold uppercase tracking-wider block mb-1">Bằng cấp & Chức danh:</span>
-            <span class="text-sm font-bold text-slate-850">{{ localProfile.specialty }}</span>
+          <div>
+            <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Email</label>
+            <input v-if="isEditingProfile" v-model="localProfile.email" type="email" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-200" />
+            <p v-else class="text-sm font-semibold text-gray-800 py-2.5">{{ localProfile.email || 'Chưa cập nhật' }}</p>
           </div>
-          <div class="bg-slate-50/60 border border-blue-50 p-3.5 rounded-2xl">
-            <span class="text-[9px] text-slate-455 font-bold uppercase tracking-wider block mb-1">Vị trí đảm nhận:</span>
-            <span class="text-sm font-bold text-slate-850">{{ localProfile.department }}</span>
+          <div>
+            <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Ngày vào làm</label>
+            <input v-if="isEditingProfile" v-model="localProfile.joinDate" type="date" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-200" />
+            <p v-else class="text-sm font-semibold text-gray-800 py-2.5">{{ formatDisplayDate(localProfile.joinDate) }}</p>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Địa chỉ</label>
+            <input v-if="isEditingProfile" v-model="localProfile.address" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-200" />
+            <p v-else class="text-sm font-semibold text-gray-800 py-2.5">{{ localProfile.address || 'Chưa cập nhật' }}</p>
           </div>
         </div>
+        <div v-if="isEditingProfile" class="flex gap-3 mt-6 pt-4 border-t border-gray-100">
+          <button @click="isEditingProfile = false" class="py-2.5 px-5 border border-gray-200 rounded-xl text-sm font-bold text-gray-600 hover:bg-gray-50">Hủy</button>
+          <button @click="saveProfile" class="py-2.5 px-5 bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold rounded-xl shadow">Lưu thay đổi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div v-if="showChangePasswordModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl animate-fade-in-up">
+      <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="bi bi-shield-lock text-orange-500"></i> Đổi mật khẩu</h3>
+      
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-semibold text-gray-600 mb-1">Mật khẩu cũ</label>
+          <input type="password" v-model="passwordForm.oldPassword" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-sky-200 focus:outline-none" placeholder="Nhập mật khẩu hiện tại" />
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-gray-600 mb-1">Mật khẩu mới</label>
+          <input type="password" v-model="passwordForm.newPassword" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-sky-200 focus:outline-none" placeholder="Nhập mật khẩu mới" />
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-gray-600 mb-1">Xác nhận mật khẩu mới</label>
+          <input type="password" v-model="passwordForm.confirmPassword" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-sky-200 focus:outline-none" placeholder="Nhập lại mật khẩu mới" />
+        </div>
+      </div>
+      
+      <div class="flex justify-end gap-3 mt-6">
+        <button @click="showChangePasswordModal = false" :disabled="isChangingPassword" class="px-5 py-2 rounded-xl border text-gray-600 hover:bg-gray-50 font-semibold">Hủy</button>
+        <button @click="handleChangePassword" :disabled="isChangingPassword" class="px-5 py-2 rounded-xl bg-orange-500 text-white hover:bg-orange-600 font-semibold flex items-center gap-2">
+          <i v-if="isChangingPassword" class="bi bi-arrow-repeat animate-spin"></i>
+          Lưu mật khẩu
+        </button>
       </div>
     </div>
   </div>

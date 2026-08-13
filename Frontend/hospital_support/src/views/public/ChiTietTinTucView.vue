@@ -15,11 +15,11 @@ const currentId = computed(() => parseInt(route.params.id) || 1)
 
 async function loadArticle() {
   try {
-    const res = await axios.get(`http://localhost:8080/api/tin-tuc/${currentId.value}`)
+    const res = await axios.get(`/api/tin-tuc/${currentId.value}`)
     const item = res.data
     article.value = {
       id: item.id,
-      image: item.anhDaiDien || 'https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=600&q=80',
+      image: item.anhDaiDien || '',
       title: item.tieuDe,
       category: item.danhMuc ? item.danhMuc.tenDanhMuc : 'Tin tức',
       author: 'Ban Biên Tập',
@@ -28,13 +28,13 @@ async function loadArticle() {
     }
     
     // Load some related/other articles
-    const relatedRes = await axios.get(`http://localhost:8080/api/tin-tuc?size=3`)
+    const relatedRes = await axios.get(`/api/tin-tuc?size=3`)
     relatedArticles.value = relatedRes.data.content
       .filter(a => a.id !== item.id)
       .slice(0, 2)
       .map(r => ({
         id: r.id,
-        image: r.anhDaiDien || 'https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=600&q=80',
+        image: r.anhDaiDien || '',
         title: r.tieuDe,
         category: r.danhMuc ? r.danhMuc.tenDanhMuc : 'Tin tức',
         date: r.ngayTao ? new Date(r.ngayTao).toLocaleDateString('vi-VN') : ''

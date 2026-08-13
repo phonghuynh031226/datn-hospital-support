@@ -19,4 +19,25 @@ public class ViTriPhongController {
     public ResponseEntity<List<ViTriPhong>> getRooms() {
         return ResponseEntity.ok(viTriPhongService.getRooms());
     }
+
+    @GetMapping("/sodo/{soDoId}")
+    public ResponseEntity<List<ViTriPhong>> getRoomsByFloor(@PathVariable Integer soDoId) {
+        return ResponseEntity.ok(viTriPhongService.getRoomsByFloor(soDoId));
+    }
+
+    @PostMapping
+    public ResponseEntity<ViTriPhong> createRoom(@RequestBody ViTriPhong room) {
+        return ResponseEntity.ok(viTriPhongService.save(room));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ViTriPhong> updateRoom(@PathVariable Integer id, @RequestBody ViTriPhong room) {
+        return ResponseEntity.ok(viTriPhongService.update(id, room));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteRoom(@PathVariable Integer id) {
+        viTriPhongService.delete(id);
+        return ResponseEntity.ok(java.util.Map.of("message", "Xóa phòng thành công"));
+    }
 }

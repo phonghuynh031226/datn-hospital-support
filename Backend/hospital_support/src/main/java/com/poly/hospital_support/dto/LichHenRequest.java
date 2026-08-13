@@ -16,4 +16,5 @@ public class LichHenRequest {
     private LocalDate ngayHen;
     private String khungGio;
     private String trieuChung;
+    private String phuongThucThanhToan; // ONLINE | TAI_QUAY
 }

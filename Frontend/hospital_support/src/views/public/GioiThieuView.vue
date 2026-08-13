@@ -7,10 +7,7 @@ const route = useRoute()
 const router = useRouter()
 
 const activeTab = ref('intro')
-const hospitalIntro = ref(`<h2 style="text-align: center; color: #1e3a8a;"><strong>HỆ THỐNG Y TẾ BỆNH VIỆN ĐA KHOA QUỐC TẾ</strong></h2>` +
-  `<p style="text-align: center; font-style: italic; color: #4b5563;">Hệ thống y tế hiện đại, uy tín hàng đầu — Nơi sức khỏe của bạn là ưu tiên số một</p>` +
-  `<hr />` +
-  `<p>Bệnh viện Đa khoa Quốc tế tự hào là một trong những cơ sở y tế hàng đầu Việt Nam cung cấp dịch vụ khám chữa bệnh chất lượng cao theo tiêu chuẩn quốc tế. Với triết lý <strong>"Tận tâm vì sức khỏe người bệnh"</strong>, chúng tôi không ngừng cải tiến quy trình, đầu tư trang thiết bị công nghệ hiện đại và quy tụ đội ngũ chuyên gia, y bác sĩ đầu ngành nhằm đem lại trải nghiệm y tế hoàn hảo nhất.</p>`)
+const hospitalIntro = ref('')
 
 onMounted(async () => {
   if (route.query.tab) {
@@ -24,7 +21,7 @@ onMounted(async () => {
 
 async function loadIntro() {
   try {
-    const res = await axios.get('http://localhost:8080/api/gioi-thieu')
+    const res = await axios.get('/api/gioi-thieu')
     if (res.data && res.data.noiDung) {
       hospitalIntro.value = res.data.noiDung
     }
@@ -45,8 +42,8 @@ const floors = ref({})
 
 async function loadHospitalMap() {
   try {
-    const resFloors = await axios.get('http://localhost:8080/api/so-do-benh-vien')
-    const resRooms = await axios.get('http://localhost:8080/api/vi-tri-phong')
+    const resFloors = await axios.get('/api/so-do-benh-vien')
+    const resRooms = await axios.get('/api/vi-tri-phong')
     
     const tempFloors = {}
     resFloors.data.forEach(f => {
@@ -140,7 +137,7 @@ const departments = ref([])
 
 async function loadDepartments() {
   try {
-    const res = await axios.get('http://localhost:8080/api/khoa')
+    const res = await axios.get('/api/khoa')
     if (res.data && res.data.length > 0) {
       departments.value = res.data.map(item => {
         let type = 'CLINICAL'
@@ -200,7 +197,7 @@ function extractTitle(name) {
 
 async function loadDoctors() {
   try {
-    const res = await axios.get('http://localhost:8080/api/bac-si')
+    const res = await axios.get('/api/bac-si')
     if (res.data && res.data.length > 0) {
       doctors.value = res.data.map((s, index) => {
         return {
@@ -227,7 +224,7 @@ async function loadDoctors() {
 async function viewDoctorDetail(doc) {
   selectedDoctor.value = doc
   try {
-    const res = await axios.get(`http://localhost:8080/api/bac-si/${doc.id}`)
+    const res = await axios.get(`/api/bac-si/${doc.id}`)
     if (res.data && res.data.bio) {
       selectedDoctor.value.bio = res.data.bio
     }

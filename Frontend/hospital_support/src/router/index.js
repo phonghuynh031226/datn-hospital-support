@@ -3,6 +3,8 @@ import { createRouter, createWebHistory } from 'vue-router'
 /* ====== Public Views ====== */
 import HomeView from '../views/public/TrangChuView.vue'
 
+
+
 const routes = [
   /* ---------- Public ---------- */
   {
@@ -77,12 +79,12 @@ const routes = [
   {
     path: '/lich-su-kham',
     name: 'medical-history',
-    component: () => import('../views/patient/LichSuKhamView.vue'),
+    redirect: () => ({ path: '/ho-so', query: { tab: 'history' } }),
   },
   {
     path: '/don-thuoc',
     name: 'prescriptions',
-    component: () => import('../views/patient/DonThuocView.vue'),
+    redirect: () => ({ path: '/ho-so', query: { tab: 'history' } }),
   },
   {
     path: '/so-do',
@@ -120,6 +122,11 @@ const routes = [
     name: 'pharmacist-dashboard',
     component: () => import('../views/pharmacist/DuocSiDashboard.vue'),
   },
+  {
+    path: '/duoc-si/vnpay-callback',
+    name: 'DuocSiVNPayCallback',
+    component: () => import('../views/pharmacist/DuocSiDashboard.vue')
+  },
 
   /* ---------- Warehouse ---------- */
   {
@@ -128,6 +135,8 @@ const routes = [
     component: () => import('../views/warehouse/KhoThuocDashboard.vue'),
   },
 
+
+
   /* ---------- Director ---------- */
   {
     path: '/giam-doc',
@@ -135,6 +144,8 @@ const routes = [
     component: () => import('../views/director/GiamDocDashboard.vue'),
   },
 ]
+
+
 
 const router = createRouter({
   history: createWebHistory(),
@@ -146,62 +157,74 @@ const router = createRouter({
   },
 })
 
-router.beforeEach((to, from, next) => {
+
+router.beforeEach((to, from) => {
+
   const userJson = localStorage.getItem('currentUser')
-  const currentUser = userJson ? JSON.parse(userJson) : null
+  const accessToken = localStorage.getItem('accessToken')
+  let currentUser = null
+
+  try {
+    currentUser = userJson && accessToken ? JSON.parse(userJson) : null
+  } catch (error) {
+    console.error('Dữ liệu đăng nhập không hợp lệ:', error)
+    localStorage.removeItem('currentUser')
+  }
+
   const userRole = currentUser ? currentUser.role : null
 
   // 1. Danh sách đường dẫn cho từng vai trò
   const patientPaths = ['/dat-lich', '/ho-so', '/lich-su-kham', '/don-thuoc', '/so-do', '/payment/result']
   const nursePaths = ['/dieu-duong']
   const doctorPaths = ['/bac-si-dashboard', '/ho-so-nhan-vien']
-  const pharmacistPaths = ['/duoc-si']
+  const pharmacistPaths = ['/duoc-si', '/duoc-si/vnpay-callback']
+
   const warehousePaths = ['/kho-thuoc']
   const directorPaths = ['/giam-doc']
   const authPaths = ['/dang-nhap', '/dang-ky', '/quen-mat-khau', '/dat-lai-mat-khau']
 
   // Nếu người dùng đã đăng nhập mà cố truy cập các trang đăng nhập/đăng ký/quên mật khẩu
   if (currentUser && authPaths.includes(to.path)) {
-    if (userRole === 'patient') return next('/dat-lich')
-    if (userRole === 'nurse') return next('/dieu-duong')
-    if (userRole === 'doctor') return next('/bac-si-dashboard')
-    if (userRole === 'pharmacist') return next('/duoc-si')
-    if (userRole === 'warehouse') return next('/kho-thuoc')
-    if (userRole === 'director') return next('/giam-doc')
+    if (userRole === 'patient') return '/dat-lich'
+    if (userRole === 'nurse') return '/dieu-duong'
+    if (userRole === 'doctor') return '/bac-si-dashboard'
+    if (userRole === 'pharmacist') return '/duoc-si'
+    if (userRole === 'warehouse') return '/kho-thuoc'
+    if (userRole === 'director') return '/giam-doc'
   }
 
   // Kiểm tra quyền hạn truy cập của người dùng
   if (patientPaths.includes(to.path)) {
-    if (!currentUser) return next('/dang-nhap')
-    if (userRole !== 'patient') return next('/')
+    if (!currentUser) return '/dang-nhap'
+    if (userRole !== 'patient') return '/'
   }
-  
+
   if (nursePaths.includes(to.path)) {
-    if (!currentUser) return next('/dang-nhap')
-    if (userRole !== 'nurse') return next('/')
+    if (!currentUser) return '/dang-nhap'
+    if (userRole !== 'nurse') return '/'
   }
 
   if (doctorPaths.includes(to.path)) {
-    if (!currentUser) return next('/dang-nhap')
-    if (userRole !== 'doctor') return next('/')
+    if (!currentUser) return '/dang-nhap'
+    if (userRole !== 'doctor') return '/'
   }
 
   if (pharmacistPaths.includes(to.path)) {
-    if (!currentUser) return next('/dang-nhap')
-    if (userRole !== 'pharmacist') return next('/')
+    if (!currentUser) return '/dang-nhap'
+    if (userRole !== 'pharmacist') return '/'
   }
 
   if (warehousePaths.includes(to.path)) {
-    if (!currentUser) return next('/dang-nhap')
-    if (userRole !== 'warehouse') return next('/')
+    if (!currentUser) return '/dang-nhap'
+    if (userRole !== 'warehouse') return '/'
   }
 
   if (directorPaths.includes(to.path)) {
-    if (!currentUser) return next('/dang-nhap')
-    if (userRole !== 'director') return next('/')
+    if (!currentUser) return '/dang-nhap'
+    if (userRole !== 'director') return '/'
   }
 
-  next()
+  return true
 })
 
 export default router

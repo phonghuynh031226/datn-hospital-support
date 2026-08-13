@@ -1,6 +1,7 @@
 package com.poly.hospital_support.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 
 @Getter
@@ -21,6 +22,7 @@ public class RegisterRequest {
     private String gender; // 'Nam', 'Nu', 'Khac'
 
     @NotBlank(message = "Mật khẩu không được để trống")
+    @Size(min = 8, max = 72, message = "Mật khẩu phải có từ 8 đến 72 ký tự")
     private String password;
 
     private String address;

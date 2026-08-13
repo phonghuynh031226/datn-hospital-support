@@ -131,20 +131,7 @@ public class TinTucController {
             }
 
             String subFolder = "news";
-            
-            // Resolve the path to Frontend public folder by checking parent directory presence
-            File parentDir = new File(System.getProperty("user.dir"), "../../Frontend/hospital_support/public/images");
-            File targetDir;
-            if (parentDir.exists()) {
-                targetDir = new File(parentDir, subFolder);
-            } else {
-                parentDir = new File(System.getProperty("user.dir"), "Frontend/hospital_support/public/images");
-                if (parentDir.exists()) {
-                    targetDir = new File(parentDir, subFolder);
-                } else {
-                    targetDir = new File(System.getProperty("user.dir"), "images/" + subFolder);
-                }
-            }
+            File targetDir = new File("d:/CODE/DU AN TOT NGHIEP/Backend/hospital_support/uploads/images/" + subFolder);
             
             if (!targetDir.exists()) {
                 targetDir.mkdirs();

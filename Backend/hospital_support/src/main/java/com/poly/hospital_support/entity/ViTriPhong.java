@@ -29,7 +29,5 @@ public class ViTriPhong {
     @Column(name = "mo_ta", columnDefinition = "TEXT")
     private String moTa;
 
-    /** Ví dụ: 'CAP_CUU', 'TIEP_DON', 'NHA_THUOC' */
-    @Column(name = "loai_phong", length = 20)
-    private String loaiPhong;
+
 }

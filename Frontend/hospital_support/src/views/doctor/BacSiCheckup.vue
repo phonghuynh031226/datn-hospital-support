@@ -1,12 +1,13 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import axios from 'axios'
 
 const props = defineProps({
   bookings: {
     type: Array,
     required: true
   },
-  mockMedicalHistory: {
+  medicalHistory: {
     type: Array,
     required: true
   },
@@ -16,7 +17,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['update-bookings', 'update-history'])
+const emit = defineEmits(['update-bookings'])
 
 /* ========== STATE ========== */
 const clinicalNotes = ref('')
@@ -28,17 +29,69 @@ const prescriptionList = ref([])
 const subclinicals = ref({ bloodTest: false, xray: false, ultrasound: false, ctscan: false })
 const editingPrescriptionCode = ref('')
 
-const medicineDirectory = [
-  { name: 'Panadol Extra 500mg', unit: 'Viên', use: 'Uống sáng 1 viên, chiều 1 viên sau ăn' },
-  { name: 'Concor 2.5mg (Bisoprolol)', unit: 'Viên', use: 'Uống sáng 1 viên trước ăn 30 phút' },
-  { name: 'Nexium mups 20mg', unit: 'Viên', use: 'Uống sáng 1 viên trước ăn 30 phút' },
-  { name: 'Phosphalugel (Thuốc chữ P)', unit: 'Gói', use: 'Uống 1 gói khi đau hoặc sau ăn 2 tiếng' },
-  { name: 'Pharmaton Essential', unit: 'Viên', use: 'Uống trưa 1 viên sau ăn' },
-  { name: 'Amoxicillin 500mg', unit: 'Viên', use: 'Uống sáng 1 viên, tối 1 viên sau ăn' },
-  { name: 'Atorvastatin 20mg', unit: 'Viên', use: 'Uống tối 1 viên sau ăn' },
-  { name: 'Losartan 50mg', unit: 'Viên', use: 'Uống sáng 1 viên' },
-  { name: 'Omeprazol 20mg', unit: 'Viên', use: 'Uống sáng 1 viên trước ăn 30 phút' }
-]
+const medicineDirectory = ref([])
+const shiftStarted = ref(true)
+const shiftData = ref(null)
+
+onMounted(async () => {
+  axios.get('/api/thuoc')
+    .then(res => {
+      medicineDirectory.value = res.data.map(t => ({
+        name: t.tenThuoc,
+        unit: t.donViTinh,
+        use: '',
+        available: t.soLuongKhaDung
+      }))
+    })
+    .catch(err => console.error('Lỗi tải danh sách thuốc:', err))
+
+  try {
+    const userJson = localStorage.getItem('currentUser')
+    if (!userJson) return
+    const user = JSON.parse(userJson)
+    const userName = user.hoTen || user.name || ''
+    
+    const resBS = await axios.get('/api/bac-si')
+    const doc = resBS.data.find(d => d.hoTen === userName || d.taiKhoan?.id === user.id)
+    if (doc) {
+      const resCa = await axios.get(`/api/ca-lam-viec/doctor/${doc.id}`)
+      if (resCa.data && resCa.data.length > 0) {
+        const now = new Date()
+        const y = now.getFullYear()
+        const m = String(now.getMonth() + 1).padStart(2, '0')
+        const d = String(now.getDate()).padStart(2, '0')
+        const today = `${y}-${m}-${d}`
+        
+        const todayShift = resCa.data.find(s => s.ngayLam === today) || resCa.data[0]
+        shiftData.value = todayShift
+        shiftData.value.docId = doc.id
+        
+        if (todayShift.trangThai === 'CHO_BAT_DAU') {
+          shiftStarted.value = false
+        }
+      }
+    }
+  } catch(e) {
+    console.error('Lỗi tải ca làm việc:', e)
+  }
+})
+
+async function startShift() {
+  if (!shiftData.value) return
+  try {
+    await axios.put(`/api/ca-lam-viec/${shiftData.value.id}`, {
+      maBacSi: shiftData.value.docId,
+      ngayLam: shiftData.value.ngayLam,
+      caLam: shiftData.value.caLam,
+      phongKham: shiftData.value.phongKham,
+      trangThai: 'DANG_KHAM'
+    })
+    shiftStarted.value = true
+    alert('✅ Đã bắt đầu ca làm! Bạn có thể sử dụng các chức năng ngay bây giờ.')
+  } catch (err) {
+    alert('❌ Lỗi khi bắt đầu ca làm: ' + (err.response?.data?.message || err.message))
+  }
+}
 
 /* ========== QUEUE COMPUTED ========== */
 const lane1Queue = computed(() => props.bookings.filter(b => b.status === 'Làn 1').sort((a, b) => a.stt - b.stt))
@@ -50,12 +103,12 @@ const pendingEditPatients = computed(() => props.bookings.filter(b => b.status =
 const currentPatientHistory = computed(() => {
   if (!currentPatient.value) return []
   const name = currentPatient.value.fullName.toLowerCase().trim()
-  return props.mockMedicalHistory.filter(h => h.patient.toLowerCase().trim() === name)
+  return props.medicalHistory.filter(h => h.patient.toLowerCase().trim() === name)
 })
 
 /* ========== ACTIONS ========== */
 function onMedicineChange() {
-  const found = medicineDirectory.find(m => m.name === selectedMedicine.value)
+  const found = medicineDirectory.value.find(m => m.name === selectedMedicine.value)
   if (found) {
     medicineUse.value = found.use
   }
@@ -63,7 +116,7 @@ function onMedicineChange() {
 
 function addMedicine() {
   if (!selectedMedicine.value) return
-  const found = medicineDirectory.find(m => m.name === selectedMedicine.value)
+  const found = medicineDirectory.value.find(m => m.name === selectedMedicine.value)
   const unit = found ? found.unit : 'Viên'
   prescriptionList.value.push({
     name: selectedMedicine.value,
@@ -88,6 +141,36 @@ function resetExamState() {
   editingPrescriptionCode.value = ''
 }
 
+async function callPatient(p) {
+  if (currentPatient.value) {
+    if (!confirm(`Bác sĩ đang khám cho bệnh nhân ${currentPatient.value.fullName}. Bạn có chắc chắn muốn tạm dừng và khám bệnh nhân ${p.fullName}?`)) {
+      return
+    }
+  }
+
+  try {
+    await axios.put(`/api/dieu-duong/chuyen-lan-kham/${p.id}?trangThai=DANG_KHAM`);
+    
+    const updatedBookings = props.bookings.map(b => {
+      if (b.id === p.id) {
+        return { ...b, status: b.status === 'Làn 2' ? 'Đang đọc KQ' : 'Đang khám' }
+      }
+      if (b.status === 'Đang khám') {
+        return { ...b, status: 'Làn 1' }
+      }
+      if (b.status === 'Đang đọc KQ') {
+        return { ...b, status: 'Làn 2' }
+      }
+      return b
+    })
+    emit('update-bookings', updatedBookings)
+    resetExamState()
+  } catch (err) {
+    console.error('Lỗi khi gọi khám bệnh nhân:', err)
+    alert('Không thể gọi khám bệnh nhân. Vui lòng thử lại.')
+  }
+}
+
 function sendForTests() {
   if (!currentPatient.value) return
   const anySelected = subclinicals.value.bloodTest || subclinicals.value.xray || subclinicals.value.ultrasound || subclinicals.value.ctscan
@@ -96,27 +179,33 @@ function sendForTests() {
     return
   }
 
-  const updatedBookings = props.bookings.map(b => {
-    if (b.id === currentPatient.value.id) {
-      const ordered = []
-      if (subclinicals.value.bloodTest) ordered.push('bloodTest')
-      if (subclinicals.value.xray) ordered.push('xray')
-      if (subclinicals.value.ultrasound) ordered.push('ultrasound')
-      if (subclinicals.value.ctscan) ordered.push('ctscan')
+  const ordered = []
+  if (subclinicals.value.bloodTest) ordered.push('bloodTest')
+  if (subclinicals.value.xray) ordered.push('xray')
+  if (subclinicals.value.ultrasound) ordered.push('ultrasound')
+  if (subclinicals.value.ctscan) ordered.push('ctscan')
 
-      alert(`📋 Đã gửi bệnh nhân ${b.fullName} đi xét nghiệm: ${ordered.map(t => getTestName(t)).join(', ')}.\nBN sẽ quay lại Làn 2 khi có kết quả.`)
-      return {
-        ...b,
-        status: 'Đi xét nghiệm',
-        testOrdered: ordered,
-        testSentAt: Date.now()
-      }
-    }
-    return b
-  })
-
-  emit('update-bookings', updatedBookings)
-  resetExamState()
+  axios.put(`/api/dieu-duong/chuyen-lan-kham/${currentPatient.value.id}?trangThai=CHO_GOI&lanKham=KHAM_LAI`)
+    .then(() => {
+      const updatedBookings = props.bookings.map(b => {
+        if (b.id === currentPatient.value.id) {
+          return {
+            ...b,
+            status: 'Đi xét nghiệm',
+            testOrdered: ordered,
+            testSentAt: Date.now()
+          }
+        }
+        return b
+      })
+      emit('update-bookings', updatedBookings)
+      alert(`📋 Đã gửi bệnh nhân ${currentPatient.value.fullName} đi xét nghiệm: ${ordered.map(t => getTestName(t)).join(', ')}.\nBN sẽ quay lại Làn 2 khi có kết quả.`)
+      resetExamState()
+    })
+    .catch(err => {
+      console.error(err)
+      alert('Không thể cập nhật trạng thái chỉ định xét nghiệm!')
+    })
 }
 
 function getTestName(key) {
@@ -124,24 +213,26 @@ function getTestName(key) {
   return map[key] || key
 }
 
-function loadPrescriptionForEdit(p) {
+async function loadPrescriptionForEdit(p) {
   if (currentPatient.value) {
     if (!confirm(`Bác sĩ đang khám cho bệnh nhân ${currentPatient.value.fullName}. Bạn có muốn tạm dừng để sửa đơn cho bệnh nhân ${p.fullName} không?`)) {
       return
     }
   }
 
-  // Load prescription details
-  const presData = localStorage.getItem('patientPrescriptions')
-  if (presData) {
-    const list = JSON.parse(presData)
-    const foundPres = list.find(pr => pr.code === p.prescriptionCode)
-    if (foundPres) {
-      editingPrescriptionCode.value = foundPres.code
-      diagnose.value = foundPres.diagnose || ''
-      clinicalNotes.value = foundPres.clinicalNotes || ''
-      prescriptionList.value = [...foundPres.medicines]
-    }
+  // Tải chi tiết đơn thuốc từ Backend database
+  editingPrescriptionCode.value = p.prescriptionCode
+  try {
+    const resDetails = await axios.get(`/api/don-thuoc/${p.prescriptionCode}/chi-tiet`)
+    prescriptionList.value = resDetails.data.map(d => ({
+      id: d.id,
+      name: d.medicine?.tenThuoc || d.medicine?.name || '',
+      qty: d.soLuong || 0,
+      unit: d.medicine?.donViTinh || 'Viên',
+      use: d.lieuDung || ''
+    }))
+  } catch (err) {
+    console.error('Lỗi tải chi tiết đơn thuốc:', err)
   }
 
   const updatedBookings = props.bookings.map(b => {
@@ -158,7 +249,7 @@ function loadPrescriptionForEdit(p) {
   })
 
   emit('update-bookings', updatedBookings)
-  alert(`📂 Đã tải bệnh án của bệnh nhân ${p.fullName} (Đơn thuốc: ${editingPrescriptionCode.value}) vào bảng làm việc. Vui lòng điều chỉnh đơn thuốc và lưu lại.`)
+  alert(`📂 Đã tải đơn thuốc của bệnh nhân ${p.fullName} (Đơn thuốc: ${editingPrescriptionCode.value}) vào bảng làm việc. Vui lòng điều chỉnh đơn thuốc và lưu lại.`)
 }
 
 function finishDirect() {
@@ -177,103 +268,72 @@ function finishWithResults() {
   completeExamination()
 }
 
-function completeExamination() {
+async function completeExamination() {
   const patient = currentPatient.value
   if (!patient) return
 
-  // 1. Read central warehouseStock and validate availability
-  const stockData = localStorage.getItem('warehouseStock')
-  if (!stockData) {
-    alert('Hệ thống kho chưa khởi tạo! Vui lòng liên hệ thủ kho.')
-    return
-  }
-
-  let warehouseStock = JSON.parse(stockData)
-  
-  // Validate each medicine in the prescription list
-  for (const med of prescriptionList.value) {
-    const stockItem = warehouseStock.find(s => s.name.toLowerCase() === med.name.toLowerCase())
-    const available = stockItem ? (stockItem.qty - (stockItem.heldQty || 0)) : 0
-    if (available < med.qty) {
-      alert(`⚠️ Không đủ tồn kho khả dụng cho thuốc: "${med.name}"!\nSố lượng khả dụng trong kho: ${available} ${stockItem ? stockItem.unit : 'đơn vị'}.\nYêu cầu: ${med.qty}. Bác sĩ vui lòng điều chỉnh đơn thuốc!`)
-      return
-    }
-  }
-
-  // 2. Lock (Hold) the quantities in warehouseStock
-  prescriptionList.value.forEach(med => {
-    const stockItem = warehouseStock.find(s => s.name.toLowerCase() === med.name.toLowerCase())
-    if (stockItem) {
-      stockItem.heldQty = (stockItem.heldQty || 0) + med.qty
-    }
-  })
-  localStorage.setItem('warehouseStock', JSON.stringify(warehouseStock))
-
-  // 3. Mark booking as completed
-  let prescriptionCode = editingPrescriptionCode.value
-  if (!prescriptionCode) {
-    prescriptionCode = 'DT-' + Math.floor(10000 + Math.random() * 90000)
-  }
-
-  const updatedBookings = props.bookings.map(b => {
-    if (b.id === patient.id) {
-      return {
-        ...b,
-        status: 'Đã khám',
-        prescriptionCode: prescriptionCode
+  try {
+    if (patient.isPrescriptionEdit) {
+      // 1. Cập nhật trạng thái đơn về 'CHO_PHAT_THUOC' trên API
+      await axios.put(`/api/don-thuoc/${patient.prescriptionCode}/trang-thai`, {
+        trangThai: 'CHO_PHAT_THUOC'
+      })
+      alert(`✅ Đã cập nhật và sửa đơn thuốc thành công cho bệnh nhân: ${patient.fullName}.\nTrạng thái đơn: Chờ phát thuốc.`)
+    } else {
+      const payload = {
+        lichHenId: patient.id,
+        chanDoan: diagnose.value,
+        ghiChu: clinicalNotes.value,
+        danhSachThuoc: prescriptionList.value.map(m => ({
+          name: m.name,
+          qty: m.qty,
+          unit: m.unit,
+          use: m.use
+        }))
       }
+      // Gọi API hoàn thành khám
+      await axios.post('/api/lich-hen/hoan-thanh-kham', payload)
+      alert(`✅ Đã khám và hoàn thành kê đơn cho bệnh nhân: ${patient.fullName}.`)
     }
-    return b
-  })
 
-  // 4. Save/Update prescription
-  let currentPrescriptions = []
-  const presData = localStorage.getItem('patientPrescriptions')
-  if (presData) currentPrescriptions = JSON.parse(presData)
+    const updatedBookings = props.bookings.map(b => {
+      if (b.id === patient.id) {
+        return {
+          ...b,
+          status: 'Đã khám',
+          prescriptionCode: patient.prescriptionCode || 'N/A'
+        }
+      }
+      return b
+    })
 
-  const existingIdx = currentPrescriptions.findIndex(pr => pr.code === prescriptionCode)
-  const newPres = {
-    code: prescriptionCode,
-    patientName: patient.fullName,
-    patientId: patient.id,
-    patientCode: patient.code,
-    diagnose: diagnose.value,
-    clinicalNotes: clinicalNotes.value,
-    medicines: [...prescriptionList.value],
-    doctorName: props.currentDoctorName,
-    date: new Date().toLocaleDateString('vi-VN'),
-    status: 'Chờ thanh toán'
+    emit('update-bookings', updatedBookings)
+    resetExamState()
+  } catch (err) {
+    console.error('Lỗi khi hoàn thành khám:', err)
+    if (err.response && err.response.data && err.response.data.message) {
+      alert(`❌ Lỗi: ${err.response.data.message}`)
+    } else {
+      alert('❌ Có lỗi xảy ra khi hoàn thành khám/kê đơn!')
+    }
   }
-  if (existingIdx !== -1) {
-    currentPrescriptions[existingIdx] = newPres
-  } else {
-    currentPrescriptions.push(newPres)
-  }
-  localStorage.setItem('patientPrescriptions', JSON.stringify(currentPrescriptions))
-
-  // Add to medical history
-  const historyItem = {
-    date: new Date().toLocaleDateString('vi-VN'),
-    patient: patient.fullName,
-    doctor: props.currentDoctorName,
-    diagnose: diagnose.value,
-    treatment: prescriptionList.value.map(m => `${m.name} x ${m.qty}`).join(', '),
-    lane: patient.status === 'Đang đọc KQ' ? 'Làn 2' : 'Làn 1'
-  }
-  
-  const updatedHistory = [...props.mockMedicalHistory, historyItem]
-  
-  emit('update-bookings', updatedBookings)
-  emit('update-history', updatedHistory)
-
-  alert(`✅ Đã khám và hoàn thành kê đơn cho bệnh nhân: ${patient.fullName}.\nMã đơn thuốc: ${prescriptionCode}`)
-  resetExamState()
 }
 </script>
 
 <template>
-  <div class="flex flex-1 overflow-hidden min-h-[calc(100vh-112px)]">
-    <!-- LEFT SIDEBAR: PATIENT QUEUE -->
+  <div v-if="!shiftStarted" class="p-6 md:p-8 flex flex-col items-center justify-center min-h-[calc(100vh-112px)] bg-white text-center">
+    <div class="w-24 h-24 bg-sky-100 text-sky-500 rounded-full flex items-center justify-center mb-6">
+      <i class="bi bi-play-circle text-4xl"></i>
+    </div>
+    <h2 class="text-2xl font-bold text-gray-800 mb-2">Bắt đầu ca làm việc</h2>
+    <p class="text-gray-500 mb-8 max-w-md">Bạn cần xác nhận bắt đầu ca làm việc hiện tại để có thể tiếp nhận và khám bệnh nhân.</p>
+    <button @click="startShift" class="px-8 py-3 bg-sky-600 text-white font-bold rounded-xl hover:bg-sky-700 shadow-lg transition-all flex items-center gap-2">
+      <i class="bi bi-power"></i> Bắt đầu ca làm ngay
+    </button>
+  </div>
+
+  <div v-else class="flex flex-col md:flex-row min-h-[calc(100vh-112px)] bg-gray-50">
+    <!-- CỘT 1: HÀNG ĐỢI BỆNH NHÂN -->
     <div class="w-72 bg-white border-r border-gray-150 flex flex-col flex-shrink-0">
       <div class="p-4 border-b border-gray-100 flex items-center justify-between">
         <h3 class="font-bold text-gray-800 flex items-center gap-1.5 text-xs uppercase tracking-wider">
@@ -293,7 +353,7 @@ function completeExamination() {
             <span class="text-[11px] font-bold text-blue-700">Khám mới ({{ lane1Queue.length }})</span>
           </div>
           <div class="space-y-1.5">
-            <div v-for="p in lane1Queue" :key="p.id" class="p-2.5 bg-blue-50 rounded-xl border border-blue-100 text-[11px]">
+            <div v-for="p in lane1Queue" :key="p.id" @click="callPatient(p)" class="p-2.5 bg-blue-50 rounded-xl border border-blue-100 text-[11px] cursor-pointer hover:bg-blue-100 hover:border-blue-300 transition-colors">
               <div class="font-bold text-gray-800">{{ p.fullName }}</div>
               <div class="text-blue-500 text-[10px]">STT {{ p.stt }} • {{ p.department }}</div>
             </div>
@@ -308,7 +368,7 @@ function completeExamination() {
             <span class="text-[11px] font-bold text-emerald-700">Có kết quả ({{ lane2Queue.length }})</span>
           </div>
           <div class="space-y-1.5">
-            <div v-for="p in lane2Queue" :key="p.id" class="p-2.5 bg-emerald-50 rounded-xl border border-emerald-100 text-[11px]">
+            <div v-for="p in lane2Queue" :key="p.id" @click="callPatient(p)" class="p-2.5 bg-emerald-50 rounded-xl border border-emerald-100 text-[11px] cursor-pointer hover:bg-emerald-100 hover:border-emerald-300 transition-colors">
               <div class="font-bold text-gray-800">{{ p.fullName }}</div>
               <div class="text-emerald-500 text-[10px]">STT {{ p.stt }} • Có KQ XN</div>
             </div>
