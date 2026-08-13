@@ -1,135 +1,6 @@
 <script setup>
 import axios from 'axios'
-<<<<<<< HEAD
-import { ref, computed, watch  } from 'vue'
-
-const showDestroyModal = ref(false)
-const emit = defineEmits(['refresh-stock'])
-
-
-function openDestroyModal() {
-    showDestroyModal.value = true
-}
-
-function closeDestroyModal() {
-    showDestroyModal.value = false    
-}
-
-async function confirmDestroy() {
-
-    if (!selectedMedicine.value) {
-        alert("Vui lòng chọn thuốc!")
-        return
-    }
-
-    if (destroyQuantity.value <= 0) {
-        alert("Nhập số lượng hợp lệ!")
-        return
-    }
-
-   if (destroyQuantity.value > selectedMedicine.value.soLuongTon) {
-        alert("Số lượng hủy lớn hơn tồn kho!")
-        return
-    }
-
-    try {
-
-        const body = {
-            loThuoc: {
-                id: selectedMedicine.value.id
-            },
-            nhanVien: {
-                id: 1
-            },
-               soLuongXuat: Number(destroyQuantity.value),
-            lyDo: "HET_HAN",
-            ghiChu: destroyNote.value
-        }
-
-        await axios.post(
-            "http://localhost:8080/api/xuat-kho",
-            body
-        )
-
-        alert("Xuất thuốc thành công")
-
-        // Đóng modal
-        closeDestroyModal()
-
-        // Reset form
-        selectedMedicine.value = null
-        destroyQuantity.value = 0
-        destroyNote.value = ''
-
-        // 🔥 Báo Dashboard tải lại dữ liệu kho
-        emit('refresh-stock')
-
-    } catch (e) {
-
-        console.error("Lỗi xuất thuốc:", e)
-
-        alert(
-            e.response?.data?.message ||
-            "Xuất thuốc thất bại"
-        )
-    }
-}
-
-
-
-const filterType = ref('all')
-const expiredFilter = ref('all')
-const nearExpiryFilter = ref('6month')
-const selectedMedicine = ref(null)
-const destroyQuantity = ref(0)
-const destroyNote = ref('')
-
-watch(selectedMedicine, (value) => {
-    console.log("ID:", value?.id)
-    console.log("Tên thuốc:", value?.tenThuoc)
-    console.log("HSD:", value?.hanSuDung)
-    console.log("Số lượng:", value?.soLuongConLai)
-// console.log("THUỐC ĐƯỢC CHỌN:", JSON.stringify(value, null, 2))
-
-    console.log(value)
-})
-
-const filteredList = computed(() => {
-  const today = new Date()
-
-  return props.stock.filter(item => {
-    const exp = new Date(item.hanSuDung)
-
-    switch (filterType.value) {
-      case 'expired':
-        return exp <= today
-
-      case '1month': {
-        const limit = new Date()
-        limit.setMonth(limit.getMonth() + 1)
-        return exp > today && exp <= limit
-      }
-
-      case '3month': {
-        const limit = new Date()
-        limit.setMonth(limit.getMonth() + 3)
-        return exp > today && exp <= limit
-      }
-
-      case '6month': {
-        const limit = new Date()
-        limit.setMonth(limit.getMonth() + 6)
-        return exp > today && exp <= limit
-      }
-
-      default:
-        return true
-    }
-  })
-})
-=======
 import { ref, computed, watch, onMounted } from 'vue'
->>>>>>> develop
 
 const props = defineProps({
   stock: {
@@ -537,34 +408,6 @@ function formatDateTime(date) {
           <i class="bi bi-trash text-red-600 mr-1"></i> Xuất thuốc hết hạn hủy bỏ
         </h2>
 
-<<<<<<< HEAD
-<!-- <pre>{{ selectedMedicine }}</pre> -->
-</div>
-
-<div
-  v-if="selectedMedicine"
-  class="mt-3 p-3 rounded-lg bg-blue-50 border border-blue-200"
->
-    <p class="font-semibold">
-        📦 Thuốc:
-        {{ selectedMedicine.tenThuoc }}
-    </p>
-
-    <p>
-        📋 Lô:
-        {{ selectedMedicine.lots[0]?.soLo }}
-    </p>
-
-    <p>
-        💊 Còn:
-        {{ selectedMedicine.lots[0]?.soLuongConLai }}
-        {{ selectedMedicine.donViTinh }}
-    </p>
-</div>
-
-
-<div>
-=======
         <div class="space-y-3">
           <div>
             <label class="block text-xs text-gray-450 font-bold uppercase mb-1">Tên thuốc cần hủy</label>
@@ -592,7 +435,6 @@ function formatDateTime(date) {
               class="w-full px-3 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-200 font-bold text-center"
             />
           </div>
->>>>>>> develop
 
           <div>
             <label class="block text-xs text-gray-450 font-bold uppercase mb-1">Ghi chú / Lý do chi tiết</label>

@@ -68,9 +68,6 @@ async function loadStock() {
 
     const thuocList = thuocRes.data
     const loList = nhapRes.data
-medicines.value = thuocList
-
-console.log("MEDICINES =", medicines.value)
 
     medicines.value = thuocList
 
@@ -239,35 +236,6 @@ function handleQuickRestock() {
 async function handleImportSubmit(f) {
     try {
 
-<<<<<<< HEAD
-        let thuoc = {}
-
-        // Nếu chọn thuốc có sẵn
-        if (f.medicineId) {
-
-            thuoc = {
-                id: f.medicineId
-            }
-
-        } else {
-
-            // Nếu tự nhập thuốc mới
-            thuoc = {
-                tenThuoc: f.tenThuoc,
-                donViTinh: f.donViTinh,
-                donGia: f.donGiaNhap,
-                soLuongToiThieu: 10
-            }
-
-        }
-
-        const data = {
-
-            thuoc,
-
-            nhanVien: {
-                id: 1
-=======
         const data = {
             thuoc: {
                 id: f.thuocId || null,
@@ -279,7 +247,6 @@ async function handleImportSubmit(f) {
 
             nhanVien: {
                 id: employeeProfile.value?.id || 26
->>>>>>> develop
             },
 
             soLo: f.soLo,
@@ -289,15 +256,8 @@ async function handleImportSubmit(f) {
             trangThai: f.trangThai
         }
 
-<<<<<<< HEAD
-        console.log("DATA GỬI =", data)
-console.log("f =", f)
-console.log("thuoc =", thuoc)
-console.log("data =", JSON.stringify(data, null, 2))
-=======
         console.log("Submitting import batch data:", data)
 
->>>>>>> develop
         await axios.post(API_NHAP, data)
 
         await loadStock()
@@ -311,7 +271,7 @@ console.log("data =", JSON.stringify(data, null, 2))
         alert(e.response?.data?.message || e.message)
 
     }
-} 
+}
 
 </script>
 
