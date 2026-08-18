@@ -32,10 +32,26 @@ public class GioiThieuServiceImpl implements GioiThieuService {
     public GioiThieu updateIntroduction(
             GioiThieu gioiThieu) {
 
-        gioiThieu.setId(1);
+        if (gioiThieu == null) {
+            throw new RuntimeException("Dữ liệu giới thiệu không được để trống");
+        }
 
-        return gioiThieuRepository.save(
-                gioiThieu
-        );
+        String title = gioiThieu.getTieuDe() == null
+                ? ""
+                : gioiThieu.getTieuDe().trim();
+
+        if (title.isBlank()) {
+            throw new RuntimeException("Tiêu đề giới thiệu không được để trống");
+        }
+
+        if (!title.matches("^[\\p{L}\\p{N}\\s.,()\\-–—:]+$")) {
+            throw new RuntimeException("Tiêu đề giới thiệu chứa ký tự không hợp lệ");
+        }
+
+        gioiThieu.setId(1);
+        gioiThieu.setTieuDe(title);
+
+        return gioiThieuRepository.save(gioiThieu);
     }
+
 }

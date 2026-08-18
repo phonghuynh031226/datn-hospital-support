@@ -11,6 +11,9 @@ const API_UPLOAD =
 const API_CATEGORIES =
   '/danh-muc-tin-tuc'
 
+const BACKEND_URL =
+  import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080'
+
 const props = defineProps({
   newsList: {
     type: Array,
@@ -19,10 +22,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['refresh-news'])
-
-// =====================================
-// QUẢN LÝ BÀI VIẾT
-// =====================================
 
 const showAddNewsModal = ref(false)
 const isEditingNews = ref(false)
@@ -89,7 +88,7 @@ async function openEditNewsModal(item) {
   item.content || ''
 ),
     category: item.category || '',
-    image: item.image || '',
+    image: normalizeStoredImagePath(item.image || ''),
     ghim: item.ghim || false,
     author: item.author || 'Phòng Ban Giám Đốc',
     date: item.date || ''
@@ -268,17 +267,17 @@ async function handleNewsImageFile(event) {
       }
     )
 
-    const imageUrl = getImageUrl(
+    const imagePath = normalizeStoredImagePath(
       response.data?.url
     )
 
-    if (!imageUrl) {
+    if (!imagePath.startsWith('/images/')) {
       throw new Error(
-        'Server không trả về đường dẫn ảnh'
+        'Server không trả về đường dẫn ảnh hợp lệ'
       )
     }
 
-    newsForm.value.image = imageUrl
+    newsForm.value.image = imagePath
   } catch (error) {
     console.error(
       'Lỗi khi tải ảnh tin tức lên server:',
@@ -299,30 +298,53 @@ async function handleNewsImageFile(event) {
   }
 }
 
-function getImageUrl(image) {
-  if (!image) {
+function normalizeStoredImagePath(value) {
+  if (!value || typeof value !== 'string') {
     return ''
   }
 
-  const normalizedImage = String(image)
+  const imageValue = value
     .trim()
     .replaceAll('\\', '/')
     .replace(/^public\//, '')
 
+  if (imageValue.startsWith('/images/')) {
+    return imageValue
+  }
+
+  if (imageValue.startsWith('images/')) {
+    return `/${imageValue}`
+  }
+
   if (
-    normalizedImage.startsWith('http://') ||
-    normalizedImage.startsWith('https://') ||
-    normalizedImage.startsWith('data:') ||
-    normalizedImage.startsWith('blob:')
+    imageValue.startsWith('http://') ||
+    imageValue.startsWith('https://')
   ) {
-    return normalizedImage
+    try {
+      const url = new URL(imageValue)
+      if (url.pathname.startsWith('/images/')) {
+        return url.pathname
+      }
+    } catch {
+      return imageValue
+    }
   }
 
-  if (normalizedImage.startsWith('/')) {
-    return normalizedImage
+  return imageValue
+}
+
+function getImageUrl(image) {
+  const imagePath = normalizeStoredImagePath(image)
+
+  if (!imagePath) {
+    return ''
   }
 
-  return `/${normalizedImage}`
+  if (imagePath.startsWith('/images/')) {
+    return `${BACKEND_URL}${imagePath}`
+  }
+
+  return imagePath
 }
 
 function normalizeContentImages(html) {
@@ -382,12 +404,21 @@ async function saveNews() {
     return
   }
 
+  const imagePath = normalizeStoredImagePath(
+    form.image
+  )
+
+  if (!imagePath || !imagePath.startsWith('/images/')) {
+    alert('Tin tức bắt buộc phải có ảnh đại diện được tải lên từ máy.')
+    return
+  }
+
   const payload = {
     id: form.id,
     title: form.title.trim(),
     content: form.content,
     category: form.category,
-    image: form.image?.trim() || '',
+    image: imagePath,
     ghim: form.ghim || false
   }
 
@@ -439,9 +470,6 @@ async function deleteNews(id) {
   }
 }
 
-// =====================================
-// QUẢN LÝ DANH MỤC
-// =====================================
 
 const categories = ref([])
 const loadingCategories = ref(false)
@@ -520,6 +548,11 @@ async function saveCategory() {
 
   if (!tenDanhMuc) {
     alert('Tên danh mục không được để trống.')
+    return
+  }
+
+  if (!/^[\p{L}\s]+$/u.test(tenDanhMuc)) {
+    alert('Tên danh mục chỉ được chứa chữ cái và khoảng trắng.')
     return
   }
 
@@ -774,7 +807,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- MODAL THÊM / SỬA BÀI VIẾT -->
+    <!-- THÊM / SỬA BÀI VIẾT -->
 
     <div
       v-if="showAddNewsModal"
@@ -898,7 +931,8 @@ onMounted(() => {
                 id="news-image"
                 v-model="newsForm.image"
                 type="text"
-                placeholder="Nhập URL ảnh hoặc upload ảnh..."
+                readonly
+                placeholder="Chọn ảnh để hệ thống tự lưu đường dẫn"
                 class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-purple-600 mb-2 text-xs"
               />
 
@@ -1067,7 +1101,6 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- MODAL QUẢN LÝ DANH MỤC -->
 
     <div
       v-if="showCategoryModal"

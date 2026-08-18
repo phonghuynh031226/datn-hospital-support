@@ -141,11 +141,7 @@ public class CaLamViecServiceImpl
                                         .getPhongKham()
                                         .trim()
                         )
-                        .trangThai(
-                                normalizeTrangThai(
-                                        request.getTrangThai()
-                                )
-                        )
+                        .trangThai("CHO_BAT_DAU")
                         .build();
 
         CaLamViec saved =
@@ -188,6 +184,17 @@ public class CaLamViecServiceImpl
                 id
         );
 
+        String trangThaiMoi =
+                normalizeTrangThai(
+                        request.getTrangThai()
+                );
+
+        validateStatusTransition(
+                caLamViec,
+                request.getNgayLam(),
+                trangThaiMoi
+        );
+
         caLamViec.setBacSi(bacSi);
         caLamViec.setNgayLam(
                 request.getNgayLam()
@@ -199,9 +206,7 @@ public class CaLamViecServiceImpl
                         .trim()
         );
         caLamViec.setTrangThai(
-                normalizeTrangThai(
-                        request.getTrangThai()
-                )
+                trangThaiMoi
         );
 
         CaLamViec updated =
@@ -377,6 +382,12 @@ public class CaLamViecServiceImpl
             );
         }
 
+        if (request.getNgayLam().isBefore(LocalDate.now())) {
+            throw new RuntimeException(
+                    "Không được tạo hoặc cập nhật lịch làm việc trong quá khứ"
+            );
+        }
+
         if (
                 request.getCaLam() == null
                         || request.getCaLam().isBlank()
@@ -420,6 +431,52 @@ public class CaLamViecServiceImpl
         ) {
             throw new RuntimeException(
                     "Trạng thái lịch làm việc không hợp lệ"
+            );
+        }
+    }
+
+    private void validateStatusTransition(
+            CaLamViec currentSchedule,
+            LocalDate newDate,
+            String newStatus
+    ) {
+        if (!CAC_TRANG_THAI_HOP_LE.contains(newStatus)) {
+            throw new RuntimeException(
+                    "Trạng thái lịch làm việc không hợp lệ"
+            );
+        }
+
+        LocalDate today = LocalDate.now();
+
+        if (
+                newDate.isAfter(today)
+                        && !"CHO_BAT_DAU".equals(newStatus)
+        ) {
+            throw new RuntimeException(
+                    "Lịch trong tương lai chỉ được ở trạng thái Chờ bắt đầu"
+            );
+        }
+
+        String oldStatus =
+                normalizeTrangThai(
+                        currentSchedule.getTrangThai()
+                );
+
+        if (
+                "KET_THUC".equals(oldStatus)
+                        && !"KET_THUC".equals(newStatus)
+        ) {
+            throw new RuntimeException(
+                    "Lịch đã kết thúc không thể chuyển về trạng thái trước đó"
+            );
+        }
+
+        if (
+                "DANG_KHAM".equals(oldStatus)
+                        && "CHO_BAT_DAU".equals(newStatus)
+        ) {
+            throw new RuntimeException(
+                    "Lịch đang khám không thể chuyển về Chờ bắt đầu"
             );
         }
     }
@@ -532,4 +589,3 @@ public class CaLamViecServiceImpl
                 .build();
     }
 }
-

@@ -355,8 +355,21 @@ async function loadClinics() {
         item.giaKham || 0
       ),
 
+      headDoctorId:
+        item.truongKhoaId || null,
+
       headDoctor:
         item.truongKhoa || '',
+
+      treatingDoctorIds:
+        Array.isArray(item.bacSiDieuTriIds)
+          ? item.bacSiDieuTriIds.map(Number)
+          : [],
+
+      treatingDoctors:
+        Array.isArray(item.bacSiDieuTri)
+          ? item.bacSiDieuTri
+          : [],
 
       description:
         item.moTaNgan || '',
@@ -370,9 +383,6 @@ async function loadClinics() {
 
       introduction:
         item.noiDungGioiThieu || '',
-
-      equipment:
-        item.trangThietBi || '',
 
       order:
         item.thuTu ?? 0
@@ -438,21 +448,53 @@ function updateClinics(newClinics) {
 
 
 async function saveSystemConfig(newConfig) {
-  try {
-    await axios.put('/cai-dat', {
-      tenBenhVien: newConfig.tenBenhVien,
-      duongDanLogo: newConfig.duongDanLogo,
-      banner1: newConfig.banner1,
-      banner2: newConfig.banner2,
-      banner3: newConfig.banner3
-    })
-  } catch (err) {
-    console.error('Lỗi khi lưu cấu hình lên server:', err)
-    alert('Lỗi khi lưu cấu hình lên server! Vui lòng thử lại.')
+  const hospitalName =
+    newConfig?.tenBenhVien?.trim() || ''
+
+  if (!hospitalName) {
+    alert('Tên bệnh viện không được để trống.')
     return
   }
-  systemConfig.value = newConfig
-  alert('Đã lưu cấu hình hệ thống bệnh viện thành công!')
+
+  if (!/^[\p{L}\p{N}\s.\-–—]+$/u.test(hospitalName)) {
+    alert('Tên bệnh viện chứa ký tự không hợp lệ.')
+    return
+  }
+
+  try {
+    const response = await axios.put('/cai-dat', {
+      tenBenhVien: hospitalName,
+      duongDanLogo: newConfig.duongDanLogo || '',
+      banner1: newConfig.banner1 || '',
+      banner2: newConfig.banner2 || '',
+      banner3: newConfig.banner3 || ''
+    })
+
+    // Luôn dùng dữ liệu thật mà backend vừa lưu.
+    const savedConfig = {
+      ...newConfig,
+      ...(response.data || {})
+    }
+
+    systemConfig.value = savedConfig
+
+    // HeaderNhanVien/HeaderChung là component độc lập với trang cài đặt.
+    // Phát sự kiện để header cập nhật ngay, không cần F5.
+    window.dispatchEvent(
+      new CustomEvent('hospital-config-updated', {
+        detail: savedConfig
+      })
+    )
+
+    alert('Đã lưu cấu hình hệ thống bệnh viện thành công!')
+  } catch (err) {
+    console.error('Lỗi khi lưu cấu hình lên server:', err)
+    alert(
+      err.response?.data?.message ||
+      err.response?.data?.error ||
+      'Lỗi khi lưu cấu hình lên server! Vui lòng thử lại.'
+    )
+  }
 }
 
 </script>
@@ -468,10 +510,8 @@ async function saveSystemConfig(newConfig) {
       <span>{{ toast.message }}</span>
     </div>
 
-    <!-- Left Navigation Sidebar -->
     <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 flex-shrink-0">
       <div class="space-y-6">
-        <!-- Brand/User Header -->
         <div class="flex items-center gap-3 p-2 pb-4 border-b border-gray-100">
           <div
             class="w-11 h-11 rounded-xl overflow-hidden bg-purple-100 flex items-center justify-center shadow-sm flex-shrink-0"
@@ -502,7 +542,6 @@ async function saveSystemConfig(newConfig) {
           </div>
         </div>
 
-        <!-- Menu links -->
         <nav class="space-y-1">
           <button 
             @click="activeMenu = 'analytics'"
@@ -632,7 +671,6 @@ async function saveSystemConfig(newConfig) {
 
     </aside>
 
-    <!-- Main Content Area -->
 <main class="flex-1 p-6 md:p-8 overflow-y-auto">
   <GiamDocAnalytics
     v-if="activeMenu === 'analytics'"

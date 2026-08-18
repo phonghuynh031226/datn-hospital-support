@@ -13,7 +13,6 @@ const selectedFloor = ref(null)
 const isLoadingFloors = ref(false)
 const isLoadingRooms = ref(false)
 
-// Toast notification state
 const toast = ref({
   show: false,
   message: '',
@@ -31,7 +30,6 @@ function showToast(msg, type = 'success') {
   }, 3000)
 }
 
-// Floor Form Modals
 const showFloorModal = ref(false)
 const isEditingFloor = ref(false)
 const floorForm = ref({
@@ -39,7 +37,6 @@ const floorForm = ref({
   tenTang: ''
 })
 
-// Room Form Modals
 const showRoomModal = ref(false)
 const isEditingRoom = ref(false)
 const roomForm = ref({
@@ -50,7 +47,6 @@ const roomForm = ref({
   soDo: null
 })
 
-// Load Floors
 async function loadFloors() {
   isLoadingFloors.value = true
   try {
@@ -67,7 +63,6 @@ async function loadFloors() {
   }
 }
 
-// Load Rooms of Selected Floor
 async function loadRooms() {
   if (!selectedFloor.value) {
     rooms.value = []
@@ -93,7 +88,6 @@ onMounted(() => {
   loadFloors()
 })
 
-// Save Floor
 async function saveFloor() {
   if (!floorForm.value.tenTang.trim()) {
     showToast('Tên tầng không được để trống!', 'error')
@@ -122,7 +116,6 @@ async function saveFloor() {
   }
 }
 
-// Delete Floor
 async function deleteFloor(id) {
   if (!await confirm('Bạn có chắc chắn muốn xóa tầng này và tất cả các phòng thuộc tầng này?')) {
     return
@@ -140,7 +133,6 @@ async function deleteFloor(id) {
   }
 }
 
-// Open Floor Form Modal
 function openAddFloorModal() {
   isEditingFloor.value = false
   floorForm.value = { id: null, tenTang: '' }
@@ -153,7 +145,6 @@ function openEditFloorModal(floor) {
   showFloorModal.value = true
 }
 
-// Save Room
 async function saveRoom() {
   if (!roomForm.value.soPhong.trim() || !roomForm.value.tenPhong.trim()) {
     showToast('Mã/Số phòng và Tên phòng không được để trống!', 'error')
@@ -181,7 +172,6 @@ async function saveRoom() {
   }
 }
 
-// Delete Room
 async function deleteRoom(id) {
   if (!await confirm('Bạn có chắc chắn muốn xóa phòng này?')) {
     return
@@ -196,7 +186,6 @@ async function deleteRoom(id) {
   }
 }
 
-// Open Room Form Modal
 function openAddRoomModal() {
   isEditingRoom.value = false
   roomForm.value = {
@@ -224,7 +213,6 @@ function openEditRoomModal(room) {
 
 <template>
   <div class="space-y-6">
-    <!-- FLOATING TOAST -->
     <transition name="fade">
       <div 
         v-if="toast.show" 
@@ -239,7 +227,6 @@ function openEditRoomModal(room) {
       </div>
     </transition>
 
-    <!-- HEADER TITLE -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white border border-gray-150 p-6 rounded-3xl shadow-sm">
       <div>
         <h2 class="text-xl font-black text-gray-800 flex items-center gap-2">
@@ -264,9 +251,7 @@ function openEditRoomModal(room) {
       </div>
     </div>
 
-    <!-- MAIN TWO COLUMN WORKSPACE -->
     <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
-      <!-- LEFT SIDEBAR: FLOORS LIST -->
       <div class="lg:col-span-1 bg-white border border-gray-150 rounded-3xl p-4 shadow-sm flex flex-col space-y-3">
         <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400 px-2 flex items-center justify-between">
           <span>Danh sách tầng</span>
@@ -296,7 +281,6 @@ function openEditRoomModal(room) {
               <span>{{ floor.tenTang }}</span>
             </div>
             
-            <!-- Quick Actions -->
             <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
               <button 
                 @click.stop="openEditFloorModal(floor)" 
@@ -315,7 +299,6 @@ function openEditRoomModal(room) {
         </div>
       </div>
 
-      <!-- RIGHT SECTION: ROOMS LIST OF SELECTED FLOOR -->
       <div class="lg:col-span-3 bg-white border border-gray-150 rounded-3xl p-6 shadow-sm min-h-[400px]">
         <div v-if="!selectedFloor" class="h-full flex flex-col items-center justify-center text-center text-gray-400 py-16">
           <i class="bi bi-geo-alt text-5xl text-gray-300 mb-2"></i>
@@ -324,7 +307,6 @@ function openEditRoomModal(room) {
         </div>
 
         <div v-else class="space-y-6">
-          <!-- Floor Meta Header -->
           <div class="flex items-center justify-between border-b border-gray-100 pb-4">
             <div>
               <h3 class="text-base font-black text-gray-800 flex items-center gap-1.5">
@@ -353,7 +335,6 @@ function openEditRoomModal(room) {
             </button>
           </div>
 
-          <!-- Room Grid Card list -->
           <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div 
               v-for="room in rooms" 
@@ -394,7 +375,6 @@ function openEditRoomModal(room) {
       </div>
     </div>
 
-    <!-- FLOOR FORM MODAL -->
     <div v-if="showFloorModal" class="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div class="bg-white rounded-3xl border border-gray-100 shadow-2xl p-6 max-w-sm w-full space-y-4 animate-scale-up">
         <div class="flex items-center justify-between border-b border-gray-100 pb-3">
@@ -423,7 +403,6 @@ function openEditRoomModal(room) {
       </div>
     </div>
 
-    <!-- ROOM FORM MODAL -->
     <div v-if="showRoomModal" class="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div class="bg-white rounded-3xl border border-gray-100 shadow-2xl p-6 max-w-md w-full space-y-4 animate-scale-up">
         <div class="flex items-center justify-between border-b border-gray-100 pb-3">

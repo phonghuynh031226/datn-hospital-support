@@ -11,9 +11,6 @@ const props = defineProps({
 
 const activePeriod = ref('month')
 
-// ===============================
-// DỮ LIỆU TỔNG QUAN TỪ BACKEND
-// ===============================
 
 const loadingAnalytics = ref(false)
 const dbAnalytics = ref({
@@ -39,7 +36,6 @@ const loadAnalyticsData = async () => {
     const response = await axios.get(`/giam-doc/bao-cao-kham-benh/analytics?period=${activePeriod.value}`)
     const data = response.data
     
-    // Đổi đơn vị sang triệu đồng cho biểu đồ nếu cần
     let chartValues = data.chart?.values ?? [];
     let convertedValues = chartValues.map(val => Number((val / 1000000).toFixed(2)));
 
@@ -144,9 +140,6 @@ const formatChartMoney = value => {
   return `${value.toFixed(1)} triệu`
 }
 
-// ===============================
-// BÁO CÁO KHÁM BỆNH TỪ BACKEND
-// ===============================
 
 const loadingReport = ref(false)
 const reportError = ref('')
@@ -318,7 +311,6 @@ watch(activePeriod, () => {
 
 <template>
   <div class="space-y-7 animate-fade-in">
-    <!-- HERO -->
     <section class="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-violet-800 via-purple-700 to-indigo-700 p-6 md:p-8 text-white shadow-xl">
       <div class="absolute -top-24 -right-20 h-64 w-64 rounded-full bg-white/10 blur-2xl"></div>
       <div class="absolute -bottom-28 -left-20 h-72 w-72 rounded-full bg-fuchsia-300/10 blur-3xl"></div>
@@ -373,9 +365,7 @@ watch(activePeriod, () => {
       </div>
     </section>
 
-    <!-- KPI CARDS -->
     <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-      <!-- Card 1: Doanh thu -->
       <article class="group relative overflow-hidden rounded-3xl border border-purple-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
         <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-purple-100/70"></div>
         <div class="relative flex flex-col justify-between h-full min-h-[110px]">
@@ -401,7 +391,6 @@ watch(activePeriod, () => {
         </div>
       </article>
 
-      <!-- Card 2: Ca tiếp đón (Online vs Quầy) -->
       <article class="group relative overflow-hidden rounded-3xl border border-blue-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
         <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-blue-100/70"></div>
         <div class="relative flex flex-col justify-between h-full min-h-[110px]">
@@ -427,7 +416,6 @@ watch(activePeriod, () => {
         </div>
       </article>
 
-      <!-- Card 3: Số đơn thuốc đã cấp phát -->
       <article class="group relative overflow-hidden rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
         <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-emerald-100/70"></div>
         <div class="relative flex flex-col justify-between h-full min-h-[110px]">
@@ -444,7 +432,6 @@ watch(activePeriod, () => {
         </div>
       </article>
 
-      <!-- Card 4: Số ca đã khám xong -->
       <article class="group relative overflow-hidden rounded-3xl border border-cyan-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
         <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-cyan-100/70"></div>
         <div class="relative flex flex-col justify-between h-full min-h-[110px]">
@@ -461,7 +448,6 @@ watch(activePeriod, () => {
         </div>
       </article>
 
-      <!-- Card 5: Lịch đã xác nhận -->
       <article class="group relative overflow-hidden rounded-3xl border border-indigo-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
         <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-indigo-100/70"></div>
         <div class="relative flex flex-col justify-between h-full min-h-[110px]">
@@ -478,7 +464,6 @@ watch(activePeriod, () => {
         </div>
       </article>
 
-      <!-- Card 6: Chờ xác nhận -->
       <article class="group relative overflow-hidden rounded-3xl border border-amber-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
         <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-amber-100/70"></div>
         <div class="relative flex flex-col justify-between h-full min-h-[110px]">
@@ -496,9 +481,7 @@ watch(activePeriod, () => {
       </article>
     </section>
 
-    <!-- REVENUE CHART + APPOINTMENT SUMMARY -->
     <section class="grid grid-cols-1 xl:grid-cols-12 gap-6">
-      <!-- LEFT: REVENUE CHART -->
       <div class="xl:col-span-8 rounded-3xl border border-gray-100 bg-white p-5 md:p-6 shadow-sm">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-6">
           <div>
@@ -629,7 +612,6 @@ watch(activePeriod, () => {
         </div>
       </div>
 
-      <!-- RIGHT: APPOINTMENT SUMMARY -->
       <div class="xl:col-span-4 rounded-3xl border border-gray-100 bg-white p-5 md:p-6 shadow-sm">
         <div class="flex items-center justify-between mb-6">
           <div>
@@ -687,7 +669,6 @@ watch(activePeriod, () => {
       </div>
     </section>
 
-    <!-- DEPARTMENT PERFORMANCE (HIỆU SUẤT CÁC KHOA) -->
     <section class="rounded-3xl border border-gray-100 bg-white p-5 md:p-6 shadow-sm">
       <div class="mb-6">
         <p class="text-xs font-black uppercase tracking-wider text-purple-600">Vận hành chuyên khoa</p>
@@ -715,7 +696,6 @@ watch(activePeriod, () => {
       </div>
     </section>
 
-    <!-- REPORT HEADER -->
     <section class="flex flex-col gap-4 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm lg:flex-row lg:items-center lg:justify-between">
       <div>
         <p class="text-xs font-black uppercase tracking-wider text-purple-600">Dữ liệu từ hệ thống</p>
@@ -728,7 +708,6 @@ watch(activePeriod, () => {
       </button>
     </section>
 
-    <!-- FILTERS -->
     <section class="rounded-3xl border border-gray-100 bg-white p-5 md:p-6 shadow-sm">
       <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4">
         <div class="xl:col-span-2">

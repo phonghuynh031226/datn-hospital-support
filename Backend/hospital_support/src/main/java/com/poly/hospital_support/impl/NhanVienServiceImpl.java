@@ -13,6 +13,8 @@ import org.mindrot.jbcrypt.BCrypt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -181,7 +183,7 @@ public class NhanVienServiceImpl implements NhanVienService {
                 )
                 .ngaySinh(request.getNgaySinh())
                 .ngayLam(request.getNgayLam())
-                .anhNhanVien(request.getAnhNhanVien())
+                .anhNhanVien(normalizeStaffImagePath(request.getAnhNhanVien()))
                 .build();
 
         NhanVien savedNhanVien =
@@ -282,7 +284,7 @@ public class NhanVienServiceImpl implements NhanVienService {
         );
 
         nhanVien.setAnhNhanVien(
-                request.getAnhNhanVien()
+                normalizeStaffImagePath(request.getAnhNhanVien())
         );
 
         NhanVien savedNhanVien =
@@ -327,9 +329,48 @@ public class NhanVienServiceImpl implements NhanVienService {
         nhanVien.setDiaChi(normalizeText(request.getDiaChi()));
         nhanVien.setNgaySinh(request.getNgaySinh());
         nhanVien.setNgayLam(request.getNgayLam());
-        nhanVien.setAnhNhanVien(normalizeText(request.getAnhNhanVien()));
+        nhanVien.setAnhNhanVien(normalizeDirectorImagePath(request.getAnhNhanVien()));
 
         return convertToResponse(nhanVienRepository.save(nhanVien));
+    }
+
+
+    /**
+     * Ảnh giám đốc trong database chỉ lưu đường dẫn /images/...
+     * Nếu frontend gửi URL đầy đủ do interceptor của api.js,
+     * backend sẽ lấy lại phần path trước khi lưu.
+     */
+    private String normalizeDirectorImagePath(String imageValue) {
+        String value = normalizeText(imageValue);
+
+        if (value == null) {
+            return null;
+        }
+
+        if (value.startsWith("/images/")) {
+            return value;
+        }
+
+        if (value.startsWith("images/")) {
+            return "/" + value;
+        }
+
+        if (value.startsWith("http://") || value.startsWith("https://")) {
+            try {
+                URI uri = URI.create(value);
+                String path = uri.getPath();
+
+                if (path != null && path.startsWith("/images/")) {
+                    return path;
+                }
+            } catch (IllegalArgumentException ignored) {
+                // Sẽ báo lỗi bên dưới.
+            }
+        }
+
+        throw new RuntimeException(
+                "Ảnh giám đốc phải được lưu bằng đường dẫn /images/..."
+        );
     }
 
     private NhanVien findGiamDocByTaiKhoanId(Integer taiKhoanId) {
@@ -349,18 +390,39 @@ public class NhanVienServiceImpl implements NhanVienService {
     }
 
     private void validateGiamDocProfile(NhanVienRequest request, Integer currentAccountId) {
-        if (request == null || request.getHoTen() == null || request.getHoTen().isBlank()) {
+        if (request == null) {
+            throw new RuntimeException("Dữ liệu giám đốc không được để trống");
+        }
+
+        String hoTen = request.getHoTen() == null ? "" : request.getHoTen().trim();
+        if (hoTen.isBlank()) {
             throw new RuntimeException("Họ tên không được để trống");
+        }
+        if (!hoTen.matches("^[\\p{L}\\s]+$")) {
+            throw new RuntimeException("Họ tên chỉ được chứa chữ cái và khoảng trắng");
+        }
+
+        LocalDate today = LocalDate.now();
+        if (request.getNgaySinh() != null && request.getNgaySinh().isAfter(today)) {
+            throw new RuntimeException("Ngày sinh không được lớn hơn ngày hiện tại");
+        }
+        if (request.getNgayLam() != null && request.getNgayLam().isAfter(today)) {
+            throw new RuntimeException("Ngày làm không được lớn hơn ngày hiện tại");
         }
 
         String phone = normalizePhone(request.getSoDienThoai());
-        if (phone == null || !phone.matches("^(0|\\+84)[0-9]{9,10}$")) {
-            throw new RuntimeException("Số điện thoại không đúng định dạng");
+        if (phone == null || !phone.matches("^0[0-9]{9}$")) {
+            throw new RuntimeException("Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0");
         }
 
         String email = normalizeEmail(request.getEmail());
-        if (email == null || !email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
+        if (email == null || !email.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
             throw new RuntimeException("Email không đúng định dạng");
+        }
+
+        String diaChi = normalizeText(request.getDiaChi());
+        if (diaChi != null && !diaChi.matches("^[\\p{L}\\p{N}\\s]+$")) {
+            throw new RuntimeException("Địa chỉ không được chứa ký tự đặc biệt");
         }
 
         taiKhoanRepository.findBySoDienThoai(phone).ifPresent(account -> {
@@ -442,21 +504,20 @@ public class NhanVienServiceImpl implements NhanVienService {
             );
         }
 
-        if (
+        String hoTen =
                 request.getHoTen() == null
-                        || request.getHoTen().isBlank()
-        ) {
+                        ? ""
+                        : request.getHoTen().trim();
+
+        if (hoTen.isBlank()) {
             throw new RuntimeException(
                     "Họ tên không được để trống"
             );
         }
 
-        if (
-                request.getSoDienThoai() == null
-                        || request.getSoDienThoai().isBlank()
-        ) {
+        if (!hoTen.matches("^[\\p{L}\\s]+$")) {
             throw new RuntimeException(
-                    "Số điện thoại không được để trống"
+                    "Họ tên nhân viên chỉ được chứa chữ cái và khoảng trắng"
             );
         }
 
@@ -465,23 +526,9 @@ public class NhanVienServiceImpl implements NhanVienService {
                         request.getSoDienThoai()
                 );
 
-        if (
-                phone == null
-                        || !phone.matches(
-                        "^(0|\\+84)[0-9]{9,10}$"
-                )
-        ) {
+        if (phone == null || !phone.matches("^0[0-9]{9}$")) {
             throw new RuntimeException(
-                    "Số điện thoại không đúng định dạng"
-            );
-        }
-
-        if (
-                request.getEmail() == null
-                        || request.getEmail().isBlank()
-        ) {
-            throw new RuntimeException(
-                    "Email không được để trống"
+                    "Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0"
             );
         }
 
@@ -491,13 +538,48 @@ public class NhanVienServiceImpl implements NhanVienService {
         if (
                 email == null
                         || !email.matches(
-                        "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$"
+                        "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"
                 )
         ) {
             throw new RuntimeException(
                     "Email không đúng định dạng"
             );
         }
+
+        LocalDate today = LocalDate.now();
+
+        if (
+                request.getNgaySinh() != null
+                        && request.getNgaySinh().isAfter(today)
+        ) {
+            throw new RuntimeException(
+                    "Ngày sinh nhân viên không được lớn hơn ngày hiện tại"
+            );
+        }
+
+        if (
+                request.getNgayLam() != null
+                        && request.getNgayLam().isAfter(today)
+        ) {
+            throw new RuntimeException(
+                    "Ngày vào làm không được lớn hơn ngày hiện tại"
+            );
+        }
+
+        String diaChi = normalizeText(request.getDiaChi());
+
+        if (
+                diaChi != null
+                        && !diaChi.matches("^[\\p{L}\\p{N}\\s]+$")
+        ) {
+            throw new RuntimeException(
+                    "Địa chỉ nhân viên không được chứa ký tự đặc biệt"
+            );
+        }
+
+        // Kiểm tra và chuẩn hóa ảnh ngay cả khi không dùng giá trị trả về.
+        // Hàm sẽ ném lỗi nếu client gửi URL/path không hợp lệ.
+        normalizeStaffImagePath(request.getAnhNhanVien());
 
         if (
                 isCreate
@@ -573,6 +655,39 @@ public class NhanVienServiceImpl implements NhanVienService {
                     "Email đã được sử dụng"
             );
         }
+    }
+
+
+    private String normalizeStaffImagePath(String imageValue) {
+        String value = normalizeText(imageValue);
+
+        if (value == null) {
+            return null;
+        }
+
+        if (value.startsWith("/images/")) {
+            return value;
+        }
+
+        if (value.startsWith("images/")) {
+            return "/" + value;
+        }
+
+        if (value.startsWith("http://") || value.startsWith("https://")) {
+            try {
+                URI uri = URI.create(value);
+                String path = uri.getPath();
+
+                if (path != null && path.startsWith("/images/")) {
+                    return path;
+                }
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+
+        throw new RuntimeException(
+                "Ảnh nhân viên phải được lưu bằng đường dẫn /images/..."
+        );
     }
 
     // =========================================================

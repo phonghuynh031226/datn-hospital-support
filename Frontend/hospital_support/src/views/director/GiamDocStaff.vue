@@ -19,6 +19,11 @@ const API_URL =
 const API_UPLOAD_URL =
   '/cai-dat/upload'
 
+const BACKEND_URL =
+  import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080'
+
+const today = new Date().toISOString().split('T')[0]
+
 const showModal = ref(false)
 const isEditing = ref(false)
 const editingId = ref(null)
@@ -112,11 +117,12 @@ function openEditModal(employee) {
     vaiTro: roleToCode(employee.role),
     trangThai:
       employee.status === 'Đang trực' ? 1 : 0,
-    anhNhanVien:
+    anhNhanVien: normalizeStoredImagePath(
       employee.anhNhanVien ||
       employee.image ||
       employee.avatar ||
       ''
+    )
   }
 
   showModal.value = true
@@ -129,38 +135,118 @@ function closeModal() {
   form.value = emptyForm()
 }
 
+
+function normalizeStoredImagePath(value) {
+  if (!value || typeof value !== 'string') {
+    return ''
+  }
+
+  const imageValue = value.trim()
+
+  if (imageValue.startsWith('/images/')) {
+    return imageValue
+  }
+
+  if (imageValue.startsWith('images/')) {
+    return `/${imageValue}`
+  }
+
+  if (
+    imageValue.startsWith('http://') ||
+    imageValue.startsWith('https://')
+  ) {
+    try {
+      const url = new URL(imageValue)
+
+      if (url.pathname.startsWith('/images/')) {
+        return url.pathname
+      }
+    } catch {
+      return imageValue
+    }
+  }
+
+  return imageValue
+}
+
+function resolveEmployeeImageUrl(value) {
+  const imagePath = normalizeStoredImagePath(value)
+
+  if (!imagePath) {
+    return ''
+  }
+
+  if (imagePath.startsWith('/images/')) {
+    return `${BACKEND_URL}${imagePath}`
+  }
+
+  return imagePath
+}
+
 function validateForm() {
-  if (!form.value.hoTen.trim()) {
+  const hoTen = form.value.hoTen?.trim() || ''
+  const soDienThoai =
+    form.value.soDienThoai?.replace(/\s+/g, '') || ''
+  const email = form.value.email?.trim() || ''
+  const diaChi = form.value.diaChi?.trim() || ''
+
+  if (!hoTen) {
     alert('Vui lòng nhập họ tên nhân viên')
     return false
   }
 
-  if (!form.value.soDienThoai.trim()) {
+  if (!/^[\p{L}\s]+$/u.test(hoTen)) {
+    alert('Họ tên nhân viên chỉ được chứa chữ cái và khoảng trắng')
+    return false
+  }
+
+  if (!soDienThoai) {
     alert('Vui lòng nhập số điện thoại')
     return false
   }
 
-  const phoneRegex = /^(0|\+84)[0-9]{9,10}$/
-
-  if (
-    !phoneRegex.test(
-      form.value.soDienThoai.replace(/\s+/g, '')
-    )
-  ) {
-    alert('Số điện thoại không đúng định dạng')
+  if (!/^0\d{9}$/.test(soDienThoai)) {
+    alert('Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0')
     return false
   }
 
-  if (!form.value.email.trim()) {
+  if (!email) {
     alert('Vui lòng nhập email')
     return false
   }
 
   const emailRegex =
-    /^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$/
+    /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/
 
-  if (!emailRegex.test(form.value.email)) {
+  if (!emailRegex.test(email)) {
     alert('Email không đúng định dạng')
+    return false
+  }
+
+  if (form.value.ngaySinh && form.value.ngaySinh > today) {
+    alert('Ngày sinh nhân viên không được lớn hơn ngày hiện tại')
+    return false
+  }
+
+  if (form.value.ngayLam && form.value.ngayLam > today) {
+    alert('Ngày vào làm không được lớn hơn ngày hiện tại')
+    return false
+  }
+
+  if (diaChi && !/^[\p{L}\p{N}\s]+$/u.test(diaChi)) {
+    alert('Địa chỉ nhân viên không được chứa ký tự đặc biệt')
+    return false
+  }
+
+  const imagePath = normalizeStoredImagePath(
+    form.value.anhNhanVien
+  )
+
+  if (
+    imagePath &&
+    !imagePath.startsWith('/images/')
+  ) {
+    alert('Ảnh nhân viên phải được lưu bằng đường dẫn /images/..., không dùng đường dẫn HTTP')
     return false
   }
 
@@ -226,7 +312,13 @@ async function handleEmployeeImage(event) {
       throw new Error('Server không trả về đường dẫn ảnh')
     }
 
-    form.value.anhNhanVien = response.data.url
+    const imagePath = normalizeStoredImagePath(response.data.url)
+
+    if (!imagePath.startsWith('/images/')) {
+      throw new Error('Server trả về đường dẫn ảnh không hợp lệ')
+    }
+
+    form.value.anhNhanVien = imagePath
     alert('Tải ảnh nhân viên thành công')
   } catch (error) {
     console.error('Lỗi tải ảnh nhân viên:', error)
@@ -251,13 +343,7 @@ function getEmployeeImage(employee) {
     employee.image ||
     employee.avatar
 
-  if (!image) return ''
-
-  if (image.startsWith('http')) {
-    return image
-  }
-
-  return `${image}`
+  return resolveEmployeeImageUrl(image)
 }
 
 function formatDate(value) {
@@ -293,7 +379,7 @@ async function saveEmployee() {
     matKhau: form.value.matKhau,
     vaiTro: form.value.vaiTro,
     trangThai: Number(form.value.trangThai),
-    anhNhanVien: form.value.anhNhanVien || null
+    anhNhanVien: normalizeStoredImagePath(form.value.anhNhanVien) || null
   }
 
   try {
@@ -543,7 +629,6 @@ function getStatusClass(status) {
       </div>
     </div>
 
-    <!-- Form thêm/sửa -->
     <div
       v-if="showModal"
       class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
@@ -642,7 +727,9 @@ function getStatusClass(status) {
 
               <input
                 v-model="form.soDienThoai"
-                type="tel"
+                type="text"
+                inputmode="numeric"
+                maxlength="10"
                 class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-purple-500"
                 placeholder="0901234567"
               />
@@ -716,6 +803,7 @@ function getStatusClass(status) {
               <input
                 v-model="form.ngaySinh"
                 type="date"
+                :max="today"
                 class="w-full px-4 py-3 border rounded-xl"
               />
             </div>
@@ -728,6 +816,7 @@ function getStatusClass(status) {
               <input
                 v-model="form.ngayLam"
                 type="date"
+                :max="today"
                 class="w-full px-4 py-3 border rounded-xl"
               />
             </div>
@@ -760,8 +849,9 @@ function getStatusClass(status) {
                 <input
                   v-model="form.anhNhanVien"
                   type="text"
+                  readonly
                   class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-purple-500 text-sm"
-                  placeholder="Nhập đường dẫn ảnh hoặc tải ảnh lên"
+                  placeholder="Chọn ảnh để hệ thống tự lưu đường dẫn"
                 />
 
                 <div class="flex flex-wrap gap-2 mt-3">

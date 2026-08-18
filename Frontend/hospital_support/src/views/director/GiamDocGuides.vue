@@ -14,7 +14,6 @@ const searchText = ref('')
 const isLoadingCats = ref(false)
 const isLoadingGuides = ref(false)
 
-// Toast state
 const toast = ref({
   show: false,
   message: '',
@@ -32,7 +31,6 @@ function showToast(msg, type = 'success') {
   }, 3000)
 }
 
-// Category Form state
 const showCatModal = ref(false)
 const isEditingCat = ref(false)
 const catForm = ref({
@@ -41,7 +39,6 @@ const catForm = ref({
   thuTu: 0
 })
 
-// Guide Form state
 const showGuideModal = ref(false)
 const isEditingGuide = ref(false)
 const guideForm = ref({
@@ -49,11 +46,10 @@ const guideForm = ref({
   tieuDe: '',
   noiDung: '',
   thuTu: 0,
-  trangThai: 1, // 1: Active, 0: Draft
+  trangThai: 1, 
   danhMucId: null
 })
 
-// Load Categories
 async function loadCategories() {
   isLoadingCats.value = true
   try {
@@ -70,7 +66,6 @@ async function loadCategories() {
   }
 }
 
-// Load Guides
 async function loadGuides() {
   isLoadingGuides.value = true
   try {
@@ -99,7 +94,6 @@ onMounted(() => {
   loadCategories()
 })
 
-// Save Category
 async function saveCategory() {
   if (!catForm.value.tenDanhMuc.trim()) {
     showToast('Tên danh mục không được bỏ trống!', 'error')
@@ -128,7 +122,6 @@ async function saveCategory() {
   }
 }
 
-// Delete Category
 async function deleteCategory(id) {
   if (!await confirm('Bạn có chắc chắn muốn xóa danh mục này? Tất cả các bài hướng dẫn trong danh mục sẽ mất liên kết.')) {
     return
@@ -146,7 +139,6 @@ async function deleteCategory(id) {
   }
 }
 
-// Open Cat Modals
 function openAddCatModal() {
   isEditingCat.value = false
   catForm.value = { id: null, tenDanhMuc: '', thuTu: 0 }
@@ -159,7 +151,6 @@ function openEditCatModal(cat) {
   showCatModal.value = true
 }
 
-// Save Guide
 async function saveGuide() {
   if (!guideForm.value.tieuDe.trim() || !guideForm.value.noiDung.trim()) {
     showToast('Tiêu đề và nội dung bài hướng dẫn không được bỏ trống!', 'error')
@@ -193,7 +184,6 @@ async function saveGuide() {
   }
 }
 
-// Delete Guide
 async function deleteGuide(id) {
   if (!await confirm('Bạn có chắc chắn muốn xóa bài hướng dẫn này?')) {
     return
@@ -208,7 +198,6 @@ async function deleteGuide(id) {
   }
 }
 
-// Open Guide Modals
 function openAddGuideModal() {
   isEditingGuide.value = false
   guideForm.value = {
@@ -238,7 +227,6 @@ function openEditGuideModal(guide) {
 
 <template>
   <div class="space-y-6">
-    <!-- FLOATING TOAST -->
     <transition name="fade">
       <div 
         v-if="toast.show" 
@@ -253,7 +241,6 @@ function openEditGuideModal(guide) {
       </div>
     </transition>
 
-    <!-- HEADER TITLE -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white border border-gray-150 p-6 rounded-3xl shadow-sm">
       <div>
         <h2 class="text-xl font-black text-gray-800 flex items-center gap-2">
@@ -277,9 +264,7 @@ function openEditGuideModal(guide) {
       </div>
     </div>
 
-    <!-- MAIN GRID CONTAINER -->
     <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
-      <!-- LEFT CATEGORY TABS -->
       <div class="lg:col-span-1 bg-white border border-gray-150 rounded-3xl p-4 shadow-sm space-y-4">
         <div class="flex items-center justify-between px-2 border-b border-gray-100 pb-2">
           <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">Danh mục</h3>
@@ -333,9 +318,7 @@ function openEditGuideModal(guide) {
         </div>
       </div>
 
-      <!-- RIGHT GUIDE LIST -->
       <div class="lg:col-span-3 bg-white border border-gray-150 rounded-3xl p-6 shadow-sm min-h-[400px] space-y-6">
-        <!-- Search bar & header -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-4">
           <div>
             <h3 class="text-sm font-black text-gray-800">
@@ -356,18 +339,15 @@ function openEditGuideModal(guide) {
           </div>
         </div>
 
-        <!-- Loader -->
         <div v-if="isLoadingGuides" class="text-center py-16 text-xs text-gray-400">
           <i class="bi bi-arrow-clockwise animate-spin text-3xl block mb-2 text-indigo-500"></i> Đang tải tài liệu hướng dẫn...
         </div>
 
-        <!-- Empty state -->
         <div v-else-if="guides.length === 0" class="text-center py-16 border-2 border-dashed border-gray-100 rounded-3xl text-gray-400 italic">
           <i class="bi bi-journal-x text-4xl block mb-2 text-gray-300"></i>
           <span>Không tìm thấy bài viết hướng dẫn nào phù hợp.</span>
         </div>
 
-        <!-- Guides Accordion/List -->
         <div v-else class="space-y-4">
           <div 
             v-for="guide in guides" 
@@ -415,7 +395,6 @@ function openEditGuideModal(guide) {
       </div>
     </div>
 
-    <!-- CATEGORY MODAL -->
     <div v-if="showCatModal" class="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div class="bg-white rounded-3xl border border-gray-100 shadow-2xl p-6 max-w-sm w-full space-y-4 animate-scale-up">
         <div class="flex items-center justify-between border-b border-gray-100 pb-3">
@@ -450,7 +429,6 @@ function openEditGuideModal(guide) {
       </div>
     </div>
 
-    <!-- GUIDE MODAL -->
     <div v-if="showGuideModal" class="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div class="bg-white rounded-3xl border border-gray-100 shadow-2xl p-6 max-w-2xl w-full space-y-4 animate-scale-up">
         <div class="flex items-center justify-between border-b border-gray-100 pb-3">

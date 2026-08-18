@@ -51,6 +51,9 @@ let toastTimer = null
 
 const isEditing = computed(() => editingId.value !== null)
 
+const today = new Date().toISOString().split('T')[0]
+const originalStatus = ref('CHO_BAT_DAU')
+
 const filteredSchedules = computed(() => {
   const keyword = searchKeyword.value
     .trim()
@@ -199,6 +202,7 @@ async function loadRooms() {
 
 function resetForm() {
   editingId.value = null
+  originalStatus.value = 'CHO_BAT_DAU'
 
   form.value = {
     maBacSi: '',
@@ -228,6 +232,8 @@ function openCreateModal() {
 
 function openEditModal(schedule) {
   editingId.value = schedule.id
+  originalStatus.value =
+    schedule.trangThai || 'CHO_BAT_DAU'
 
   form.value = {
     maBacSi:
@@ -270,6 +276,10 @@ function validateForm() {
     formErrors.value.ngayLam =
       'Vui lòng chọn ngày làm'
     valid = false
+  } else if (form.value.ngayLam < today) {
+    formErrors.value.ngayLam =
+      'Không được tạo hoặc cập nhật lịch làm việc trong quá khứ'
+    valid = false
   }
 
   if (!form.value.caLam) {
@@ -291,6 +301,51 @@ function validateForm() {
     formErrors.value.trangThai =
       'Vui lòng chọn trạng thái'
     valid = false
+  } else {
+    const status = form.value.trangThai
+
+    if (
+      !['CHO_BAT_DAU', 'DANG_KHAM', 'KET_THUC'].includes(status)
+    ) {
+      formErrors.value.trangThai =
+        'Trạng thái lịch làm việc không hợp lệ'
+      valid = false
+    }
+
+    if (!isEditing.value && status !== 'CHO_BAT_DAU') {
+      formErrors.value.trangThai =
+        'Lịch mới phải ở trạng thái Chờ bắt đầu'
+      valid = false
+    }
+
+    if (
+      form.value.ngayLam > today &&
+      status !== 'CHO_BAT_DAU'
+    ) {
+      formErrors.value.trangThai =
+        'Lịch trong tương lai chỉ được ở trạng thái Chờ bắt đầu'
+      valid = false
+    }
+
+    if (
+      isEditing.value &&
+      originalStatus.value === 'KET_THUC' &&
+      status !== 'KET_THUC'
+    ) {
+      formErrors.value.trangThai =
+        'Lịch đã kết thúc không thể chuyển về trạng thái trước đó'
+      valid = false
+    }
+
+    if (
+      isEditing.value &&
+      originalStatus.value === 'DANG_KHAM' &&
+      status === 'CHO_BAT_DAU'
+    ) {
+      formErrors.value.trangThai =
+        'Lịch đang khám không thể chuyển về Chờ bắt đầu'
+      valid = false
+    }
   }
 
   return valid
@@ -504,7 +559,6 @@ onMounted(async () => {
 
 <template>
   <div class="space-y-6 animate-fade-in">
-    <!-- Toast -->
     <div
       v-if="toast.show"
       class="fixed top-[90px] right-6 z-[99999] flex items-center gap-3 rounded-2xl px-5 py-4 font-semibold text-white shadow-2xl"
@@ -552,7 +606,6 @@ onMounted(async () => {
       </button>
     </div>
 
-    <!-- Thống kê -->
     <div
       class="grid grid-cols-1 gap-4 md:grid-cols-4"
     >
@@ -625,7 +678,6 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- Tìm kiếm -->
     <div
       class="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
     >
@@ -645,7 +697,6 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- Bảng -->
     <div
       class="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm"
     >
@@ -820,7 +871,6 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- Modal -->
     <div
       v-if="showModal"
       class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4"
@@ -861,7 +911,6 @@ onMounted(async () => {
           class="space-y-5 p-6"
           @submit.prevent="saveSchedule"
         >
-          <!-- Bác sĩ -->
           <div>
             <label
               class="mb-2 block text-sm font-bold text-gray-700"
@@ -904,7 +953,6 @@ onMounted(async () => {
           <div
             class="grid grid-cols-1 gap-5 md:grid-cols-2"
           >
-            <!-- Ngày làm -->
             <div>
               <label
                 class="mb-2 block text-sm font-bold text-gray-700"
@@ -916,6 +964,7 @@ onMounted(async () => {
               <input
                 v-model="form.ngayLam"
                 type="date"
+                :min="today"
                 class="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-purple-400 focus:ring-2 focus:ring-purple-100"
                 :class="
                   formErrors.ngayLam
@@ -932,7 +981,6 @@ onMounted(async () => {
               </p>
             </div>
 
-            <!-- Ca làm -->
             <div>
               <label
                 class="mb-2 block text-sm font-bold text-gray-700"
@@ -972,7 +1020,6 @@ onMounted(async () => {
             </div>
           </div>
 
-          <!-- Thông tin ca -->
           <div
             class="rounded-2xl border border-purple-100 bg-purple-50 p-4"
           >
@@ -1018,7 +1065,6 @@ onMounted(async () => {
             </div>
           </div>
 
-          <!-- Phòng khám -->
           <div>
             <label
               class="mb-2 block text-sm font-bold text-gray-700"
@@ -1054,7 +1100,6 @@ onMounted(async () => {
             </p>
           </div>
 
-          <!-- Trạng thái -->
           <div>
             <label
               class="mb-2 block text-sm font-bold text-gray-700"
@@ -1065,6 +1110,7 @@ onMounted(async () => {
 
             <select
               v-model="form.trangThai"
+              :disabled="!isEditing"
               class="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-purple-400 focus:ring-2 focus:ring-purple-100"
               :class="
                 formErrors.trangThai
@@ -1086,6 +1132,13 @@ onMounted(async () => {
             </select>
 
             <p
+              v-if="!isEditing"
+              class="mt-1 text-xs text-gray-400"
+            >
+              Lịch mới luôn bắt đầu ở trạng thái Chờ bắt đầu.
+            </p>
+
+            <p
               v-if="formErrors.trangThai"
               class="mt-1 text-xs text-red-500"
             >
@@ -1093,7 +1146,6 @@ onMounted(async () => {
             </p>
           </div>
 
-          <!-- Actions -->
           <div
             class="flex justify-end gap-3 border-t border-gray-100 pt-5"
           >

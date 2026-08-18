@@ -8,8 +8,11 @@ const API_PROFILE =
 const API_UPLOAD =
   '/cai-dat/upload'
 
-const BACKEND_URL = ''
+const BACKEND_URL =
+  import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080'
 const imageVersion = ref(Date.now())
+
+const today = new Date().toLocaleDateString('en-CA')
 
 const emit = defineEmits(['profile-updated'])
 
@@ -40,6 +43,41 @@ const toast = ref({
 })
 
 let toastTimer = null
+
+
+function normalizeStoredImagePath(value) {
+  if (!value || typeof value !== 'string') {
+    return ''
+  }
+
+  const imageValue = value.trim()
+
+  if (imageValue.startsWith('/images/')) {
+    return imageValue
+  }
+
+
+  if (
+    imageValue.startsWith('http://') ||
+    imageValue.startsWith('https://')
+  ) {
+    try {
+      const url = new URL(imageValue)
+
+      if (url.pathname.startsWith('/images/')) {
+        return url.pathname
+      }
+    } catch {
+      return imageValue
+    }
+  }
+
+  if (imageValue.startsWith('images/')) {
+    return `/${imageValue}`
+  }
+
+  return imageValue
+}
 
 function resolveImageUrl(imagePath) {
   if (!imagePath) {
@@ -105,7 +143,7 @@ function assignForm(data) {
     ngayLam: data.ngayLam || '',
     soDienThoai: data.soDienThoai || '',
     email: data.email || '',
-    anhNhanVien: data.anhNhanVien || '',
+    anhNhanVien: normalizeStoredImagePath(data.anhNhanVien || ''),
     matKhau: ''
   }
 
@@ -180,7 +218,7 @@ function handleImageSelected(event) {
 
 async function uploadSelectedImage() {
   if (!selectedFile.value) {
-    return form.value.anhNhanVien || null
+    return normalizeStoredImagePath(form.value.anhNhanVien) || null
   }
 
   uploading.value = true
@@ -219,42 +257,71 @@ async function uploadSelectedImage() {
       )
     }
 
-    form.value.anhNhanVien = imageUrl
+    const imagePath = normalizeStoredImagePath(imageUrl)
+
+    if (!imagePath.startsWith('/images/')) {
+      throw new Error('Đường dẫn ảnh backend trả về không hợp lệ')
+    }
+
+    form.value.anhNhanVien = imagePath
     imageVersion.value = Date.now()
 
-    return imageUrl
+    return imagePath
   } finally {
     uploading.value = false
   }
 }
 
 function validate() {
-  if (!form.value.hoTen.trim()) {
+  const hoTen = form.value.hoTen?.trim() || ''
+  const soDienThoai = form.value.soDienThoai?.trim() || ''
+  const email = form.value.email?.trim() || ''
+  const diaChi = form.value.diaChi?.trim() || ''
+
+  if (!hoTen) {
     showToast('Họ tên không được để trống', 'error')
     return false
   }
-
-  if (!form.value.soDienThoai.trim()) {
-    showToast(
-      'Số điện thoại không được để trống',
-      'error'
-    )
+  if (!/^[\p{L}\s]+$/u.test(hoTen)) {
+    showToast('Họ tên chỉ được chứa chữ cái và khoảng trắng', 'error')
     return false
   }
 
-  if (!form.value.email.trim()) {
+  if (form.value.ngaySinh && form.value.ngaySinh > today) {
+    showToast('Ngày sinh không được lớn hơn ngày hiện tại', 'error')
+    return false
+  }
+  if (form.value.ngayLam && form.value.ngayLam > today) {
+    showToast('Ngày làm không được lớn hơn ngày hiện tại', 'error')
+    return false
+  }
+
+  if (!soDienThoai) {
+    showToast('Số điện thoại không được để trống', 'error')
+    return false
+  }
+  if (!/^0\d{9}$/.test(soDienThoai)) {
+    showToast('Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0', 'error')
+    return false
+  }
+
+  if (!email) {
     showToast('Email không được để trống', 'error')
     return false
   }
+  const emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/
+  if (!emailRegex.test(email)) {
+    showToast('Email không đúng định dạng', 'error')
+    return false
+  }
 
-  if (
-    form.value.matKhau &&
-    form.value.matKhau.length < 6
-  ) {
-    showToast(
-      'Mật khẩu mới phải có ít nhất 6 ký tự',
-      'error'
-    )
+  if (diaChi && !/^[\p{L}\p{N}\s]+$/u.test(diaChi)) {
+    showToast('Địa chỉ không được chứa ký tự đặc biệt', 'error')
+    return false
+  }
+
+  if (form.value.matKhau && form.value.matKhau.length < 6) {
+    showToast('Mật khẩu mới phải có ít nhất 6 ký tự', 'error')
     return false
   }
 
@@ -278,11 +345,10 @@ async function saveProfile() {
       ngaySinh: form.value.ngaySinh || null,
       ngayLam: form.value.ngayLam || null,
 
-      // Hai trường này được lưu trong bảng tai_khoan.
       soDienThoai: form.value.soDienThoai.trim(),
       email: form.value.email.trim(),
 
-      anhNhanVien: imageUrl,
+      anhNhanVien: normalizeStoredImagePath(imageUrl) || null,
       vaiTro: 'GIAM_DOC',
       trangThai: 1,
       matKhau: form.value.matKhau || null
@@ -539,6 +605,7 @@ onMounted(loadProfile)
           <input
             v-model="form.ngaySinh"
             type="date"
+            :max="today"
             class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-purple-500"
           />
         </div>
@@ -551,6 +618,7 @@ onMounted(loadProfile)
           <input
             v-model="form.ngayLam"
             type="date"
+            :max="today"
             class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-purple-500"
           />
         </div>
@@ -563,6 +631,9 @@ onMounted(loadProfile)
 
           <input
             v-model="form.soDienThoai"
+            type="text"
+            inputmode="numeric"
+            maxlength="10"
             class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-purple-500"
           />
         </div>
