@@ -42,12 +42,12 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.stream.Collectors;
 
+import static com.poly.hospital_support.config.BookingConstants.MAX_PATIENTS_PER_SLOT;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class LichHenServiceImpl implements LichHenService {
-
-    private static final int MAX_PATIENTS_PER_SLOT = 4;
 
     private final LichHenRepository lichHenRepository;
     private final BenhNhanRepository benhNhanRepository;
@@ -128,7 +128,7 @@ public class LichHenServiceImpl implements LichHenService {
             List<CaLamViec> shifts = caLamViecRepository.findByBacSiIdAndNgayLam(lh.getBacSi().getId(), lh.getNgayHen());
             for (CaLamViec clv : shifts) {
                 if (clv.getCaLam().equalsIgnoreCase("CA_NGAY") || clv.getCaLam().equalsIgnoreCase(ca)) {
-                     phong = clv.getPhongKham();
+                     phong = clv.getTenPhongHienThi();
                      break;
                 }
             }
@@ -214,13 +214,6 @@ public class LichHenServiceImpl implements LichHenService {
 
         if (nv != null) {
             validateSlotCapacity(nv.getId(), request.getNgayHen(), request.getKhungGio(), null);
-            // Giới hạn tối đa 4 bệnh nhân / 1 khung giờ cho bác sĩ
-            long currentBooked = lichHenRepository.countByBacSiIdAndNgayHenAndKhungGioAndTrangThaiNot(
-                    nv.getId(), request.getNgayHen(), request.getKhungGio(), "DA_HUY"
-            );
-            if (currentBooked >= 4) {
-                throw new RuntimeException("Khung giờ " + request.getKhungGio() + " của Bác sĩ đã đạt giới hạn tối đa 4 bệnh nhân!");
-            }
         }
 
         LichHen lh = LichHen.builder()
@@ -374,7 +367,7 @@ public class LichHenServiceImpl implements LichHenService {
                     CaLamViec chosenShift = activeShifts.get(rand.nextInt(activeShifts.size()));
                     lh.setBacSi(chosenShift.getBacSi());
                     lh = lichHenRepository.save(lh);
-                    log.info("Phân bổ ngẫu nhiên bác sĩ {} thuộc phòng {}", chosenShift.getBacSi().getHoTen(), chosenShift.getPhongKham());
+                    log.info("Phân bổ ngẫu nhiên bác sĩ {} thuộc phòng {}", chosenShift.getBacSi().getHoTen(), chosenShift.getTenPhongHienThi());
                 }
             }
         }

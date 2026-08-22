@@ -2,6 +2,14 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from '../../services/api'
+import {
+  apiFieldErrors,
+  authSchemas,
+  clearFieldError as removeFieldError,
+  prepareForgotPasswordSubmission,
+  preparePasswordResetSubmission,
+  validateFields,
+} from '../../utils/validation'
 
 const router = useRouter()
 const step = ref(1) // 1: Enter Phone/Email, 2: Enter OTP, 3: Reset Password
@@ -13,6 +21,33 @@ const showPassword = ref(false)
 const showConfirmPassword = ref(false)
 
 const loading = ref(false)
+const errors = ref({})
+
+const inputIds = {
+  username: 'recovery-info',
+  otp: 'recovery-otp',
+  newPassword: 'forgot-new-password',
+  confirmPassword: 'forgot-confirm-password',
+}
+
+function focusFirstInvalid(fieldErrors) {
+  for (const field of Object.keys(fieldErrors)) {
+    const input = document.getElementById(inputIds[field])
+    if (!input) continue
+
+    requestAnimationFrame(() => input.focus())
+    return
+  }
+}
+
+function clearFieldError(field) {
+  errors.value = removeFieldError(errors.value, field)
+}
+
+function errorMessage(error, fallback) {
+  const message = error?.response?.data?.message
+  return typeof message === 'string' && message.trim() ? message : fallback
+}
 
 // Notification State (Floating Toast)
 const alertState = ref({
@@ -36,17 +71,25 @@ function hideAlert() {
 
 async function handleSendOTP() {
   hideAlert()
-  if (!info.value) {
-    showAlert('Vui lòng nhập số điện thoại hoặc email của bạn!', 'error')
+  const submission = prepareForgotPasswordSubmission({ username: info.value })
+  errors.value = validateFields(authSchemas.forgotPassword, submission.values)
+  if (Object.keys(errors.value).length) {
+    focusFirstInvalid(errors.value)
     return
   }
   loading.value = true
   try {
-    await axios.post('/auth/forgot-password', { username: info.value })
-    showAlert(`Mã OTP đã được gửi về tài khoản: ${info.value}.`, 'success')
+    await axios.post('/auth/forgot-password', submission.payload)
+    showAlert(`Yêu cầu gửi mã OTP đã được tiếp nhận cho tài khoản: ${submission.values.username}.`, 'success')
     step.value = 2
   } catch (err) {
-    showAlert(err.response?.data?.message || 'Không tìm thấy tài khoản hoặc lỗi gửi mã OTP!', 'error')
+    const fieldErrors = apiFieldErrors(err)
+    errors.value = { ...errors.value, ...fieldErrors }
+    if (Object.keys(fieldErrors).length) {
+      focusFirstInvalid(errors.value)
+      return
+    }
+    showAlert(errorMessage(err, 'Không tìm thấy tài khoản hoặc lỗi gửi mã OTP!'), 'error')
   } finally {
     loading.value = false
   }
@@ -54,8 +97,15 @@ async function handleSendOTP() {
 
 function handleVerifyOTP() {
   hideAlert()
-  if (!otp.value) {
-    showAlert('Vui lòng nhập mã OTP!', 'error')
+  const submission = preparePasswordResetSubmission({
+    username: info.value,
+    otp: otp.value,
+    newPassword: newPassword.value,
+    confirmPassword: confirmPassword.value,
+  })
+  errors.value = validateFields(authSchemas.otp, submission.values)
+  if (Object.keys(errors.value).length) {
+    focusFirstInvalid(errors.value)
     return
   }
   step.value = 3
@@ -63,27 +113,32 @@ function handleVerifyOTP() {
 
 async function handleResetPassword() {
   hideAlert()
-  if (!newPassword.value || !confirmPassword.value) {
-    showAlert('Vui lòng điền mật khẩu mới!', 'error')
-    return
-  }
-  if (newPassword.value !== confirmPassword.value) {
-    showAlert('Mật khẩu xác nhận không khớp!', 'error')
+  const submission = preparePasswordResetSubmission({
+    username: info.value,
+    otp: otp.value,
+    newPassword: newPassword.value,
+    confirmPassword: confirmPassword.value,
+  })
+  errors.value = validateFields(authSchemas.passwordReset, submission.values)
+  if (Object.keys(errors.value).length) {
+    focusFirstInvalid(errors.value)
     return
   }
 
   try {
-    await axios.post('/auth/reset-password', {
-      username: info.value,
-      otp: otp.value,
-      newPassword: newPassword.value
-    })
+    await axios.post('/auth/reset-password', submission.payload)
     showAlert('Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới.', 'success')
     setTimeout(() => {
       router.push('/dang-nhap')
     }, 1500)
   } catch (err) {
-    showAlert(err.response?.data?.message || 'Đặt lại mật khẩu thất bại!', 'error')
+    const fieldErrors = apiFieldErrors(err)
+    errors.value = { ...errors.value, ...fieldErrors }
+    if (Object.keys(fieldErrors).length) {
+      focusFirstInvalid(errors.value)
+      return
+    }
+    showAlert(errorMessage(err, 'Đặt lại mật khẩu thất bại!'), 'error')
   }
 }
 </script>
@@ -139,20 +194,26 @@ async function handleResetPassword() {
         <p class="text-base text-gray-500 mt-2">Chúng tôi sẽ giúp bạn khôi phục lại mật khẩu chỉ với vài bước đơn giản.</p>
       </div>
 
-      <!-- STEP 1: Enter Phone/Email -->
-      <form v-if="step === 1" @submit.prevent="handleSendOTP" class="space-y-6">
+      <!-- STEP 1: Enter account identifier -->
+      <form v-if="step === 1" @submit.prevent="handleSendOTP" novalidate class="space-y-6">
         <div>
           <label for="recovery-info" class="block text-lg font-semibold text-gray-700 mb-2">
-            Nhập số điện thoại hoặc email đăng ký:
+            Email, số điện thoại hoặc tài khoản:
           </label>
           <input
             id="recovery-info"
             v-model="info"
             type="text"
-            required
-            placeholder="VD: 0901234567"
-            class="w-full px-5 py-4 text-lg rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400"
+            placeholder="Nhập email, số điện thoại hoặc tài khoản..."
+            :aria-invalid="Boolean(errors.username)"
+            :aria-describedby="errors.username ? 'recovery-info-error' : undefined"
+            :class="errors.username ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
+            class="w-full px-5 py-4 text-lg rounded-2xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400"
+            @input="clearFieldError('username')"
           />
+          <p v-if="errors.username" id="recovery-info-error" class="mt-1 text-sm text-red-600">
+            {{ errors.username }}
+          </p>
         </div>
 
         <button
@@ -166,7 +227,7 @@ async function handleResetPassword() {
       </form>
 
       <!-- STEP 2: Enter OTP -->
-      <form v-else-if="step === 2" @submit.prevent="handleVerifyOTP" class="space-y-6">
+      <form v-else-if="step === 2" @submit.prevent="handleVerifyOTP" novalidate class="space-y-6">
         <div>
           <label for="recovery-otp" class="block text-lg font-semibold text-gray-700 mb-2">
             Nhập mã OTP đã nhận:
@@ -175,10 +236,16 @@ async function handleResetPassword() {
             id="recovery-otp"
             v-model="otp"
             type="text"
-            required
             placeholder="Nhập 6 chữ số (VD: 123456)"
-            class="w-full px-5 py-4 text-lg rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 tracking-widest"
+            :aria-invalid="Boolean(errors.otp)"
+            :aria-describedby="errors.otp ? 'recovery-otp-error' : undefined"
+            :class="errors.otp ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
+            class="w-full px-5 py-4 text-lg rounded-2xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 tracking-widest"
+            @input="clearFieldError('otp')"
           />
+          <p v-if="errors.otp" id="recovery-otp-error" class="mt-1 text-sm text-red-600">
+            {{ errors.otp }}
+          </p>
         </div>
 
         <button
@@ -190,7 +257,7 @@ async function handleResetPassword() {
       </form>
 
       <!-- STEP 3: Reset Password -->
-      <form v-else-if="step === 3" @submit.prevent="handleResetPassword" class="space-y-6">
+      <form v-else-if="step === 3" @submit.prevent="handleResetPassword" novalidate class="space-y-6">
         <div>
           <label for="forgot-new-password" class="block text-lg font-semibold text-gray-700 mb-2">Mật khẩu mới:</label>
           <div class="relative">
@@ -198,9 +265,12 @@ async function handleResetPassword() {
               id="forgot-new-password"
               v-model="newPassword"
               :type="showPassword ? 'text' : 'password'"
-              required
               placeholder="Nhập mật khẩu mới"
-              class="w-full px-5 py-4 pr-12 text-lg rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400"
+              :aria-invalid="Boolean(errors.newPassword)"
+              :aria-describedby="errors.newPassword ? 'forgot-new-password-error' : undefined"
+              :class="errors.newPassword ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
+              class="w-full px-5 py-4 pr-12 text-lg rounded-2xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400"
+              @input="clearFieldError('newPassword')"
             />
             <button
               type="button"
@@ -210,6 +280,9 @@ async function handleResetPassword() {
               <i :class="showPassword ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'"></i>
             </button>
           </div>
+          <p v-if="errors.newPassword" id="forgot-new-password-error" class="mt-1 text-sm text-red-600">
+            {{ errors.newPassword }}
+          </p>
         </div>
 
         <div>
@@ -219,9 +292,12 @@ async function handleResetPassword() {
               id="forgot-confirm-password"
               v-model="confirmPassword"
               :type="showConfirmPassword ? 'text' : 'password'"
-              required
               placeholder="Xác nhận mật khẩu mới"
-              class="w-full px-5 py-4 pr-12 text-lg rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400"
+              :aria-invalid="Boolean(errors.confirmPassword)"
+              :aria-describedby="errors.confirmPassword ? 'forgot-confirm-password-error' : undefined"
+              :class="errors.confirmPassword ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
+              class="w-full px-5 py-4 pr-12 text-lg rounded-2xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400"
+              @input="clearFieldError('confirmPassword')"
             />
             <button
               type="button"
@@ -231,6 +307,9 @@ async function handleResetPassword() {
               <i :class="showConfirmPassword ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'"></i>
             </button>
           </div>
+          <p v-if="errors.confirmPassword" id="forgot-confirm-password-error" class="mt-1 text-sm text-red-600">
+            {{ errors.confirmPassword }}
+          </p>
         </div>
 
         <button

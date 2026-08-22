@@ -1,12 +1,33 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { authSchemas, clearFieldError, validateFields } from '../../utils/validation'
 
 const router = useRouter()
 const password = ref('')
 const confirmPassword = ref('')
 const showPassword = ref(false)
 const showConfirmPassword = ref(false)
+const errors = ref({})
+
+const inputIds = {
+  password: 'new-password',
+  confirmPassword: 'confirm-password',
+}
+
+function focusFirstInvalid(fieldErrors) {
+  for (const field of Object.keys(fieldErrors)) {
+    const input = document.getElementById(inputIds[field])
+    if (!input) continue
+
+    requestAnimationFrame(() => input.focus())
+    return
+  }
+}
+
+function clearResetFieldError(field) {
+  errors.value = clearFieldError(errors.value, field)
+}
 
 // Notification State (In-page alert)
 const alertState = ref({
@@ -25,12 +46,12 @@ function hideAlert() {
 
 function handleReset() {
   hideAlert()
-  if (!password.value || !confirmPassword.value) {
-    showAlert('Vui lòng nhập đầy đủ mật khẩu mới!', 'error')
-    return
-  }
-  if (password.value !== confirmPassword.value) {
-    showAlert('Mật khẩu xác nhận không khớp!', 'error')
+  errors.value = validateFields(authSchemas.standalonePasswordReset, {
+    password: password.value,
+    confirmPassword: confirmPassword.value,
+  })
+  if (Object.keys(errors.value).length) {
+    focusFirstInvalid(errors.value)
     return
   }
   showAlert('Đặt lại mật khẩu thành công! Đang chuyển đến trang đăng nhập...', 'success')
@@ -79,7 +100,7 @@ function handleReset() {
         </button>
       </div>
 
-      <form @submit.prevent="handleReset" class="space-y-6">
+      <form @submit.prevent="handleReset" novalidate class="space-y-6">
         <div>
           <label for="new-password" class="block text-lg font-semibold text-gray-700 mb-2">Mật khẩu mới:</label>
           <div class="relative">
@@ -87,9 +108,12 @@ function handleReset() {
               id="new-password"
               v-model="password"
               :type="showPassword ? 'text' : 'password'"
-              required
               placeholder="Nhập mật khẩu mới"
-              class="w-full px-5 py-4 pr-12 text-lg rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400"
+              :aria-invalid="Boolean(errors.password)"
+              :aria-describedby="errors.password ? 'new-password-error' : undefined"
+              :class="errors.password ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
+              class="w-full px-5 py-4 pr-12 text-lg rounded-2xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400"
+              @input="clearResetFieldError('password')"
             />
             <button
               type="button"
@@ -99,6 +123,9 @@ function handleReset() {
               <i :class="showPassword ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'"></i>
             </button>
           </div>
+          <p v-if="errors.password" id="new-password-error" class="mt-1 text-sm text-red-600">
+            {{ errors.password }}
+          </p>
         </div>
 
         <div>
@@ -108,9 +135,12 @@ function handleReset() {
               id="confirm-password"
               v-model="confirmPassword"
               :type="showConfirmPassword ? 'text' : 'password'"
-              required
               placeholder="Xác nhận lại mật khẩu mới"
-              class="w-full px-5 py-4 pr-12 text-lg rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400"
+              :aria-invalid="Boolean(errors.confirmPassword)"
+              :aria-describedby="errors.confirmPassword ? 'confirm-password-error' : undefined"
+              :class="errors.confirmPassword ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
+              class="w-full px-5 py-4 pr-12 text-lg rounded-2xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400"
+              @input="clearResetFieldError('confirmPassword')"
             />
             <button
               type="button"
@@ -120,6 +150,9 @@ function handleReset() {
               <i :class="showConfirmPassword ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'"></i>
             </button>
           </div>
+          <p v-if="errors.confirmPassword" id="confirm-password-error" class="mt-1 text-sm text-red-600">
+            {{ errors.confirmPassword }}
+          </p>
         </div>
 
         <button

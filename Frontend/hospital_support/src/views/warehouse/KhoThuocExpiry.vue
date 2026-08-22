@@ -218,8 +218,8 @@ function formatDateTime(date) {
     <!-- HEADER -->
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
       <div>
-        <h2 class="text-2xl font-black text-rose-800">Báo cáo & Lịch sử xuất kho</h2>
-        <p class="text-sm text-gray-400">Theo dõi thuốc hết hạn, cận hạn sử dụng và lịch sử xuất hủy thuốc khỏi kho.</p>
+        <h2 class="text-2xl font-black text-gray-800">Báo cáo & Lịch sử xuất kho</h2>
+        <p class="text-sm text-gray-400 mt-0.5">Theo dõi thuốc hết hạn, cận hạn sử dụng và lịch sử xuất hủy thuốc khỏi kho.</p>
       </div>
     </div>
 
@@ -228,23 +228,23 @@ function formatDateTime(date) {
       <button
         @click="currentTab = 'report'"
         class="pb-3 font-bold transition-all relative"
-        :class="currentTab === 'report' ? 'text-amber-850' : 'text-gray-400 hover:text-gray-600'"
+        :class="currentTab === 'report' ? 'text-primary-700' : 'text-gray-400 hover:text-gray-600'"
       >
-        <i class="bi bi-calendar-x mr-1.5 text-rose-600"></i>Báo cáo hết hạn & cận hạn
+        <i class="bi bi-calendar-x mr-1.5 text-rose-500"></i>Báo cáo hết hạn & cận hạn
         <span
           v-if="currentTab === 'report'"
-          class="absolute bottom-0 left-0 right-0 h-0.5 bg-amber-700 rounded-full"
+          class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-600 rounded-full"
         ></span>
       </button>
       <button
         @click="currentTab = 'export'"
         class="pb-3 font-bold transition-all relative"
-        :class="currentTab === 'export' ? 'text-amber-850' : 'text-gray-400 hover:text-gray-600'"
+        :class="currentTab === 'export' ? 'text-primary-700' : 'text-gray-400 hover:text-gray-600'"
       >
-        <i class="bi bi-clock-history mr-1.5 text-blue-600"></i>Lịch sử xuất kho
+        <i class="bi bi-clock-history mr-1.5 text-primary-600"></i>Lịch sử xuất kho
         <span
           v-if="currentTab === 'export'"
-          class="absolute bottom-0 left-0 right-0 h-0.5 bg-amber-700 rounded-full"
+          class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-600 rounded-full"
         ></span>
       </button>
     </div>

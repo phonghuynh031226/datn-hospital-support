@@ -11,6 +11,9 @@ const API_UPLOAD =
 const API_CATEGORIES =
   '/danh-muc-tin-tuc'
 
+const BACKEND_URL =
+  import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080'
+
 const props = defineProps({
   newsList: {
     type: Array,
@@ -19,10 +22,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['refresh-news'])
-
-// =====================================
-// QUẢN LÝ BÀI VIẾT
-// =====================================
 
 const showAddNewsModal = ref(false)
 const isEditingNews = ref(false)
@@ -89,7 +88,7 @@ async function openEditNewsModal(item) {
   item.content || ''
 ),
     category: item.category || '',
-    image: item.image || '',
+    image: normalizeStoredImagePath(item.image || ''),
     ghim: item.ghim || false,
     author: item.author || 'Phòng Ban Giám Đốc',
     date: item.date || ''
@@ -268,17 +267,17 @@ async function handleNewsImageFile(event) {
       }
     )
 
-    const imageUrl = getImageUrl(
+    const imagePath = normalizeStoredImagePath(
       response.data?.url
     )
 
-    if (!imageUrl) {
+    if (!imagePath.startsWith('/images/')) {
       throw new Error(
-        'Server không trả về đường dẫn ảnh'
+        'Server không trả về đường dẫn ảnh hợp lệ'
       )
     }
 
-    newsForm.value.image = imageUrl
+    newsForm.value.image = imagePath
   } catch (error) {
     console.error(
       'Lỗi khi tải ảnh tin tức lên server:',
@@ -299,30 +298,53 @@ async function handleNewsImageFile(event) {
   }
 }
 
-function getImageUrl(image) {
-  if (!image) {
+function normalizeStoredImagePath(value) {
+  if (!value || typeof value !== 'string') {
     return ''
   }
 
-  const normalizedImage = String(image)
+  const imageValue = value
     .trim()
     .replaceAll('\\', '/')
     .replace(/^public\//, '')
 
+  if (imageValue.startsWith('/images/')) {
+    return imageValue
+  }
+
+  if (imageValue.startsWith('images/')) {
+    return `/${imageValue}`
+  }
+
   if (
-    normalizedImage.startsWith('http://') ||
-    normalizedImage.startsWith('https://') ||
-    normalizedImage.startsWith('data:') ||
-    normalizedImage.startsWith('blob:')
+    imageValue.startsWith('http://') ||
+    imageValue.startsWith('https://')
   ) {
-    return normalizedImage
+    try {
+      const url = new URL(imageValue)
+      if (url.pathname.startsWith('/images/')) {
+        return url.pathname
+      }
+    } catch {
+      return imageValue
+    }
   }
 
-  if (normalizedImage.startsWith('/')) {
-    return normalizedImage
+  return imageValue
+}
+
+function getImageUrl(image) {
+  const imagePath = normalizeStoredImagePath(image)
+
+  if (!imagePath) {
+    return ''
   }
 
-  return `/${normalizedImage}`
+  if (imagePath.startsWith('/images/')) {
+    return `${BACKEND_URL}${imagePath}`
+  }
+
+  return imagePath
 }
 
 function normalizeContentImages(html) {
@@ -382,12 +404,21 @@ async function saveNews() {
     return
   }
 
+  const imagePath = normalizeStoredImagePath(
+    form.image
+  )
+
+  if (!imagePath || !imagePath.startsWith('/images/')) {
+    alert('Tin tức bắt buộc phải có ảnh đại diện được tải lên từ máy.')
+    return
+  }
+
   const payload = {
     id: form.id,
     title: form.title.trim(),
     content: form.content,
     category: form.category,
-    image: form.image?.trim() || '',
+    image: imagePath,
     ghim: form.ghim || false
   }
 
@@ -439,9 +470,6 @@ async function deleteNews(id) {
   }
 }
 
-// =====================================
-// QUẢN LÝ DANH MỤC
-// =====================================
 
 const categories = ref([])
 const loadingCategories = ref(false)
@@ -520,6 +548,11 @@ async function saveCategory() {
 
   if (!tenDanhMuc) {
     alert('Tên danh mục không được để trống.')
+    return
+  }
+
+  if (!/^[\p{L}\s]+$/u.test(tenDanhMuc)) {
+    alert('Tên danh mục chỉ được chứa chữ cái và khoảng trắng.')
     return
   }
 
@@ -622,7 +655,7 @@ onMounted(() => {
         <button
           type="button"
           @click="openCategoryModal"
-          class="py-2.5 px-4 bg-white border border-purple-200 text-purple-700 hover:bg-purple-50 font-bold rounded-xl text-xs transition-colors flex items-center gap-2 shadow-sm"
+          class="py-2.5 px-4 bg-white border border-primary-200 text-primary-700 hover:bg-primary-50 font-bold rounded-xl text-xs transition-colors flex items-center gap-2 shadow-sm"
         >
           <i class="bi bi-tags-fill"></i>
           Quản lý danh mục
@@ -631,7 +664,7 @@ onMounted(() => {
         <button
           type="button"
           @click="openAddNewsModal"
-          class="py-2.5 px-4 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl text-xs transition-colors flex items-center gap-2 shadow-sm"
+          class="py-2.5 px-4 bg-primary-700 hover:bg-primary-800 text-white font-bold rounded-xl text-xs transition-colors flex items-center gap-2 shadow-sm"
         >
           <i class="bi bi-pencil-square"></i>
           Viết tin bài mới
@@ -695,7 +728,7 @@ onMounted(() => {
             <tr
               v-for="item in newsList"
               :key="item.id"
-              class="hover:bg-purple-50/20 transition-colors"
+              class="hover:bg-primary-50/20 transition-colors"
             >
               <td class="py-4 px-6">
                 <div
@@ -732,7 +765,7 @@ onMounted(() => {
               </td>
 
               <td
-                class="py-4 px-6 text-purple-700 font-semibold"
+                class="py-4 px-6 text-primary-700 font-semibold"
               >
                 {{ item.category || 'Chưa phân loại' }}
               </td>
@@ -753,7 +786,7 @@ onMounted(() => {
                 <button
                   type="button"
                   @click="openEditNewsModal(item)"
-                  class="text-indigo-600 hover:bg-indigo-50 p-2 rounded-lg mr-1.5 transition-colors"
+                  class="text-blue-600 hover:bg-blue-50 p-2 rounded-lg mr-1.5 transition-colors"
                   title="Sửa bài viết"
                 >
                   <i class="bi bi-pencil-fill"></i>
@@ -774,7 +807,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- MODAL THÊM / SỬA BÀI VIẾT -->
+    <!-- THÊM / SỬA BÀI VIẾT -->
 
     <div
       v-if="showAddNewsModal"
@@ -827,7 +860,7 @@ onMounted(() => {
                 required
                 maxlength="300"
                 placeholder="Nhập tiêu đề tin tức..."
-                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-purple-600"
+                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
               />
             </div>
 
@@ -843,7 +876,7 @@ onMounted(() => {
                 id="news-category"
                 v-model="newsForm.category"
                 required
-                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-purple-600 bg-white"
+                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 bg-white"
               >
                 <option value="" disabled>
                   Chọn chuyên mục
@@ -872,7 +905,7 @@ onMounted(() => {
               id="news-ghim"
               v-model="newsForm.ghim"
               type="checkbox"
-              class="w-4 h-4 text-purple-700 border-gray-300 rounded focus:ring-purple-500 cursor-pointer"
+              class="w-4 h-4 text-primary-700 border-gray-300 rounded focus:ring-primary-500 cursor-pointer"
             />
 
             <label
@@ -898,21 +931,22 @@ onMounted(() => {
                 id="news-image"
                 v-model="newsForm.image"
                 type="text"
-                placeholder="Nhập URL ảnh hoặc upload ảnh..."
-                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-purple-600 mb-2 text-xs"
+                readonly
+                placeholder="Chọn ảnh để hệ thống tự lưu đường dẫn"
+                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-primary-500 text-xs mb-2 bg-gray-50"
               />
 
               <input
                 type="file"
                 @change="handleNewsImageFile"
-                class="block w-full text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100 cursor-pointer"
+                class="block w-full text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 cursor-pointer"
                 accept="image/*"
                 :disabled="uploadingImage"
               />
 
               <p
                 v-if="uploadingImage"
-                class="text-xs text-purple-600 font-semibold mt-2"
+                class="text-xs text-primary-600 font-semibold mt-2"
               >
                 <i
                   class="bi bi-arrow-clockwise animate-spin mr-1"
@@ -940,10 +974,10 @@ onMounted(() => {
               Nội dung chi tiết bài viết
             </label>
 
-            <div class="news-editor border border-gray-200 rounded-2xl overflow-hidden bg-white focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-100 transition-all">
+            <div class="news-editor border border-gray-200 rounded-2xl overflow-hidden bg-white focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-100 transition-all">
               <div class="news-editor-toolbar flex flex-wrap items-center gap-1.5 p-2.5 border-b border-gray-200 bg-gray-50">
                 <select
-                  class="h-9 px-3 border border-gray-200 rounded-lg bg-white text-sm font-semibold text-gray-700 focus:outline-none focus:border-purple-500"
+                  class="h-9 px-3 border border-gray-200 rounded-lg bg-white text-sm font-semibold text-gray-700 focus:outline-none focus:border-primary-500"
                   @change="setEditorBlock"
                 >
                   <option value="p">Đoạn văn</option>
@@ -996,7 +1030,7 @@ onMounted(() => {
 
                 <button
                   type="button"
-                  class="editor-tool text-purple-700"
+                  class="editor-tool text-primary-700"
                   title="Thêm ảnh vào nội dung"
                   :disabled="uploadingContentImage"
                   @click="openContentImagePicker"
@@ -1037,7 +1071,7 @@ onMounted(() => {
             <button
               type="button"
               @click="showAddNewsModal = false"
-              class="flex-1 py-3 border border-gray-200 rounded-xl font-bold text-gray-600 hover:bg-gray-50 text-sm"
+              class="flex-1 py-3 border border-gray-200 rounded-xl font-bold text-gray-600 hover:bg-gray-50 text-sm transition"
             >
               Hủy
             </button>
@@ -1049,7 +1083,7 @@ onMounted(() => {
                 uploadingImage ||
                 categories.length === 0
               "
-              class="flex-1 py-3 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl text-sm shadow"
+              class="flex-1 py-3 bg-primary-700 hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl text-sm shadow transition"
             >
               <i
                 v-if="savingNews"
@@ -1067,7 +1101,6 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- MODAL QUẢN LÝ DANH MỤC -->
 
     <div
       v-if="showCategoryModal"
@@ -1102,7 +1135,7 @@ onMounted(() => {
 
         <form
           @submit.prevent="saveCategory"
-          class="mt-6 bg-purple-50/60 border border-purple-100 rounded-2xl p-4"
+          class="mt-6 bg-primary-50/60 border border-primary-100 rounded-2xl p-4"
         >
           <label
             for="category-name"
@@ -1125,13 +1158,13 @@ onMounted(() => {
               maxlength="100"
               required
               placeholder="Ví dụ: Tin y tế"
-              class="flex-1 px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:border-purple-600 bg-white"
+              class="flex-1 px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 bg-white"
             />
 
             <button
               type="submit"
               :disabled="savingCategory"
-              class="px-5 py-3 rounded-xl bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white font-bold text-sm"
+              class="px-5 py-3 rounded-xl bg-primary-700 hover:bg-primary-800 disabled:opacity-50 text-white font-bold text-sm transition"
             >
               <i
                 v-if="savingCategory"
@@ -1149,7 +1182,7 @@ onMounted(() => {
               v-if="isEditingCategory"
               type="button"
               @click="resetCategoryForm"
-              class="px-5 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold text-sm"
+              class="px-5 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold text-sm transition"
             >
               Hủy sửa
             </button>
@@ -1165,7 +1198,7 @@ onMounted(() => {
             </h4>
 
             <span
-              class="text-xs font-bold text-purple-700 bg-purple-50 px-3 py-1.5 rounded-full"
+              class="text-xs font-bold text-primary-700 bg-primary-50 px-3 py-1.5 rounded-full"
             >
               {{ categories.length }} danh mục
             </span>
@@ -1176,7 +1209,7 @@ onMounted(() => {
             class="py-12 text-center text-gray-400"
           >
             <i
-              class="bi bi-arrow-clockwise animate-spin text-2xl text-purple-700"
+              class="bi bi-arrow-clockwise animate-spin text-2xl text-primary-700"
             ></i>
 
             <p class="mt-2 font-semibold">
@@ -1199,7 +1232,7 @@ onMounted(() => {
             <div
               v-for="category in categories"
               :key="category.id"
-              class="flex items-center justify-between gap-4 border border-gray-100 rounded-2xl px-4 py-3 hover:border-purple-200 hover:bg-purple-50/30 transition-colors"
+              class="flex items-center justify-between gap-4 border border-gray-100 rounded-2xl px-4 py-3 hover:border-primary-200 hover:bg-primary-50/30 transition-colors"
             >
               <div class="min-w-0">
                 <p
@@ -1219,7 +1252,7 @@ onMounted(() => {
                 <button
                   type="button"
                   @click="editCategory(category)"
-                  class="p-2 rounded-lg text-indigo-600 hover:bg-indigo-50 transition-colors"
+                  class="p-2 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors"
                   title="Sửa danh mục"
                 >
                   <i class="bi bi-pencil-fill"></i>
@@ -1255,7 +1288,7 @@ onMounted(() => {
           <button
             type="button"
             @click="closeCategoryModal"
-            class="w-full py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm"
+            class="w-full py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm transition"
           >
             Đóng
           </button>
@@ -1279,8 +1312,8 @@ onMounted(() => {
 }
 
 .editor-tool:hover:not(:disabled) {
-  background: #ede9fe;
-  color: #6d28d9;
+  background: #e0effe;
+  color: #025ba1;
 }
 
 .editor-tool:disabled {
@@ -1329,16 +1362,16 @@ onMounted(() => {
 }
 
 .news-editor-content :deep(blockquote) {
-  border-left: 4px solid #7c3aed;
-  background: #f5f3ff;
-  color: #4c1d95;
+  border-left: 4px solid #0272c7;
+  background: #f0f7ff;
+  color: #025ba1;
   padding: 0.75rem 1rem;
   margin: 0.75rem 0;
   border-radius: 0 0.75rem 0.75rem 0;
 }
 
 .news-editor-content :deep(a) {
-  color: #6d28d9;
+  color: #0272c7;
   text-decoration: underline;
 }
 

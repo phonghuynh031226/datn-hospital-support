@@ -2,6 +2,14 @@
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from '../../services/api'
+import {
+  apiFieldErrors,
+  authSchemas,
+  clearFieldError,
+  prepareLoginSubmission,
+  prepareRegistrationSubmission,
+  validateFields,
+} from '../../utils/validation'
 
 const props = defineProps({
   activeTab: {
@@ -41,10 +49,7 @@ function hideAlert() {
 // Form state
 const loginForm = ref({
   username: '',
-  password: '',
-  phone: '',
-  otp: '',
-  usePhone: false
+  password: ''
 })
 
 const registerForm = ref({
@@ -58,12 +63,50 @@ const registerForm = ref({
   ngaySinh: ''
 })
 
+const loginErrors = ref({})
+const registerErrors = ref({})
+
+const loginInputIds = {
+  username: 'login-username',
+  password: 'login-password',
+}
+
+const registerInputIds = {
+  fullName: 'reg-name',
+  phone: 'reg-phone',
+  email: 'reg-email',
+  ngaySinh: 'reg-dob',
+  password: 'reg-password',
+  confirmPassword: 'reg-confirm-password',
+}
+
+function focusFirstInvalid(errors, inputIds) {
+  for (const field of Object.keys(errors)) {
+    const inputId = inputIds[field]
+    const input = inputId && document.getElementById(inputId)
+    if (!input) continue
+
+    requestAnimationFrame(() => input.focus())
+    return
+  }
+}
+
+function clearLoginFieldError(field) {
+  loginErrors.value = clearFieldError(loginErrors.value, field)
+}
+
+function clearRegisterFieldError(field) {
+  registerErrors.value = clearFieldError(registerErrors.value, field)
+}
+
+function errorMessage(error, fallback) {
+  const message = error?.response?.data?.message
+  return typeof message === 'string' && message.trim() ? message : fallback
+}
+
 // UI state
 const showPassword = ref(false)
 const showConfirmPassword = ref(false)
-const otpSent = ref(false)
-const otpCountdown = ref(0)
-let timer = null
 
 function togglePasswordVisibility() {
   showPassword.value = !showPassword.value
@@ -77,10 +120,6 @@ function switchTab(tab) {
   currentTab.value = tab
   hideAlert()
   router.push(tab === 'login' ? '/dang-nhap' : '/dang-ky')
-}
-
-function sendOTP() {
-  showAlert('Đăng nhập OTP đang tạm khóa cho đến khi backend hỗ trợ xác minh an toàn.', 'warning')
 }
 
 function mapRole(backendRole) {
@@ -106,26 +145,17 @@ function redirectByRole(role) {
 }
 
 async function handleLogin() {
-
   hideAlert()
-  
-  if (loginForm.value.usePhone) {
-    if (!loginForm.value.phone || !loginForm.value.otp) {
-      showAlert('Vui lòng điền đầy đủ số điện thoại và mã OTP!', 'error')
-      return
-    }
-    showAlert('Đăng nhập OTP chưa được backend hỗ trợ an toàn. Vui lòng đăng nhập bằng mật khẩu.', 'warning')
-  } else {
-    if (!loginForm.value.username || !loginForm.value.password) {
-      showAlert('Vui lòng nhập tài khoản và mật khẩu!', 'error')
-      return
-    }
-    
-    try {
-      const res = await axios.post('/auth/login', {
-        username: loginForm.value.username,
-        password: loginForm.value.password
-      })
+  const submission = prepareLoginSubmission(loginForm.value)
+
+  loginErrors.value = validateFields(authSchemas.login, submission.values)
+  if (Object.keys(loginErrors.value).length) {
+    focusFirstInvalid(loginErrors.value, loginInputIds)
+    return
+  }
+
+  try {
+    const res = await axios.post('/auth/login', submission.payload)
       const user = res.data
       const backendRole = user.role || user.vaiTro
 
@@ -157,39 +187,40 @@ async function handleLogin() {
       }, 1000)
 
     } catch (err) {
-      showAlert(err.response?.data?.message || 'Tài khoản hoặc mật khẩu không chính xác!', 'error')
+      const fieldErrors = apiFieldErrors(err)
+      loginErrors.value = { ...loginErrors.value, ...fieldErrors }
+      if (Object.keys(fieldErrors).length) {
+        focusFirstInvalid(loginErrors.value, loginInputIds)
+        return
+      }
+      showAlert(errorMessage(err, 'Tài khoản hoặc mật khẩu không chính xác!'), 'error')
     }
-  }
 }
 
 async function handleRegister() {
   hideAlert()
-  const f = registerForm.value
-  if (!f.fullName || !f.phone || !f.password || !f.confirmPassword) {
-    showAlert('Vui lòng nhập đầy đủ các trường bắt buộc (*)!', 'error')
+  const submission = prepareRegistrationSubmission(registerForm.value)
+
+  registerErrors.value = validateFields(authSchemas.registration, submission.values)
+  if (Object.keys(registerErrors.value).length) {
+    focusFirstInvalid(registerErrors.value, registerInputIds)
     return
   }
-  if (f.password !== f.confirmPassword) {
-    showAlert('Mật khẩu xác nhận không khớp!', 'error')
-    return
-  }
-  
+
   try {
-    await axios.post('/auth/register', {
-      fullName: f.fullName,
-      gender: f.gender,
-      phone: f.phone,
-      email: f.email || null,
-      address: f.address || null,
-      password: f.password,
-      ngaySinh: f.ngaySinh || null
-    })
+    await axios.post('/auth/register', submission.payload)
     showAlert('Đăng ký tài khoản thành công! Bạn có thể đăng nhập ngay.', 'success')
     setTimeout(() => {
       switchTab('login')
     }, 1500)
   } catch (err) {
-    showAlert(err.response?.data?.message || 'Đăng ký tài khoản thất bại!', 'error')
+    const fieldErrors = apiFieldErrors(err)
+    registerErrors.value = { ...registerErrors.value, ...fieldErrors }
+    if (Object.keys(fieldErrors).length) {
+      focusFirstInvalid(registerErrors.value, registerInputIds)
+      return
+    }
+    showAlert(errorMessage(err, 'Đăng ký tài khoản thất bại!'), 'error')
   }
 }
 </script>
@@ -263,103 +294,57 @@ async function handleRegister() {
         <!-- ==================== TAB 1: LOGIN FORM ==================== -->
         <div v-if="currentTab === 'login'" class="space-y-6">
           
-          <!-- Mode Toggle: Password vs Phone OTP -->
-          <div class="flex bg-gray-100 p-1.5 rounded-2xl mb-6">
-            <button
-              @click="loginForm.usePhone = false; hideAlert()"
-              class="flex-1 py-2.5 rounded-xl text-base font-bold transition-all flex items-center justify-center gap-2"
-              :class="!loginForm.usePhone ? 'bg-white text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'"
-            >
-              <i class="bi bi-key-fill"></i> Mật Khẩu
-            </button>
-            <button
-              @click="loginForm.usePhone = true; hideAlert()"
-              class="flex-1 py-2.5 rounded-xl text-base font-bold transition-all flex items-center justify-center gap-2"
-              :class="loginForm.usePhone ? 'bg-white text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'"
-            >
-              <i class="bi bi-phone-fill"></i> Số Điện Thoại (OTP)
-            </button>
-          </div>
-
-          <form @submit.prevent="handleLogin" class="space-y-6">
+          <form @submit.prevent="handleLogin" novalidate class="space-y-6">
             
-            <!-- Standard Login (Username/Email/Phone + Password) -->
-            <template v-if="!loginForm.usePhone">
-              <div>
-                <label for="login-username" class="block text-lg font-semibold text-gray-700 mb-2">Tên đăng nhập / Email / SĐT:</label>
+            <div>
+              <label for="login-username" class="block text-lg font-semibold text-gray-700 mb-2">Email / SĐT:</label>
+              <input
+                id="login-username"
+                v-model="loginForm.username"
+                type="text"
+                placeholder="Nhập Email hoặc SĐT..."
+                :aria-invalid="Boolean(loginErrors.username)"
+                :aria-describedby="loginErrors.username ? 'login-username-error' : undefined"
+                :class="loginErrors.username ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
+                class="w-full px-5 py-4 text-lg rounded-2xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 bg-gray-50/50"
+                @input="clearLoginFieldError('username')"
+              />
+              <p v-if="loginErrors.username" id="login-username-error" class="mt-1 text-sm text-red-600">
+                {{ loginErrors.username }}
+              </p>
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <label for="login-password" class="block text-lg font-semibold text-gray-700">Mật khẩu:</label>
+                <RouterLink to="/quen-mat-khau" class="text-sm font-semibold text-primary-700 hover:underline">
+                  Quên mật khẩu?
+                </RouterLink>
+              </div>
+              <div class="relative">
                 <input
-                  id="login-username"
-                  v-model="loginForm.username"
-                  type="text"
-                  required
-                  placeholder="Nhập tên đăng nhập hoặc SĐT..."
-                  class="w-full px-5 py-4 text-lg rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 bg-gray-50/50"
+                  id="login-password"
+                  v-model="loginForm.password"
+                  :type="showPassword ? 'text' : 'password'"
+                  placeholder="Nhập mật khẩu..."
+                  :aria-invalid="Boolean(loginErrors.password)"
+                  :aria-describedby="loginErrors.password ? 'login-password-error' : undefined"
+                  :class="loginErrors.password ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
+                  class="w-full px-5 py-4 pr-12 text-lg rounded-2xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 bg-gray-50/50"
+                  @input="clearLoginFieldError('password')"
                 />
+                <button
+                  type="button"
+                  @click="togglePasswordVisibility"
+                  class="absolute right-4 top-1/2 -translate-y-1/2 text-2xl text-gray-400 hover:text-gray-600"
+                >
+                  <i :class="showPassword ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'"></i>
+                </button>
               </div>
-
-              <div>
-                <div class="flex justify-between items-center mb-2">
-                  <label for="login-password" class="block text-lg font-semibold text-gray-700">Mật khẩu:</label>
-                  <RouterLink to="/quen-mat-khau" class="text-sm font-semibold text-primary-700 hover:underline">
-                    Quên mật khẩu?
-                  </RouterLink>
-                </div>
-                <div class="relative">
-                  <input
-                    id="login-password"
-                    v-model="loginForm.password"
-                    :type="showPassword ? 'text' : 'password'"
-                    required
-                    placeholder="Nhập mật khẩu..."
-                    class="w-full px-5 py-4 pr-12 text-lg rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 bg-gray-50/50"
-                  />
-                  <button
-                    type="button"
-                    @click="togglePasswordVisibility"
-                    class="absolute right-4 top-1/2 -translate-y-1/2 text-2xl text-gray-400 hover:text-gray-600"
-                  >
-                    <i :class="showPassword ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'"></i>
-                  </button>
-                </div>
-              </div>
-            </template>
-
-            <!-- OTP Login (Phone + OTP Code) -->
-            <template v-else>
-              <div>
-                <label for="login-phone-otp" class="block text-lg font-semibold text-gray-700 mb-2">Số điện thoại đăng ký:</label>
-                <div class="flex gap-3">
-                  <input
-                    id="login-phone-otp"
-                    v-model="loginForm.phone"
-                    type="tel"
-                    required
-                    placeholder="VD: 0901234567"
-                    class="flex-1 px-5 py-4 text-lg rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 bg-gray-50/50"
-                  />
-                  <button
-                    type="button"
-                    @click="sendOTP"
-                    :disabled="otpCountdown > 0"
-                    class="px-5 py-4 bg-primary-50 text-primary-700 hover:bg-primary-100 font-bold rounded-2xl border border-primary-200 transition-all text-base disabled:opacity-50 flex items-center gap-1.5"
-                  >
-                    <i class="bi bi-send-fill"></i>
-                    {{ otpCountdown > 0 ? `${otpCountdown}s` : (otpSent ? 'Gửi lại' : 'Gửi OTP') }}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label for="login-otp-code" class="block text-lg font-semibold text-gray-700 mb-2">Mã xác thực OTP:</label>
-                <input
-                  id="login-otp-code"
-                  v-model="loginForm.otp"
-                  type="text"
-                  placeholder="Nhập mã OTP"
-                  class="w-full px-5 py-4 text-lg rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 tracking-widest bg-gray-50/50"
-                />
-              </div>
-            </template>
+              <p v-if="loginErrors.password" id="login-password-error" class="mt-1 text-sm text-red-600">
+                {{ loginErrors.password }}
+              </p>
+            </div>
 
             <button
               type="submit"
@@ -373,7 +358,7 @@ async function handleRegister() {
 
         <!-- ==================== TAB 2: REGISTER FORM ==================== -->
         <div v-else-if="currentTab === 'register'" class="space-y-5">
-          <form @submit.prevent="handleRegister" class="space-y-4">
+          <form @submit.prevent="handleRegister" novalidate class="space-y-4">
             
             <div>
               <label for="reg-name" class="block text-sm font-bold text-slate-700 mb-1">
@@ -383,10 +368,16 @@ async function handleRegister() {
                 id="reg-name"
                 v-model="registerForm.fullName"
                 type="text"
-                required
                 placeholder="VD: Nguyễn Văn A"
-                class="w-full px-4 py-3 text-base rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
+                :aria-invalid="Boolean(registerErrors.fullName)"
+                :aria-describedby="registerErrors.fullName ? 'reg-name-error' : undefined"
+                :class="registerErrors.fullName ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
+                class="w-full px-4 py-3 text-base rounded-xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
+                @input="clearRegisterFieldError('fullName')"
               />
+              <p v-if="registerErrors.fullName" id="reg-name-error" class="mt-1 text-sm text-red-600">
+                {{ registerErrors.fullName }}
+              </p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -414,10 +405,16 @@ async function handleRegister() {
                   id="reg-phone"
                   v-model="registerForm.phone"
                   type="tel"
-                  required
                   placeholder="VD: 0901234567"
-                  class="w-full px-4 py-3 text-base rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
+                  :aria-invalid="Boolean(registerErrors.phone)"
+                  :aria-describedby="registerErrors.phone ? 'reg-phone-error' : undefined"
+                  :class="registerErrors.phone ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
+                  class="w-full px-4 py-3 text-base rounded-xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
+                  @input="clearRegisterFieldError('phone')"
                 />
+                <p v-if="registerErrors.phone" id="reg-phone-error" class="mt-1 text-sm text-red-600">
+                  {{ registerErrors.phone }}
+                </p>
               </div>
             </div>
 
@@ -429,8 +426,15 @@ async function handleRegister() {
                   v-model="registerForm.email"
                   type="email"
                   placeholder="email@example.com"
-                  class="w-full px-4 py-3 text-base rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
+                  :aria-invalid="Boolean(registerErrors.email)"
+                  :aria-describedby="registerErrors.email ? 'reg-email-error' : undefined"
+                  :class="registerErrors.email ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
+                  class="w-full px-4 py-3 text-base rounded-xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
+                  @input="clearRegisterFieldError('email')"
                 />
+                <p v-if="registerErrors.email" id="reg-email-error" class="mt-1 text-sm text-red-600">
+                  {{ registerErrors.email }}
+                </p>
               </div>
 
               <div>
@@ -439,8 +443,15 @@ async function handleRegister() {
                   id="reg-dob"
                   v-model="registerForm.ngaySinh"
                   type="date"
-                  class="w-full px-4 py-3 text-base rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50 text-slate-700"
+                  :aria-invalid="Boolean(registerErrors.ngaySinh)"
+                  :aria-describedby="registerErrors.ngaySinh ? 'reg-dob-error' : undefined"
+                  :class="registerErrors.ngaySinh ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
+                  class="w-full px-4 py-3 text-base rounded-xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50 text-slate-700"
+                  @input="clearRegisterFieldError('ngaySinh')"
                 />
+                <p v-if="registerErrors.ngaySinh" id="reg-dob-error" class="mt-1 text-sm text-red-600">
+                  {{ registerErrors.ngaySinh }}
+                </p>
               </div>
             </div>
 
@@ -463,9 +474,12 @@ async function handleRegister() {
                     id="reg-password"
                     v-model="registerForm.password"
                     :type="showPassword ? 'text' : 'password'"
-                    required
                     placeholder="Nhập mật khẩu..."
-                    class="w-full px-4 py-3 pr-10 text-base rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
+                    :aria-invalid="Boolean(registerErrors.password)"
+                    :aria-describedby="registerErrors.password ? 'reg-password-error' : undefined"
+                    :class="registerErrors.password ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
+                    class="w-full px-4 py-3 pr-10 text-base rounded-xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
+                    @input="clearRegisterFieldError('password')"
                   />
                   <button
                     type="button"
@@ -475,6 +489,9 @@ async function handleRegister() {
                     <i :class="showPassword ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'"></i>
                   </button>
                 </div>
+                <p v-if="registerErrors.password" id="reg-password-error" class="mt-1 text-sm text-red-600">
+                  {{ registerErrors.password }}
+                </p>
               </div>
 
               <div>
@@ -484,9 +501,12 @@ async function handleRegister() {
                     id="reg-confirm-password"
                     v-model="registerForm.confirmPassword"
                     :type="showConfirmPassword ? 'text' : 'password'"
-                    required
                     placeholder="Xác nhận mật khẩu..."
-                    class="w-full px-4 py-3 pr-10 text-base rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
+                    :aria-invalid="Boolean(registerErrors.confirmPassword)"
+                    :aria-describedby="registerErrors.confirmPassword ? 'reg-confirm-password-error' : undefined"
+                    :class="registerErrors.confirmPassword ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
+                    class="w-full px-4 py-3 pr-10 text-base rounded-xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
+                    @input="clearRegisterFieldError('confirmPassword')"
                   />
                   <button
                     type="button"
@@ -496,6 +516,9 @@ async function handleRegister() {
                     <i :class="showConfirmPassword ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'"></i>
                   </button>
                 </div>
+                <p v-if="registerErrors.confirmPassword" id="reg-confirm-password-error" class="mt-1 text-sm text-red-600">
+                  {{ registerErrors.confirmPassword }}
+                </p>
               </div>
             </div>
 

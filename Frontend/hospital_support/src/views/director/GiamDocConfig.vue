@@ -15,6 +15,9 @@ const API_CONTACT =
 const API_INTRO =
 '/gioi-thieu'
 
+const BACKEND_URL =
+  import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080'
+
 const props = defineProps({
   systemConfig: {
     type: Object,
@@ -38,6 +41,19 @@ const localConfig = ref({
   ...createDefaultConfig(),
   ...JSON.parse(JSON.stringify(props.systemConfig || {}))
 })
+
+localConfig.value.duongDanLogo = normalizeStoredImagePath(
+  localConfig.value.duongDanLogo
+)
+localConfig.value.banner1 = normalizeStoredImagePath(
+  localConfig.value.banner1
+)
+localConfig.value.banner2 = normalizeStoredImagePath(
+  localConfig.value.banner2
+)
+localConfig.value.banner3 = normalizeStoredImagePath(
+  localConfig.value.banner3
+)
 
 const saving = ref(false)
 const savingContact = ref(false)
@@ -77,12 +93,109 @@ watch(
       ...createDefaultConfig(),
       ...JSON.parse(JSON.stringify(newValue || {}))
     }
+
+    localConfig.value.duongDanLogo = normalizeStoredImagePath(
+      localConfig.value.duongDanLogo
+    )
+    localConfig.value.banner1 = normalizeStoredImagePath(
+      localConfig.value.banner1
+    )
+    localConfig.value.banner2 = normalizeStoredImagePath(
+      localConfig.value.banner2
+    )
+    localConfig.value.banner3 = normalizeStoredImagePath(
+      localConfig.value.banner3
+    )
   },
   {
     deep: true,
     immediate: true
   }
 )
+
+function normalizeStoredImagePath(value) {
+  if (!value || typeof value !== 'string') {
+    return ''
+  }
+
+  const imageValue = value
+    .trim()
+    .replaceAll('\\', '/')
+
+  if (imageValue.startsWith('/images/')) {
+    return imageValue
+  }
+
+  if (imageValue.startsWith('images/')) {
+    return `/${imageValue}`
+  }
+
+  if (
+    imageValue.startsWith('http://') ||
+    imageValue.startsWith('https://')
+  ) {
+    try {
+      const url = new URL(imageValue)
+
+      if (url.pathname.startsWith('/images/')) {
+        return url.pathname
+      }
+    } catch {
+      return imageValue
+    }
+  }
+
+  return imageValue
+}
+
+function resolveImageUrl(value) {
+  const imagePath = normalizeStoredImagePath(value)
+
+  if (!imagePath) {
+    return ''
+  }
+
+  if (imagePath.startsWith('/images/')) {
+    return `${BACKEND_URL}${imagePath}`
+  }
+
+  return imagePath
+}
+
+function normalizeMapEmbed(value) {
+  if (!value) {
+    return ''
+  }
+
+  const text = String(value).trim()
+  const iframeMatch = text.match(
+    /<iframe[^>]*\ssrc=["']([^"']+)["'][^>]*>/i
+  )
+
+  const mapUrl = iframeMatch?.[1] || text
+
+  if (!/^https:\/\//i.test(mapUrl)) {
+    return ''
+  }
+
+  try {
+    const url = new URL(mapUrl)
+    const host = url.hostname.toLowerCase()
+
+    if (
+      host === 'www.google.com' ||
+      host === 'google.com' ||
+      host.endsWith('.google.com') ||
+      host === 'maps.google.com'
+    ) {
+      return mapUrl
+    }
+  } catch {
+    return ''
+  }
+
+  return ''
+}
 
 function validateImage(file) {
   if (!file) {
@@ -130,11 +243,18 @@ async function uploadImage(file, type, key) {
       throw new Error('Server không trả về đường dẫn ảnh')
     }
 
+    const imagePath = normalizeStoredImagePath(
+      response.data.url
+    )
+
+    if (!imagePath.startsWith('/images/')) {
+      throw new Error('Server trả về đường dẫn ảnh không hợp lệ')
+    }
+
     if (key === 'logo') {
-      localConfig.value.duongDanLogo =
-        response.data.url
+      localConfig.value.duongDanLogo = imagePath
     } else {
-      localConfig.value[key] = response.data.url
+      localConfig.value[key] = imagePath
     }
 
     alert('Tải ảnh lên thành công.')
@@ -235,13 +355,19 @@ async function loadIntroduction() {
 
 async function saveIntroduction() {
 
-  if (!intro.value.tieuDe.trim()) {
+  const introTitle = intro.value.tieuDe?.trim() || ''
 
+  if (!introTitle) {
     alert('Chưa nhập tiêu đề.')
-
     return
-
   }
+
+  if (!/^[\p{L}\p{N}\s.,()\-–—:]+$/u.test(introTitle)) {
+    alert('Tiêu đề giới thiệu chứa ký tự không hợp lệ.')
+    return
+  }
+
+  intro.value.tieuDe = introTitle
 
   savingIntro.value = true
 
@@ -440,18 +566,48 @@ display:block;
 }
 
 async function saveContact() {
-  if (!contact.value.diaChi?.trim()) {
+  const address = contact.value.diaChi?.trim() || ''
+  const phone = contact.value.soDienThoai
+    ?.replace(/\s+/g, '') || ''
+  const email = contact.value.email?.trim() || ''
+  const mapEmbed = normalizeMapEmbed(
+    contact.value.linkBanDo
+  )
+
+  if (!address) {
     alert('Địa chỉ không được để trống.')
     return
   }
 
-  if (!contact.value.soDienThoai?.trim()) {
+  // Cho phép chữ, số, khoảng trắng và dấu địa chỉ thông dụng.
+  // Chặn các ký tự như @ # $ % ^ & * ...
+  if (!/^[\p{L}\p{N}\s,./\-]+$/u.test(address)) {
+    alert('Địa chỉ bệnh viện chứa ký tự không hợp lệ.')
+    return
+  }
+
+  if (!phone) {
     alert('Số điện thoại không được để trống.')
     return
   }
 
-  if (!contact.value.email?.trim()) {
+  if (!/^0\d{9}$/.test(phone)) {
+    alert('Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0.')
+    return
+  }
+
+  if (!email) {
     alert('Email không được để trống.')
+    return
+  }
+
+  if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)) {
+    alert('Email bệnh viện không đúng định dạng.')
+    return
+  }
+
+  if (contact.value.linkBanDo?.trim() && !mapEmbed) {
+    alert('Iframe/đường dẫn Google Maps không hợp lệ.')
     return
   }
 
@@ -460,14 +616,12 @@ async function saveContact() {
   try {
     const payload = {
       id: contact.value.id,
-      diaChi: contact.value.diaChi.trim(),
-      soDienThoai:
-        contact.value.soDienThoai.trim(),
-      email: contact.value.email.trim(),
+      diaChi: address,
+      soDienThoai: phone,
+      email,
       gioLamViec:
         contact.value.gioLamViec?.trim() || '',
-      linkBanDo:
-        contact.value.linkBanDo?.trim() || ''
+      linkBanDo: mapEmbed
     }
 
     const response = await axios.put(
@@ -506,33 +660,21 @@ async function saveContact() {
 }
 
 function getMapUrl(value) {
-  if (!value) {
-    return ''
-  }
-
-  const text = String(value).trim()
-
-  const match = text.match(
-    /src=["']([^"']+)["']/i
-  )
-
-  if (match?.[1]) {
-    return match[1]
-  }
-
-  if (
-    text.startsWith('http://') ||
-    text.startsWith('https://')
-  ) {
-    return text
-  }
-
-  return ''
+  return normalizeMapEmbed(value)
 }
 
 async function submitForm() {
-  if (!localConfig.value.tenBenhVien?.trim()) {
+  const hospitalName =
+    localConfig.value.tenBenhVien?.trim() || ''
+
+  if (!hospitalName) {
     alert('Tên bệnh viện không được để trống.')
+    return
+  }
+
+  // Cho phép chữ, số, khoảng trắng, dấu chấm và gạch nối.
+  if (!/^[\p{L}\p{N}\s.\-–—]+$/u.test(hospitalName)) {
+    alert('Tên bệnh viện chứa ký tự không hợp lệ.')
     return
   }
 
@@ -541,21 +683,24 @@ async function submitForm() {
   try {
     const payload = {
       ...localConfig.value,
-      tenBenhVien:
-        localConfig.value.tenBenhVien.trim(),
+      tenBenhVien: hospitalName,
 
       // Dùng chuỗi rỗng để backend cập nhật và xóa đường dẫn.
-      duongDanLogo:
-        localConfig.value.duongDanLogo || '',
+      duongDanLogo: normalizeStoredImagePath(
+        localConfig.value.duongDanLogo
+      ),
 
-      banner1:
-        localConfig.value.banner1 || '',
+      banner1: normalizeStoredImagePath(
+        localConfig.value.banner1
+      ),
 
-      banner2:
-        localConfig.value.banner2 || '',
+      banner2: normalizeStoredImagePath(
+        localConfig.value.banner2
+      ),
 
-      banner3:
-        localConfig.value.banner3 || ''
+      banner3: normalizeStoredImagePath(
+        localConfig.value.banner3
+      )
     }
 
     emit('save-config', payload)
@@ -603,7 +748,7 @@ onMounted(() => {
 
         <div>
           <h3
-            class="text-base font-bold text-purple-800 border-b pb-3"
+            class="text-base font-bold text-primary-800 border-b pb-3"
           >
             <i class="bi bi-hospital mr-2"></i>
             Thông tin cơ bản bệnh viện
@@ -627,7 +772,7 @@ onMounted(() => {
                 maxlength="255"
                 required
                 placeholder="Nhập tên bệnh viện hiển thị..."
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all text-sm"
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all text-sm"
               />
             </div>
 
@@ -645,8 +790,9 @@ onMounted(() => {
                 id="logo-in"
                 v-model="localConfig.duongDanLogo"
                 type="text"
-                placeholder="Nhập liên kết logo..."
-                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 outline-none text-xs focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all"
+                readonly
+                placeholder="Chọn ảnh để hệ thống tự lưu đường dẫn"
+                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 outline-none text-xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-all bg-gray-50"
               />
 
               <input
@@ -654,12 +800,12 @@ onMounted(() => {
                 accept="image/*"
                 :disabled="uploading.logo"
                 @change="handleLogoFile"
-                class="block w-full text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100 cursor-pointer disabled:opacity-50"
+                class="block w-full text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 cursor-pointer disabled:opacity-50"
               />
 
               <p
                 v-if="uploading.logo"
-                class="text-xs font-semibold text-purple-700"
+                class="text-xs font-semibold text-primary-700"
               >
                 <i
                   class="bi bi-arrow-clockwise animate-spin mr-1"
@@ -675,7 +821,7 @@ onMounted(() => {
                   class="h-28 overflow-hidden flex items-center justify-center"
                 >
                   <img
-                    :src="localConfig.duongDanLogo"
+                    :src="resolveImageUrl(localConfig.duongDanLogo)"
                     alt="Logo bệnh viện"
                     class="max-w-full max-h-full object-contain"
                   />
@@ -702,13 +848,39 @@ onMounted(() => {
               </div>
             </div>
           </div>
+
+          <!-- Lưu riêng tên bệnh viện + logo, không cần kéo xuống cuối trang -->
+          <div class="mt-5 pt-5 border-t flex justify-end">
+            <button
+              type="button"
+              @click="submitForm"
+              :disabled="saving || uploading.logo"
+              class="py-3 px-6 bg-primary-700 hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-2xl text-sm shadow transition-all duration-200"
+            >
+              <i
+                v-if="saving"
+                class="bi bi-arrow-clockwise animate-spin mr-2"
+              ></i>
+              <i
+                v-else
+                class="bi bi-floppy-fill mr-2"
+              ></i>
+
+              {{
+                saving
+                  ? 'Đang lưu...'
+                  : 'Lưu tên và logo bệnh viện'
+              }}
+            </button>
+          </div>
         </div>
+
         <!-- THÔNG TIN LIÊN HỆ -->
 
         <div class="pt-2">
           <div class="border-b pb-3">
             <h3
-              class="text-base font-bold text-purple-800"
+              class="text-base font-bold text-primary-800"
             >
               <i class="bi bi-telephone-fill mr-2"></i>
               Thông tin liên hệ
@@ -738,7 +910,7 @@ onMounted(() => {
                 v-model="contact.diaChi"
                 type="text"
                 placeholder="Nhập địa chỉ bệnh viện..."
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all text-sm"
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all text-sm"
               />
             </div>
 
@@ -756,8 +928,10 @@ onMounted(() => {
                 id="contact-phone"
                 v-model="contact.soDienThoai"
                 type="text"
-                placeholder="Nhập số điện thoại..."
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all text-sm"
+                inputmode="numeric"
+                maxlength="10"
+                placeholder="Nhập đúng 10 số, bắt đầu bằng 0"
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all text-sm"
               />
             </div>
 
@@ -776,7 +950,7 @@ onMounted(() => {
                 v-model="contact.email"
                 type="email"
                 placeholder="Nhập email liên hệ..."
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all text-sm"
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all text-sm"
               />
             </div>
 
@@ -795,7 +969,7 @@ onMounted(() => {
                 v-model="contact.gioLamViec"
                 type="text"
                 placeholder="Ví dụ: Thứ 2 - Thứ 7, 7:00 - 17:00"
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all text-sm"
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all text-sm"
               />
             </div>
           </div>
@@ -815,6 +989,14 @@ onMounted(() => {
               Có thể dán URL Google Maps Embed hoặc toàn bộ
               mã iframe.
             </p>
+
+            <textarea
+              id="contact-map"
+              v-model="contact.linkBanDo"
+              rows="4"
+              placeholder='Dán iframe Google Maps, ví dụ: <iframe src="https://www.google.com/maps/embed?...">...</iframe>'
+              class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all text-sm font-mono"
+            ></textarea>
           </div>
 
           <!-- XEM TRƯỚC BẢN ĐỒ -->
@@ -859,7 +1041,7 @@ onMounted(() => {
               type="button"
               :disabled="savingContact"
               @click="saveContact"
-              class="py-3 px-6 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-2xl text-sm shadow transition-all"
+              class="py-3 px-6 bg-primary-700 hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-2xl text-sm shadow transition-all"
             >
               <i
                 v-if="savingContact"
@@ -884,7 +1066,7 @@ onMounted(() => {
 
         <div class="pt-2">
           <div class="border-b pb-3">
-            <h3 class="text-base font-bold text-purple-800">
+            <h3 class="text-base font-bold text-primary-800">
               <i class="bi bi-file-earmark-richtext mr-2"></i>
               Giới thiệu bệnh viện
             </h3>
@@ -907,7 +1089,7 @@ onMounted(() => {
               v-model="intro.tieuDe"
               type="text"
               placeholder="Nhập tiêu đề..."
-              class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none"
+              class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
             />
           </div>
 
@@ -922,7 +1104,7 @@ onMounted(() => {
             </label>
 
             <div
-  class="intro-editor border border-gray-200 rounded-2xl overflow-hidden bg-white focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-100 transition-all"
+  class="intro-editor border border-gray-200 rounded-2xl overflow-hidden bg-white focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-100 transition-all"
 >
   <!-- THANH CÔNG CỤ -->
 
@@ -930,7 +1112,7 @@ onMounted(() => {
     class="intro-editor-toolbar flex flex-wrap items-center gap-1.5 p-2.5 border-b border-gray-200 bg-gray-50"
   >
     <select
-      class="h-9 px-3 border border-gray-200 rounded-lg bg-white text-sm font-semibold text-gray-700 focus:outline-none focus:border-purple-500"
+      class="h-9 px-3 border border-gray-200 rounded-lg bg-white text-sm font-semibold text-gray-700 focus:outline-none focus:border-primary-500"
       @change="setIntroEditorBlock"
     >
       <option value="p">Đoạn văn</option>
@@ -1028,7 +1210,7 @@ onMounted(() => {
 
     <button
       type="button"
-      class="intro-editor-tool text-purple-700"
+      class="intro-editor-tool text-primary-700"
       title="Thêm ảnh vào nội dung"
       :disabled="uploadingIntroImage"
       @click="openIntroImagePicker"
@@ -1141,7 +1323,7 @@ onMounted(() => {
               type="button"
               @click="saveIntroduction"
               :disabled="savingIntro"
-              class="py-3 px-7 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white rounded-2xl font-bold"
+              class="py-3 px-7 bg-primary-700 hover:bg-primary-800 disabled:opacity-50 text-white rounded-2xl font-bold transition"
             >
 
               <i
@@ -1170,14 +1352,14 @@ onMounted(() => {
         <div>
           <div class="border-b pb-3">
             <h3
-              class="text-base font-bold text-purple-800"
+              class="text-base font-bold text-primary-800"
             >
               <i class="bi bi-images mr-2"></i>
               Danh sách banner trang chủ
             </h3>
 
             <p class="text-xs text-gray-400 mt-1">
-              Có thể nhập đường dẫn hoặc chọn ảnh từ máy.
+              Chọn ảnh từ máy; hệ thống tự lưu đường dẫn ảnh.
             </p>
           </div>
 
@@ -1201,8 +1383,9 @@ onMounted(() => {
                 id="banner1-in"
                 v-model="localConfig.banner1"
                 type="text"
-                placeholder="Nhập liên kết ảnh..."
-                class="w-full px-3 py-2.5 rounded-xl border border-gray-200 mb-2 outline-none text-xs focus:border-purple-500 focus:ring-1 focus:ring-purple-500 bg-white"
+                readonly
+                placeholder="Chọn ảnh để hệ thống tự lưu đường dẫn"
+                class="w-full px-3 py-2.5 rounded-xl border border-gray-200 mb-2 outline-none text-xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500 bg-white"
               />
 
               <input
@@ -1212,12 +1395,12 @@ onMounted(() => {
                 @change="
                   handleBannerFile($event, 'banner1')
                 "
-                class="block w-full text-xs text-gray-500 file:mr-2 file:py-2 file:px-2 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100 cursor-pointer"
+                class="block w-full text-xs text-gray-500 file:mr-2 file:py-2 file:px-2 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 cursor-pointer"
               />
 
               <p
                 v-if="uploading.banner1"
-                class="text-xs font-semibold text-purple-700 mt-2"
+                class="text-xs font-semibold text-primary-700 mt-2"
               >
                 <i
                   class="bi bi-arrow-clockwise animate-spin mr-1"
@@ -1233,7 +1416,7 @@ onMounted(() => {
                   class="h-32 w-full overflow-hidden border border-gray-200 rounded-xl bg-white"
                 >
                   <img
-                    :src="localConfig.banner1"
+                    :src="resolveImageUrl(localConfig.banner1)"
                     alt="Banner 1"
                     class="w-full h-full object-cover"
                   />
@@ -1278,8 +1461,9 @@ onMounted(() => {
                 id="banner2-in"
                 v-model="localConfig.banner2"
                 type="text"
-                placeholder="Nhập liên kết ảnh..."
-                class="w-full px-3 py-2.5 rounded-xl border border-gray-200 mb-2 outline-none text-xs focus:border-purple-500 focus:ring-1 focus:ring-purple-500 bg-white"
+                readonly
+                placeholder="Chọn ảnh để hệ thống tự lưu đường dẫn"
+                class="w-full px-3 py-2.5 rounded-xl border border-gray-200 mb-2 outline-none text-xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500 bg-white"
               />
 
               <input
@@ -1289,12 +1473,12 @@ onMounted(() => {
                 @change="
                   handleBannerFile($event, 'banner2')
                 "
-                class="block w-full text-xs text-gray-500 file:mr-2 file:py-2 file:px-2 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100 cursor-pointer"
+                class="block w-full text-xs text-gray-500 file:mr-2 file:py-2 file:px-2 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 cursor-pointer"
               />
 
               <p
                 v-if="uploading.banner2"
-                class="text-xs font-semibold text-purple-700 mt-2"
+                class="text-xs font-semibold text-primary-700 mt-2"
               >
                 <i
                   class="bi bi-arrow-clockwise animate-spin mr-1"
@@ -1310,7 +1494,7 @@ onMounted(() => {
                   class="h-32 w-full overflow-hidden border border-gray-200 rounded-xl bg-white"
                 >
                   <img
-                    :src="localConfig.banner2"
+                    :src="resolveImageUrl(localConfig.banner2)"
                     alt="Banner 2"
                     class="w-full h-full object-cover"
                   />
@@ -1355,8 +1539,9 @@ onMounted(() => {
                 id="banner3-in"
                 v-model="localConfig.banner3"
                 type="text"
-                placeholder="Nhập liên kết ảnh..."
-                class="w-full px-3 py-2.5 rounded-xl border border-gray-200 mb-2 outline-none text-xs focus:border-purple-500 focus:ring-1 focus:ring-purple-500 bg-white"
+                readonly
+                placeholder="Chọn ảnh để hệ thống tự lưu đường dẫn"
+                class="w-full px-3 py-2.5 rounded-xl border border-gray-200 mb-2 outline-none text-xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500 bg-white"
               />
 
               <input
@@ -1366,12 +1551,12 @@ onMounted(() => {
                 @change="
                   handleBannerFile($event, 'banner3')
                 "
-                class="block w-full text-xs text-gray-500 file:mr-2 file:py-2 file:px-2 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100 cursor-pointer"
+                class="block w-full text-xs text-gray-500 file:mr-2 file:py-2 file:px-2 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 cursor-pointer"
               />
 
               <p
                 v-if="uploading.banner3"
-                class="text-xs font-semibold text-purple-700 mt-2"
+                class="text-xs font-semibold text-primary-700 mt-2"
               >
                 <i
                   class="bi bi-arrow-clockwise animate-spin mr-1"
@@ -1387,7 +1572,7 @@ onMounted(() => {
                   class="h-32 w-full overflow-hidden border border-gray-200 rounded-xl bg-white"
                 >
                   <img
-                    :src="localConfig.banner3"
+                    :src="resolveImageUrl(localConfig.banner3)"
                     alt="Banner 3"
                     class="w-full h-full object-cover"
                   />
@@ -1432,7 +1617,7 @@ onMounted(() => {
               uploading.banner2 ||
               uploading.banner3
             "
-            class="py-3 px-7 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-2xl text-sm shadow transition-all duration-200"
+            class="py-3 px-7 bg-primary-700 hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-2xl text-sm shadow transition-all duration-200"
           >
             <i
               v-if="saving"

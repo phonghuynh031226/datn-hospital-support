@@ -20,8 +20,8 @@ public class CaLamViecRequest {
     @NotBlank(message = "Ca làm không được để trống")
     private String caLam;
 
-    @NotBlank(message = "Phòng khám không được để trống")
-    private String phongKham;
+    @NotNull(message = "Vui lòng chọn phòng khám")
+    private Integer maPhong;
 
     private String trangThai;
 }

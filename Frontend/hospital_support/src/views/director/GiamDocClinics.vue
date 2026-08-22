@@ -38,54 +38,83 @@ const emptyForm = () => ({
   id: null,
   name: '',
   price: '',
-  headDoctor: '',
+  headDoctorId: '',
+  treatingDoctorIds: [],
   description: '',
   introduction: '',
-  equipment: '',
   status: 'HOAT_DONG'
 })
 
 const form = ref(emptyForm())
 
 
+function isDoctorAssignedToOtherClinic(employeeId) {
+  const doctorId = Number(employeeId)
+  const currentClinicId = isEditing.value
+    ? Number(editingId.value)
+    : null
+
+  return props.clinics.some(clinic => {
+    const clinicId = Number(clinic.id)
+
+    if (
+      currentClinicId !== null &&
+      clinicId === currentClinicId
+    ) {
+      return false
+    }
+
+    const headDoctorId = Number(clinic.headDoctorId)
+
+    const treatingIds = Array.isArray(
+      clinic.treatingDoctorIds
+    )
+      ? clinic.treatingDoctorIds.map(Number)
+      : []
+
+    return (
+      headDoctorId === doctorId ||
+      treatingIds.includes(doctorId)
+    )
+  })
+}
+
 const employeeOptions = computed(() => {
-  const options = employees.value
+  return employees.value
     .filter(employee => {
       const status = employee.trangThai
+      const role = String(
+        employee.vaiTro || employee.role || ''
+      ).toUpperCase()
 
-      return (
-        status === undefined ||
-        status === null ||
-        Number(status) === 1
+      const validDoctor =
+        (status === undefined ||
+          status === null ||
+          Number(status) === 1) &&
+        (role === '' || role === 'BAC_SI')
+
+      if (!validDoctor) {
+        return false
+      }
+
+      return !isDoctorAssignedToOtherClinic(
+        employee.id
       )
     })
     .map(employee => ({
       id: employee.id,
       name: employee.hoTen || employee.name || '',
-      role: employee.vaiTro || employee.role || ''
+      role: employee.vaiTro || employee.role || 'BAC_SI'
     }))
-    .filter(employee => employee.name)
+    .filter(employee => employee.id && employee.name)
+})
 
-  const currentHeadDoctor = form.value.headDoctor?.trim()
+const treatingDoctorOptions = computed(() => {
+  const headId = Number(form.value.headDoctorId)
 
-  // Giữ lại trưởng khoa cũ trong trường hợp nhân viên đó
-  // không còn nằm trong danh sách API hiện tại.
-  if (
-    currentHeadDoctor &&
-    !options.some(
-      employee =>
-        employee.name.toLowerCase() ===
-        currentHeadDoctor.toLowerCase()
-    )
-  ) {
-    options.unshift({
-      id: `current-${currentHeadDoctor}`,
-      name: currentHeadDoctor,
-      role: 'Hiện tại'
-    })
-  }
-
-  return options
+  return employeeOptions.value.filter(
+    employee => Number(employee.id) !== headId
+  )
 })
 
 async function loadEmployees() {
@@ -132,6 +161,9 @@ const filteredClinics = computed(() => {
     return (
       String(clinic.name || '').toLowerCase().includes(keyword) ||
       String(clinic.headDoctor || '').toLowerCase().includes(keyword) ||
+      String(
+        (clinic.treatingDoctors || []).join(' ')
+      ).toLowerCase().includes(keyword) ||
       String(clinic.description || '').toLowerCase().includes(keyword)
     )
   })
@@ -170,16 +202,15 @@ function openEditModal(clinic) {
     id: clinic.id,
     name: clinic.name || '',
     price: clinic.price ?? '',
-    headDoctor:
-      clinic.headDoctor === 'Chưa cập nhật'
-        ? ''
-        : clinic.headDoctor || '',
+    headDoctorId: clinic.headDoctorId || '',
+    treatingDoctorIds: Array.isArray(clinic.treatingDoctorIds)
+      ? clinic.treatingDoctorIds.map(Number)
+      : [],
     description:
       clinic.description === 'Chưa có mô tả'
         ? ''
         : clinic.description || '',
     introduction: clinic.introduction || '',
-    equipment: clinic.equipment || '',
     status: clinic.status || 'HOAT_DONG'
   }
 
@@ -198,13 +229,64 @@ function closeModal() {
 }
 
 function validateForm() {
-  if (!form.value.name.trim()) {
+  const name = form.value.name?.trim() || ''
+  const description = form.value.description?.trim() || ''
+  const introduction = form.value.introduction?.trim() || ''
+
+  if (!name) {
     showToast('Vui lòng nhập tên chuyên khoa', 'error')
     return false
   }
 
-  if (!form.value.headDoctor.trim()) {
-    showToast('Vui lòng nhập trưởng khoa', 'error')
+  if (!/^[\p{L}\s]+$/u.test(name)) {
+    showToast(
+      'Tên chuyên khoa chỉ được chứa chữ cái và khoảng trắng',
+      'error'
+    )
+    return false
+  }
+
+  if (!form.value.headDoctorId) {
+    showToast('Vui lòng chọn trưởng khoa', 'error')
+    return false
+  }
+
+  const headDoctorId = Number(form.value.headDoctorId)
+
+  if (
+    form.value.treatingDoctorIds
+      .map(Number)
+      .includes(headDoctorId)
+  ) {
+    showToast(
+      'Trưởng khoa không thể đồng thời là bác sĩ điều trị',
+      'error'
+    )
+    return false
+  }
+
+  const validContentRegex =
+    /^[\p{L}\p{N}\s.,;:!?()\/-]*$/u
+
+  if (
+    description &&
+    !validContentRegex.test(description)
+  ) {
+    showToast(
+      'Mô tả chuyên khoa chứa ký tự không hợp lệ',
+      'error'
+    )
+    return false
+  }
+
+  if (
+    introduction &&
+    !validContentRegex.test(introduction)
+  ) {
+    showToast(
+      'Giới thiệu chuyên khoa chứa ký tự không hợp lệ',
+      'error'
+    )
     return false
   }
 
@@ -221,10 +303,11 @@ function validateForm() {
   const duplicate = props.clinics.some(clinic => {
     const sameName =
       String(clinic.name || '').trim().toLowerCase() ===
-      form.value.name.trim().toLowerCase()
+      name.toLowerCase()
 
     const differentClinic =
-      !isEditing.value || Number(clinic.id) !== Number(editingId.value)
+      !isEditing.value ||
+      Number(clinic.id) !== Number(editingId.value)
 
     return sameName && differentClinic
   })
@@ -242,11 +325,16 @@ function toClinic(responseData) {
     id: responseData.id,
     name: responseData.tenKhoa || '',
     price: Number(responseData.giaKham || 0),
+    headDoctorId: responseData.truongKhoaId || null,
     headDoctor: responseData.truongKhoa || 'Chưa cập nhật',
+    treatingDoctorIds: Array.isArray(responseData.bacSiDieuTriIds)
+      ? responseData.bacSiDieuTriIds.map(Number)
+      : [],
+    treatingDoctors: Array.isArray(responseData.bacSiDieuTri)
+      ? responseData.bacSiDieuTri
+      : [],
     description: responseData.moTaNgan || 'Chưa có mô tả',
     introduction: responseData.noiDungGioiThieu || '',
-    equipment: responseData.trangThietBi || '',
-    thuTu: responseData.thuTu ?? 0,
     status:
       Number(responseData.trangThai) === 0
         ? 'TAM_NGUNG'
@@ -282,17 +370,14 @@ async function saveClinic() {
   const payload = {
     tenKhoa: form.value.name.trim(),
     giaKham: Number(form.value.price),
-    truongKhoa: form.value.headDoctor.trim(),
+    truongKhoaId: Number(form.value.headDoctorId),
+    bacSiDieuTriIds: form.value.treatingDoctorIds
+      .map(Number)
+      .filter(
+        id => id !== Number(form.value.headDoctorId)
+      ),
     moTaNgan: form.value.description.trim() || null,
     noiDungGioiThieu: form.value.introduction.trim() || null,
-    trangThietBi: form.value.equipment.trim() || null,
-    thuTu: isEditing.value
-      ? (
-          props.clinics.find(
-            clinic => Number(clinic.id) === Number(editingId.value)
-          )?.thuTu ?? 0
-        )
-      : props.clinics.length + 1,
     trangThai: form.value.status === 'TAM_NGUNG' ? 0 : 1
   }
 
@@ -447,7 +532,7 @@ function getStatusClass(status) {
       <button
         type="button"
         @click="openAddModal"
-        class="px-5 py-3 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl transition"
+        class="px-5 py-3 bg-primary-700 hover:bg-primary-800 text-white font-bold rounded-xl transition"
       >
         <i class="bi bi-plus-circle mr-2"></i>
         Thêm chuyên khoa
@@ -463,7 +548,7 @@ function getStatusClass(status) {
           Tổng chuyên khoa
         </p>
 
-        <p class="text-3xl font-black text-purple-700 mt-2">
+        <p class="text-3xl font-black text-primary-700 mt-2">
           {{ clinics.length }}
         </p>
       </div>
@@ -514,7 +599,7 @@ function getStatusClass(status) {
           v-model="searchText"
           type="text"
           placeholder="Tìm theo tên chuyên khoa hoặc trưởng khoa..."
-          class="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500"
+          class="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
         />
       </div>
     </div>
@@ -529,13 +614,14 @@ function getStatusClass(status) {
             <tr
               class="bg-gray-50 border-b border-gray-100 text-gray-500"
             >
-              <th class="py-4 px-5">STT</th>
-              <th class="py-4 px-5">Tên chuyên khoa</th>
-              <th class="py-4 px-5">Trưởng khoa</th>
-              <th class="py-4 px-5">Giá khám</th>
-              <th class="py-4 px-5">Mô tả</th>
-              <th class="py-4 px-5">Trạng thái</th>
-              <th class="py-4 px-5 text-center">
+              <th class="py-3.5 px-3.5 whitespace-nowrap text-center">STT</th>
+              <th class="py-3.5 px-3.5 whitespace-nowrap">Tên chuyên khoa</th>
+              <th class="py-3.5 px-3.5 whitespace-nowrap">Trưởng khoa</th>
+              <th class="py-3.5 px-3.5 whitespace-nowrap">Bác sĩ điều trị</th>
+              <th class="py-3.5 px-3.5 whitespace-nowrap">Giá khám</th>
+              <th class="py-3.5 px-3.5">Mô tả</th>
+              <th class="py-3.5 px-3.5 text-center whitespace-nowrap">Trạng thái</th>
+              <th class="py-3.5 px-3.5 text-center whitespace-nowrap">
                 Hành động
               </th>
             </tr>
@@ -547,14 +633,14 @@ function getStatusClass(status) {
               :key="clinic.id"
               class="hover:bg-gray-50 transition"
             >
-              <td class="py-4 px-5 font-bold text-gray-600">
+              <td class="py-3.5 px-3.5 font-bold text-gray-600 whitespace-nowrap text-center">
                 {{ index + 1 }}
               </td>
 
-              <td class="py-4 px-5">
-                <div class="flex items-center gap-3">
+              <td class="py-3.5 px-3.5 whitespace-nowrap">
+                <div class="flex items-center gap-2.5">
                   <div
-                    class="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center"
+                    class="w-9 h-9 rounded-xl bg-primary-100 text-primary-700 flex items-center justify-center flex-shrink-0"
                   >
                     <i class="bi bi-hospital"></i>
                   </div>
@@ -565,15 +651,27 @@ function getStatusClass(status) {
                 </div>
               </td>
 
-              <td class="py-4 px-5 text-gray-600">
+              <td class="py-3.5 px-3.5 text-gray-700 whitespace-nowrap font-medium">
                 {{ clinic.headDoctor || 'Chưa cập nhật' }}
               </td>
 
-              <td class="py-4 px-5 font-bold text-purple-700">
+              <td class="py-3.5 px-3.5 text-gray-600 whitespace-nowrap">
+                <span
+                  v-if="clinic.treatingDoctors?.length"
+                  class="leading-6"
+                >
+                  {{ clinic.treatingDoctors.join(', ') }}
+                </span>
+                <span v-else class="text-gray-400">
+                  Chưa có bác sĩ
+                </span>
+              </td>
+
+              <td class="py-3.5 px-3.5 font-bold text-primary-700 whitespace-nowrap">
                 {{ formatPrice(clinic.price) }}
               </td>
 
-              <td class="py-4 px-5 text-gray-500 max-w-xs">
+              <td class="py-3.5 px-3.5 text-gray-500 max-w-xs">
                 <p class="line-clamp-2">
                   {{
                     clinic.description ||
@@ -582,35 +680,35 @@ function getStatusClass(status) {
                 </p>
               </td>
 
-              <td class="py-4 px-5">
+              <td class="py-3.5 px-3.5 text-center whitespace-nowrap">
                 <span
-                  class="px-3 py-1 rounded-full text-xs font-bold"
+                  class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap"
                   :class="getStatusClass(clinic.status)"
                 >
                   {{ getStatusText(clinic.status) }}
                 </span>
               </td>
 
-              <td class="py-4 px-5">
-                <div class="flex justify-center gap-2">
+              <td class="py-3.5 px-3.5 whitespace-nowrap text-center">
+                <div class="flex items-center justify-center gap-1.5">
                   <button
                     type="button"
                     @click="openEditModal(clinic)"
-                    class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition"
+                    class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 flex items-center justify-center transition"
                     title="Sửa chuyên khoa"
                   >
-                    <i class="bi bi-pencil-square"></i>
+                    <i class="bi bi-pencil-square text-sm"></i>
                   </button>
 
                   <button
                     type="button"
                     @click="deleteClinic(clinic)"
                     :disabled="deletingId === clinic.id"
-                    class="w-9 h-9 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                    class="w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center transition disabled:opacity-50 disabled:cursor-not-allowed"
                     title="Xóa chuyên khoa"
                   >
                     <i
-                      class="bi"
+                      class="bi text-sm"
                       :class="
                         deletingId === clinic.id
                           ? 'bi-arrow-repeat animate-spin'
@@ -624,7 +722,7 @@ function getStatusClass(status) {
 
             <tr v-if="filteredClinics.length === 0">
               <td
-                colspan="7"
+                colspan="8"
                 class="py-12 text-center text-gray-400"
               >
                 <i
@@ -639,7 +737,6 @@ function getStatusClass(status) {
       </div>
     </div>
 
-    <!-- Modal thêm/sửa -->
     <div
       v-if="showModal"
       class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
@@ -687,7 +784,7 @@ function getStatusClass(status) {
               v-model="form.name"
               type="text"
               placeholder="Ví dụ: Tim mạch"
-              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500"
+              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
             />
           </div>
 
@@ -699,9 +796,9 @@ function getStatusClass(status) {
               </label>
 
               <select
-                v-model="form.headDoctor"
+                v-model="form.headDoctorId"
                 :disabled="isLoadingEmployees"
-                class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 disabled:bg-gray-100 disabled:cursor-not-allowed"
               >
                 <option value="" disabled>
                   {{
@@ -714,7 +811,7 @@ function getStatusClass(status) {
                 <option
                   v-for="employee in employeeOptions"
                   :key="employee.id"
-                  :value="employee.name"
+                  :value="employee.id"
                 >
                   {{ employee.name }}
                   {{ employee.role ? ` - ${employee.role}` : '' }}
@@ -741,9 +838,58 @@ function getStatusClass(status) {
                 min="0"
                 step="1000"
                 placeholder="Ví dụ: 150000"
-                class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500"
+                class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
               />
             </div>
+          </div>
+
+          <div>
+            <label class="block font-semibold mb-2">
+              Bác sĩ điều trị
+            </label>
+
+            <div
+              v-if="isLoadingEmployees"
+              class="px-4 py-3 border border-gray-200 rounded-xl text-gray-400"
+            >
+              Đang tải danh sách bác sĩ...
+            </div>
+
+            <div
+              v-else-if="treatingDoctorOptions.length"
+              class="border border-gray-200 rounded-xl p-4 max-h-52 overflow-y-auto grid md:grid-cols-2 gap-3"
+            >
+              <label
+                v-for="employee in treatingDoctorOptions"
+                :key="employee.id"
+                class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-primary-50 cursor-pointer"
+              >
+                <input
+                  v-model="form.treatingDoctorIds"
+                  type="checkbox"
+                  :value="employee.id"
+                  class="w-4 h-4 accent-primary-700"
+                />
+
+                <span class="text-sm text-gray-700">
+                  {{ employee.name }}
+                  <span class="text-gray-400">
+                    {{ employee.role ? ` - ${employee.role}` : '' }}
+                  </span>
+                </span>
+              </label>
+            </div>
+
+            <p
+              v-else
+              class="text-sm text-gray-400"
+            >
+              Không có bác sĩ điều trị phù hợp để chọn.
+            </p>
+
+            <p class="text-xs text-gray-400 mt-2">
+              Có thể chọn nhiều bác sĩ. Trưởng khoa sẽ tự động bị loại khỏi danh sách bác sĩ điều trị.
+            </p>
           </div>
 
           <div>
@@ -753,7 +899,7 @@ function getStatusClass(status) {
 
             <select
               v-model="form.status"
-              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500"
+              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
             >
               <option value="HOAT_DONG">
                 Hoạt động
@@ -774,7 +920,7 @@ function getStatusClass(status) {
               v-model="form.description"
               rows="4"
               placeholder="Nhập mô tả chuyên khoa..."
-              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 resize-none"
+              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 resize-none"
             ></textarea>
           </div>
 
@@ -787,30 +933,16 @@ function getStatusClass(status) {
               v-model="form.introduction"
               rows="5"
               placeholder="Nhập nội dung giới thiệu chi tiết về chuyên khoa..."
-              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 resize-y"
+              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 resize-y"
             ></textarea>
           </div>
-
-          <div>
-            <label class="block font-semibold mb-2">
-              Trang thiết bị
-            </label>
-
-            <textarea
-              v-model="form.equipment"
-              rows="4"
-              placeholder="Nhập danh sách hoặc mô tả trang thiết bị của chuyên khoa..."
-              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 resize-y"
-            ></textarea>
-          </div>
-
-          <div
+<div
             class="flex justify-end gap-3 pt-4 border-t border-gray-100"
           >
             <button
               type="button"
               @click="closeModal"
-              class="px-6 py-3 border border-gray-200 rounded-xl font-bold text-gray-600 hover:bg-gray-50"
+              class="px-6 py-3 border border-gray-200 rounded-xl font-bold text-gray-600 hover:bg-gray-50 transition"
             >
               Hủy
             </button>
@@ -818,7 +950,7 @@ function getStatusClass(status) {
             <button
               type="submit"
               :disabled="isSaving"
-              class="px-6 py-3 bg-purple-700 hover:bg-purple-800 text-white rounded-xl font-bold disabled:opacity-60 disabled:cursor-not-allowed"
+              class="px-6 py-3 bg-primary-700 hover:bg-primary-800 text-white rounded-xl font-bold disabled:opacity-60 disabled:cursor-not-allowed transition"
             >
               <i
                 class="bi mr-2"

@@ -196,6 +196,13 @@ public class DanhMucTinTucServiceImpl
                     "Tên danh mục không được vượt quá 100 ký tự"
             );
         }
+
+
+        if (!tenDanhMuc.matches("^[\\p{L}\\s]+$")) {
+            throw new IllegalArgumentException(
+                    "Tên danh mục chỉ được chứa chữ cái và khoảng trắng"
+            );
+        }
     }
 
     private String toSlug(String input) {

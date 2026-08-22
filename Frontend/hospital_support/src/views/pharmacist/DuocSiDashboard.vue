@@ -60,7 +60,24 @@ const stock = ref([])
 const currentCallingPatient = ref(null)
 const queueList = ref([])
 
-const currentUser = ref(null)
+const currentUser = ref({
+  fullName: '',
+  phone: '',
+  email: '',
+  avatar: '',
+  gender: '',
+  ngaySinh: '',
+  address: '',
+  staffId: '',
+  joinDate: ''
+})
+
+const pharmacistAvatarUrl = computed(() => {
+  const path = currentUser.value?.avatar
+  if (!path) return null
+  if (path.startsWith('http') || path.startsWith('data:')) return path
+  return `${path}`
+})
 
 
 // Hàm kiểm tra và xử lý kết quả trả về từ VNPay (gắn ở trang callback hoặc onMounted)

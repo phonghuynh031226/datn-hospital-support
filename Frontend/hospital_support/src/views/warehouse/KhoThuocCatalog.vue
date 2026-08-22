@@ -96,7 +96,7 @@ function onSubmitImport(payload) {
             v-model="searchQuery"
             type="text"
             placeholder="Tìm tên thuốc..."
-            class="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-200"
+            class="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400 text-sm"
           />
           <i class="bi bi-search absolute left-3 top-2.5 text-gray-400"></i>
         </div>
@@ -104,7 +104,7 @@ function onSubmitImport(payload) {
         <!-- BTN NHẬP LÔ THUỐC -->
         <button
           @click="showImportModal = true"
-          class="px-4 py-2 bg-amber-700 hover:bg-amber-800 text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
+          class="px-4 py-2 bg-primary-700 hover:bg-primary-800 text-white font-bold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 text-sm"
         >
           <i class="bi bi-plus-circle"></i>
           Nhập lô thuốc
@@ -199,10 +199,10 @@ function onSubmitImport(payload) {
 
 
             <!-- TRẠNG THÁI -->
-<td class="py-4 px-6 text-center">
+<td class="py-4 px-6 text-center whitespace-nowrap">
 
   <span
-    class="px-3 py-1 rounded-full text-xs font-bold"
+    class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap"
     :class="{
       'bg-green-100 text-green-700':
         getStatus(item) === 'HOAT_DONG',
@@ -222,15 +222,13 @@ function onSubmitImport(payload) {
 
 <!-- XEM CHI TIẾT -->
 <td class="py-4 px-6 text-center">
-
   <button
     @click="viewImportHistory(item)"
-    class="px-4 py-2 rounded-xl bg-blue-50 text-blue-600 font-bold hover:bg-blue-100"
+    class="px-3.5 py-1.5 rounded-xl bg-primary-50 hover:bg-primary-100 text-primary-700 border border-primary-100 font-bold text-xs transition shadow-sm"
   >
     <i class="bi bi-eye mr-1"></i>
     Chi tiết
   </button>
-
 </td>
             </tr>
 

@@ -19,6 +19,11 @@ const API_URL =
 const API_UPLOAD_URL =
   '/cai-dat/upload'
 
+const BACKEND_URL =
+  import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080'
+
+const today = new Date().toISOString().split('T')[0]
+
 const showModal = ref(false)
 const isEditing = ref(false)
 const editingId = ref(null)
@@ -70,23 +75,40 @@ const filteredStaff = computed(() => {
 })
 
 function roleToCode(role) {
-  if (role === 'Bác sĩ chuyên khoa') {
+  if (role === 'Bác sĩ' || role === 'Bác sĩ chuyên khoa') {
     return 'BAC_SI'
   }
 
-  if (role === 'Điều dưỡng hành chính') {
+  if (role === 'Điều dưỡng' || role === 'Điều dưỡng hành chính') {
     return 'DIEU_DUONG'
   }
 
-  if (role === 'Dược sĩ cấp phát') {
+  if (role === 'Dược sĩ' || role === 'Dược sĩ cấp phát') {
     return 'DUOC_SI'
   }
 
-  if (role === 'Thủ kho dược phẩm') {
+  if (role === 'Thủ kho' || role === 'Thủ kho dược phẩm') {
     return 'THU_KHO'
   }
 
   return role || 'BAC_SI'
+}
+
+function formatGender(gender) {
+  if (!gender) return 'Chưa cập nhật'
+  const g = String(gender).trim().toLowerCase()
+  if (g === 'nu' || g === 'nữ') return 'Nữ'
+  if (g === 'khac' || g === 'khác') return 'Khác'
+  if (g === 'nam') return 'Nam'
+  return gender
+}
+
+function normalizeGenderForForm(gender) {
+  if (!gender) return 'Nam'
+  const g = String(gender).trim().toLowerCase()
+  if (g === 'nu' || g === 'nữ') return 'Nu'
+  if (g === 'khac' || g === 'khác') return 'Khac'
+  return 'Nam'
 }
 
 function openAddModal() {
@@ -102,7 +124,7 @@ function openEditModal(employee) {
 
   form.value = {
     hoTen: employee.name || '',
-    gioiTinh: employee.gender || 'Nam',
+    gioiTinh: normalizeGenderForForm(employee.gender),
     diaChi: employee.address || '',
     ngaySinh: employee.ngaySinh || '',
     ngayLam: employee.ngayLam || '',
@@ -112,11 +134,12 @@ function openEditModal(employee) {
     vaiTro: roleToCode(employee.role),
     trangThai:
       employee.status === 'Đang trực' ? 1 : 0,
-    anhNhanVien:
+    anhNhanVien: normalizeStoredImagePath(
       employee.anhNhanVien ||
       employee.image ||
       employee.avatar ||
       ''
+    )
   }
 
   showModal.value = true
@@ -129,38 +152,118 @@ function closeModal() {
   form.value = emptyForm()
 }
 
+
+function normalizeStoredImagePath(value) {
+  if (!value || typeof value !== 'string') {
+    return ''
+  }
+
+  const imageValue = value.trim()
+
+  if (imageValue.startsWith('/images/')) {
+    return imageValue
+  }
+
+  if (imageValue.startsWith('images/')) {
+    return `/${imageValue}`
+  }
+
+  if (
+    imageValue.startsWith('http://') ||
+    imageValue.startsWith('https://')
+  ) {
+    try {
+      const url = new URL(imageValue)
+
+      if (url.pathname.startsWith('/images/')) {
+        return url.pathname
+      }
+    } catch {
+      return imageValue
+    }
+  }
+
+  return imageValue
+}
+
+function resolveEmployeeImageUrl(value) {
+  const imagePath = normalizeStoredImagePath(value)
+
+  if (!imagePath) {
+    return ''
+  }
+
+  if (imagePath.startsWith('/images/')) {
+    return `${BACKEND_URL}${imagePath}`
+  }
+
+  return imagePath
+}
+
 function validateForm() {
-  if (!form.value.hoTen.trim()) {
+  const hoTen = form.value.hoTen?.trim() || ''
+  const soDienThoai =
+    form.value.soDienThoai?.replace(/\s+/g, '') || ''
+  const email = form.value.email?.trim() || ''
+  const diaChi = form.value.diaChi?.trim() || ''
+
+  if (!hoTen) {
     alert('Vui lòng nhập họ tên nhân viên')
     return false
   }
 
-  if (!form.value.soDienThoai.trim()) {
+  if (!/^[\p{L}\s]+$/u.test(hoTen)) {
+    alert('Họ tên nhân viên chỉ được chứa chữ cái và khoảng trắng')
+    return false
+  }
+
+  if (!soDienThoai) {
     alert('Vui lòng nhập số điện thoại')
     return false
   }
 
-  const phoneRegex = /^(0|\+84)[0-9]{9,10}$/
-
-  if (
-    !phoneRegex.test(
-      form.value.soDienThoai.replace(/\s+/g, '')
-    )
-  ) {
-    alert('Số điện thoại không đúng định dạng')
+  if (!/^0\d{9}$/.test(soDienThoai)) {
+    alert('Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0')
     return false
   }
 
-  if (!form.value.email.trim()) {
+  if (!email) {
     alert('Vui lòng nhập email')
     return false
   }
 
   const emailRegex =
-    /^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$/
+    /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/
 
-  if (!emailRegex.test(form.value.email)) {
+  if (!emailRegex.test(email)) {
     alert('Email không đúng định dạng')
+    return false
+  }
+
+  if (form.value.ngaySinh && form.value.ngaySinh > today) {
+    alert('Ngày sinh nhân viên không được lớn hơn ngày hiện tại')
+    return false
+  }
+
+  if (form.value.ngayLam && form.value.ngayLam > today) {
+    alert('Ngày vào làm không được lớn hơn ngày hiện tại')
+    return false
+  }
+
+  if (diaChi && !/^[\p{L}\p{N}\s]+$/u.test(diaChi)) {
+    alert('Địa chỉ nhân viên không được chứa ký tự đặc biệt')
+    return false
+  }
+
+  const imagePath = normalizeStoredImagePath(
+    form.value.anhNhanVien
+  )
+
+  if (
+    imagePath &&
+    !imagePath.startsWith('/images/')
+  ) {
+    alert('Ảnh nhân viên phải được lưu bằng đường dẫn /images/..., không dùng đường dẫn HTTP')
     return false
   }
 
@@ -226,7 +329,13 @@ async function handleEmployeeImage(event) {
       throw new Error('Server không trả về đường dẫn ảnh')
     }
 
-    form.value.anhNhanVien = response.data.url
+    const imagePath = normalizeStoredImagePath(response.data.url)
+
+    if (!imagePath.startsWith('/images/')) {
+      throw new Error('Server trả về đường dẫn ảnh không hợp lệ')
+    }
+
+    form.value.anhNhanVien = imagePath
     alert('Tải ảnh nhân viên thành công')
   } catch (error) {
     console.error('Lỗi tải ảnh nhân viên:', error)
@@ -251,13 +360,7 @@ function getEmployeeImage(employee) {
     employee.image ||
     employee.avatar
 
-  if (!image) return ''
-
-  if (image.startsWith('http')) {
-    return image
-  }
-
-  return `${image}`
+  return resolveEmployeeImageUrl(image)
 }
 
 function formatDate(value) {
@@ -293,7 +396,7 @@ async function saveEmployee() {
     matKhau: form.value.matKhau,
     vaiTro: form.value.vaiTro,
     trangThai: Number(form.value.trangThai),
-    anhNhanVien: form.value.anhNhanVien || null
+    anhNhanVien: normalizeStoredImagePath(form.value.anhNhanVien) || null
   }
 
   try {
@@ -374,7 +477,7 @@ function getStatusClass(status) {
       <button
         type="button"
         @click="openAddModal"
-        class="px-5 py-3 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl"
+        class="px-5 py-3 bg-primary-700 hover:bg-primary-800 text-white font-bold rounded-xl transition"
       >
         <i class="bi bi-person-plus-fill mr-1"></i>
         Thêm nhân viên
@@ -393,7 +496,7 @@ function getStatusClass(status) {
           v-model="searchText"
           type="text"
           placeholder="Tìm theo họ tên, email, số điện thoại..."
-          class="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500"
+          class="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
         />
       </div>
     </div>
@@ -407,14 +510,14 @@ function getStatusClass(status) {
             <tr
               class="bg-gray-50 border-b border-gray-100 text-gray-500"
             >
-              <th class="py-4 px-5">ID</th>
-              <th class="py-4 px-5">Nhân viên</th>
-              <th class="py-4 px-5">Liên hệ</th>
-              <th class="py-4 px-5">Vai trò</th>
-              <th class="py-4 px-5">Thông tin cá nhân</th>
-              <th class="py-4 px-5">Ngày vào làm</th>
-              <th class="py-4 px-5">Trạng thái</th>
-              <th class="py-4 px-5 text-center">Hành động</th>
+              <th class="py-3.5 px-3.5 whitespace-nowrap text-center">ID</th>
+              <th class="py-3.5 px-3.5">Nhân viên</th>
+              <th class="py-3.5 px-3.5">Liên hệ</th>
+              <th class="py-3.5 px-3.5 whitespace-nowrap">Vai trò</th>
+              <th class="py-3.5 px-3.5">Thông tin cá nhân</th>
+              <th class="py-3.5 px-3.5 whitespace-nowrap">Ngày vào làm</th>
+              <th class="py-3.5 px-3.5 text-center whitespace-nowrap">Trạng thái</th>
+              <th class="py-3.5 px-3.5 text-center whitespace-nowrap">Hành động</th>
             </tr>
           </thead>
 
@@ -422,16 +525,16 @@ function getStatusClass(status) {
             <tr
               v-for="employee in filteredStaff"
               :key="employee.id"
-              class="hover:bg-gray-50"
+              class="hover:bg-gray-50 transition"
             >
-              <td class="py-4 px-5 font-bold">
+              <td class="py-3.5 px-3.5 font-bold whitespace-nowrap text-center text-gray-600">
                 {{ employee.id }}
               </td>
 
-              <td class="py-4 px-5">
-                <div class="flex items-center gap-3 min-w-[220px]">
+              <td class="py-3.5 px-3.5">
+                <div class="flex items-center gap-2.5 min-w-[150px]">
                   <div
-                    class="w-12 h-12 rounded-xl overflow-hidden bg-purple-50 border border-purple-100 flex items-center justify-center flex-shrink-0"
+                    class="w-10 h-10 rounded-xl overflow-hidden bg-primary-50 border border-primary-100 flex items-center justify-center flex-shrink-0"
                   >
                     <img
                       v-if="getEmployeeImage(employee)"
@@ -442,61 +545,61 @@ function getStatusClass(status) {
 
                     <i
                       v-else
-                      class="bi bi-person-fill text-xl text-purple-400"
+                      class="bi bi-person-fill text-lg text-primary-400"
                     ></i>
                   </div>
 
-                  <div>
-                    <p class="font-bold text-gray-800">
+                  <div class="min-w-0">
+                    <p class="font-bold text-gray-800 leading-tight">
                       {{ employee.name }}
                     </p>
 
-                    <p class="text-xs text-gray-400 mt-1">
-                      {{ employee.gender || 'Chưa cập nhật giới tính' }}
+                    <p class="text-xs text-gray-400 mt-0.5">
+                      {{ formatGender(employee.gender) }}
                     </p>
                   </div>
                 </div>
               </td>
 
-              <td class="py-4 px-5">
-                <div class="space-y-1 min-w-[190px]">
-                  <p class="text-gray-700">
-                    <i class="bi bi-envelope-fill text-purple-500 mr-2"></i>
+              <td class="py-3.5 px-3.5">
+                <div class="space-y-0.5 text-xs min-w-[140px]">
+                  <p class="text-gray-700 leading-tight truncate">
+                    <i class="bi bi-envelope-fill text-primary-500 mr-1.5"></i>
                     {{ employee.email || 'Chưa cập nhật' }}
                   </p>
 
-                  <p class="text-gray-500">
-                    <i class="bi bi-telephone-fill text-purple-500 mr-2"></i>
+                  <p class="text-gray-500 leading-tight">
+                    <i class="bi bi-telephone-fill text-primary-500 mr-1.5"></i>
                     {{ employee.phone || 'Chưa cập nhật' }}
                   </p>
                 </div>
               </td>
 
-              <td class="py-4 px-5">
+              <td class="py-3.5 px-3.5 whitespace-nowrap font-medium text-gray-700">
                 {{ employee.role }}
               </td>
 
-              <td class="py-4 px-5">
-                <div class="space-y-1 min-w-[180px]">
-                  <p class="text-gray-700">
-                    <i class="bi bi-calendar-heart-fill text-purple-500 mr-2"></i>
+              <td class="py-3.5 px-3.5">
+                <div class="space-y-0.5 text-xs min-w-[130px]">
+                  <p class="text-gray-700 leading-tight whitespace-nowrap">
+                    <i class="bi bi-calendar-heart-fill text-primary-500 mr-1.5"></i>
                     {{ formatDate(employee.ngaySinh) }}
                   </p>
 
-                  <p class="text-gray-500 line-clamp-2">
-                    <i class="bi bi-geo-alt-fill text-purple-500 mr-2"></i>
+                  <p class="text-gray-500 leading-tight line-clamp-1" :title="employee.address">
+                    <i class="bi bi-geo-alt-fill text-primary-500 mr-1.5"></i>
                     {{ employee.address || 'Chưa cập nhật địa chỉ' }}
                   </p>
                 </div>
               </td>
 
-              <td class="py-4 px-5">
+              <td class="py-3.5 px-3.5 whitespace-nowrap text-gray-600">
                 {{ formatDate(employee.ngayLam) }}
               </td>
 
-              <td class="py-4 px-5">
+              <td class="py-3.5 px-3.5 text-center whitespace-nowrap">
                 <span
-                  class="px-3 py-1 rounded-full text-xs font-bold"
+                  class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap"
                   :class="getStatusClass(employee.status)"
                 >
                   {{
@@ -507,24 +610,24 @@ function getStatusClass(status) {
                 </span>
               </td>
 
-              <td class="py-4 px-5">
-                <div class="flex justify-center gap-2">
+              <td class="py-3.5 px-3.5 whitespace-nowrap text-center">
+                <div class="flex items-center justify-center gap-1.5">
                   <button
                     type="button"
                     @click="openEditModal(employee)"
-                    class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100"
+                    class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 flex items-center justify-center transition"
                     title="Sửa nhân viên"
                   >
-                    <i class="bi bi-pencil-square"></i>
+                    <i class="bi bi-pencil-square text-sm"></i>
                   </button>
 
                   <button
                     type="button"
                     @click="deleteEmployee(employee)"
-                    class="w-9 h-9 rounded-lg bg-red-50 text-red-600 hover:bg-red-100"
+                    class="w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center transition"
                     title="Xóa nhân viên"
                   >
-                    <i class="bi bi-trash"></i>
+                    <i class="bi bi-trash text-sm"></i>
                   </button>
                 </div>
               </td>
@@ -543,7 +646,6 @@ function getStatusClass(status) {
       </div>
     </div>
 
-    <!-- Form thêm/sửa -->
     <div
       v-if="showModal"
       class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
@@ -594,7 +696,7 @@ function getStatusClass(status) {
               <input
                 v-model="form.hoTen"
                 type="text"
-                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-purple-500"
+                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
                 placeholder="Nhập họ và tên"
               />
             </div>
@@ -607,7 +709,7 @@ function getStatusClass(status) {
 
               <select
                 v-model="form.vaiTro"
-                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-purple-500"
+                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
               >
                 <option value="BAC_SI">Bác sĩ</option>
                 <option value="DIEU_DUONG">
@@ -629,7 +731,7 @@ function getStatusClass(status) {
               <input
                 v-model="form.email"
                 type="email"
-                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-purple-500"
+                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
                 placeholder="example@gmail.com"
               />
             </div>
@@ -642,8 +744,10 @@ function getStatusClass(status) {
 
               <input
                 v-model="form.soDienThoai"
-                type="tel"
-                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-purple-500"
+                type="text"
+                inputmode="numeric"
+                maxlength="10"
+                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
                 placeholder="0901234567"
               />
             </div>
@@ -668,7 +772,7 @@ function getStatusClass(status) {
               <input
                 v-model="form.matKhau"
                 type="password"
-                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-purple-500"
+                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
                 :placeholder="
                   isEditing
                     ? 'Để trống nếu không đổi'
@@ -684,7 +788,7 @@ function getStatusClass(status) {
 
               <select
                 v-model="form.trangThai"
-                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-purple-500"
+                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
               >
                 <option :value="1">Hoạt động</option>
                 <option :value="0">Khóa tài khoản</option>
@@ -700,7 +804,7 @@ function getStatusClass(status) {
 
               <select
                 v-model="form.gioiTinh"
-                class="w-full px-4 py-3 border rounded-xl"
+                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
               >
                 <option value="Nam">Nam</option>
                 <option value="Nu">Nữ</option>
@@ -716,7 +820,8 @@ function getStatusClass(status) {
               <input
                 v-model="form.ngaySinh"
                 type="date"
-                class="w-full px-4 py-3 border rounded-xl"
+                :max="today"
+                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
               />
             </div>
 
@@ -728,7 +833,8 @@ function getStatusClass(status) {
               <input
                 v-model="form.ngayLam"
                 type="date"
-                class="w-full px-4 py-3 border rounded-xl"
+                :max="today"
+                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
               />
             </div>
           </div>
@@ -753,20 +859,21 @@ function getStatusClass(status) {
 
               <div class="flex-1">
                 <label class="block font-semibold mb-2">
-                  <i class="bi bi-camera-fill text-purple-600 mr-1"></i>
+                  <i class="bi bi-camera-fill text-primary-600 mr-1"></i>
                   Ảnh nhân viên
                 </label>
 
                 <input
                   v-model="form.anhNhanVien"
                   type="text"
-                  class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-purple-500 text-sm"
-                  placeholder="Nhập đường dẫn ảnh hoặc tải ảnh lên"
+                  readonly
+                  class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 text-sm"
+                  placeholder="Chọn ảnh để hệ thống tự lưu đường dẫn"
                 />
 
                 <div class="flex flex-wrap gap-2 mt-3">
                   <label
-                    class="inline-flex items-center gap-2 px-4 py-2.5 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl cursor-pointer transition-colors"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary-700 hover:bg-primary-800 text-white font-bold rounded-xl cursor-pointer transition-colors"
                     :class="{
                       'opacity-50 pointer-events-none':
                         isUploadingImage
@@ -821,7 +928,7 @@ function getStatusClass(status) {
             <textarea
               v-model="form.diaChi"
               rows="3"
-              class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-purple-500 resize-none"
+              class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 resize-none"
               placeholder="Nhập địa chỉ nhân viên"
             ></textarea>
           </div>
@@ -839,7 +946,7 @@ function getStatusClass(status) {
             <button
               type="submit"
               :disabled="isSaving || isUploadingImage"
-              class="px-6 py-3 bg-purple-700 hover:bg-purple-800 disabled:bg-gray-400 text-white rounded-xl font-bold"
+              class="px-6 py-3 bg-primary-700 hover:bg-primary-800 disabled:bg-gray-400 text-white rounded-xl font-bold"
             >
               <i
                 :class="

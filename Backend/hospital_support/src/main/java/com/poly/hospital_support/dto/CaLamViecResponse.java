@@ -36,6 +36,8 @@ public class CaLamViecResponse {
 
     private Integer soLuongToiDa;
 
+    private Integer maPhong;
+
     private String phongKham;
 
     private String trangThai;

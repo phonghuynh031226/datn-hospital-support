@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import java.io.File;
+import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -60,6 +61,8 @@ public class TinTucController {
     @PostMapping
     public ResponseEntity<?> saveNews(@RequestBody TinTucRequest req) {
         try {
+            validateNewsRequest(req);
+
             TinTuc news;
             if (req.getId() != null) {
                 try {
@@ -73,9 +76,9 @@ public class TinTucController {
 
             news.setTieuDe(req.getTitle());
             news.setNoiDung(req.getContent());
-            news.setAnhDaiDien(req.getImage());
+            news.setAnhDaiDien(normalizeImagePath(req.getImage()));
             news.setGhim(req.getGhim() != null ? req.getGhim() : false);
-            
+
             // Set slug from title
             String slug = toSlug(req.getTitle());
             if (req.getId() == null) {
@@ -88,20 +91,15 @@ public class TinTucController {
             }
             news.setSlug(slug);
 
-            // Find or create category
-            if (req.getCategory() != null && !req.getCategory().trim().isEmpty()) {
-                String catName = req.getCategory().trim();
-                DanhMucTinTuc cat = danhMucTinTucRepository.findAll().stream()
-                        .filter(c -> c.getTenDanhMuc().equalsIgnoreCase(catName))
-                        .findFirst()
-                        .orElseGet(() -> {
-                            DanhMucTinTuc newCat = new DanhMucTinTuc();
-                            newCat.setTenDanhMuc(catName);
-                            newCat.setSlug(toSlug(catName));
-                            return danhMucTinTucRepository.save(newCat);
-                        });
-                news.setDanhMuc(cat);
-            }
+            String catName = req.getCategory().trim();
+            DanhMucTinTuc cat = danhMucTinTucRepository.findAll().stream()
+                    .filter(c -> c.getTenDanhMuc() != null
+                            && c.getTenDanhMuc().equalsIgnoreCase(catName))
+                    .findFirst()
+                    .orElseThrow(() ->
+                            new IllegalArgumentException("Danh mục tin tức không tồn tại")
+                    );
+            news.setDanhMuc(cat);
 
             TinTuc saved = tinTucService.saveNews(news);
             return ResponseEntity.ok(saved);
@@ -131,7 +129,7 @@ public class TinTucController {
 
             String subFolder = "news";
             File targetDir = new File("d:/CODE/DU AN TOT NGHIEP/Backend/hospital_support/uploads/images/" + subFolder);
-            
+
             if (!targetDir.exists()) {
                 targetDir.mkdirs();
             }
@@ -142,18 +140,79 @@ public class TinTucController {
             } else {
                 filename = "upload_" + System.currentTimeMillis();
             }
-            
+
             File destFile = new File(targetDir, filename);
             file.transferTo(destFile);
 
             response.put("url", "/images/" + subFolder + "/" + filename);
             return ResponseEntity.ok(response);
-            
+
         } catch (Exception e) {
             e.printStackTrace();
             response.put("error", e.getMessage());
             return ResponseEntity.status(500).body(response);
         }
+    }
+
+    private void validateNewsRequest(TinTucRequest req) {
+        if (req == null) {
+            throw new IllegalArgumentException("Dữ liệu tin tức không được để trống");
+        }
+
+        if (req.getTitle() == null || req.getTitle().isBlank()) {
+            throw new IllegalArgumentException("Tiêu đề bài viết không được để trống");
+        }
+
+        if (req.getContent() == null || req.getContent().isBlank()) {
+            throw new IllegalArgumentException("Nội dung bài viết không được để trống");
+        }
+
+        if (req.getCategory() == null || req.getCategory().isBlank()) {
+            throw new IllegalArgumentException("Vui lòng chọn danh mục tin tức");
+        }
+
+        String category = req.getCategory().trim();
+        if (!category.matches("^[\\p{L}\\s]+$")) {
+            throw new IllegalArgumentException(
+                    "Tên danh mục chỉ được chứa chữ cái và khoảng trắng"
+            );
+        }
+
+        String imagePath = normalizeImagePath(req.getImage());
+        if (imagePath == null || imagePath.isBlank()) {
+            throw new IllegalArgumentException("Tin tức bắt buộc phải có ảnh đại diện");
+        }
+    }
+
+    private String normalizeImagePath(String imageValue) {
+        if (imageValue == null || imageValue.isBlank()) {
+            return null;
+        }
+
+        String value = imageValue.trim().replace('\\', '/');
+
+        if (value.startsWith("/images/")) {
+            return value;
+        }
+
+        if (value.startsWith("images/")) {
+            return "/" + value;
+        }
+
+        if (value.startsWith("http://") || value.startsWith("https://")) {
+            try {
+                URI uri = URI.create(value);
+                String path = uri.getPath();
+                if (path != null && path.startsWith("/images/")) {
+                    return path;
+                }
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+
+        throw new IllegalArgumentException(
+                "Ảnh tin tức phải được lưu bằng đường dẫn /images/..."
+        );
     }
 
     private String toSlug(String input) {

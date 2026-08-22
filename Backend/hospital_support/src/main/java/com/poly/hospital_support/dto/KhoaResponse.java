@@ -4,6 +4,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Getter
 @Setter
@@ -17,6 +18,14 @@ public class KhoaResponse {
     private String tenKhoa;
 
     private BigDecimal giaKham;
+
+    private Integer truongKhoaId;
+
+    private String truongKhoa;
+
+    private List<Integer> bacSiDieuTriIds;
+
+    private List<String> bacSiDieuTri;
 
     private String slug;
 

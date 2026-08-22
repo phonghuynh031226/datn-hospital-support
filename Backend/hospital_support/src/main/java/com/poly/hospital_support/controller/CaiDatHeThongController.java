@@ -57,7 +57,8 @@ public class CaiDatHeThongController {
              * có thể chạy ở hai thư mục hoặc hai máy khác nhau.
              */
             Path uploadDirectory = Paths.get(
-                    "d:/CODE/DU AN TOT NGHIEP/Backend/hospital_support/uploads/images",
+                    "uploads",
+                    "images",
                     subFolder
             ).toAbsolutePath().normalize();
 

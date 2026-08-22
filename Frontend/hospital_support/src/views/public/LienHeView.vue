@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import axios from '../../services/api'
 
 // Thông tin liên hệ từ database
@@ -8,6 +8,21 @@ const soDienThoai = ref('')
 const contactEmail = ref('')
 const gioLamViec = ref('')
 const linkBanDo = ref('')
+
+const embedMapSrc = computed(() => {
+  if (linkBanDo.value) {
+    const text = String(linkBanDo.value).trim()
+    const iframeMatch = text.match(/<iframe[^>]*\ssrc=["']([^"']+)["'][^>]*>/i)
+    const mapUrl = iframeMatch?.[1] || text
+    if (/^https:\/\//i.test(mapUrl) && (mapUrl.includes('google.com/maps/embed') || mapUrl.includes('output=embed'))) {
+      return mapUrl
+    }
+  }
+
+  // Fallback: Embed Google Maps trực tiếp bằng địa chỉ bệnh viện
+  const query = diaChi.value || '20, đường Tân Chánh Hiệp 35, Trung Mỹ Tây, Hồ Chí Minh'
+  return `https://maps.google.com/maps?q=${encodeURIComponent(query)}&t=&z=15&ie=UTF8&iwloc=&output=embed`
+})
 
 const form = ref({
   fullName: '',
@@ -196,18 +211,16 @@ onMounted(() => {
             </div>
           </div>
 
-          <!-- Map: hỗ trợ cả iframe HTML lẫn link thường -->
-          <div v-if="linkBanDo && linkBanDo.includes('<iframe')" class="bg-white p-4 rounded-3xl border border-gray-100 shadow-sm overflow-hidden h-[300px] [&>iframe]:w-full [&>iframe]:h-full [&>iframe]:rounded-2xl" v-html="linkBanDo"></div>
-          <div v-else-if="linkBanDo" class="bg-white p-4 rounded-3xl border border-gray-100 shadow-sm overflow-hidden h-[250px] relative">
-            <div class="absolute inset-0 bg-gradient-to-br from-blue-50 to-primary-50 flex flex-col items-center justify-center text-center p-6">
-              <div class="w-16 h-16 bg-white shadow-lg rounded-full flex items-center justify-center text-red-500 mb-4 text-3xl">
-                <i class="bi bi-geo-alt-fill"></i>
-              </div>
-              <p v-if="diaChi" class="text-sm text-gray-500 mb-4 max-w-sm">{{ diaChi }}</p>
-              <a :href="linkBanDo" target="_blank" class="px-6 py-2.5 bg-primary-700 text-white font-bold rounded-xl text-sm shadow-lg hover:bg-primary-800 hover:shadow-xl transition-all duration-300">
-                <i class="bi bi-box-arrow-up-right mr-1"></i> Mở trên Google Maps
-              </a>
-            </div>
+          <!-- Map: Hiển thị trực tiếp Google Map iframe tương tác -->
+          <div class="bg-white p-3 md:p-4 rounded-3xl border border-gray-100 shadow-sm overflow-hidden h-[340px] relative">
+            <iframe
+              :src="embedMapSrc"
+              class="w-full h-full rounded-2xl border-0"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen
+              title="Bản đồ vị trí bệnh viện"
+            ></iframe>
           </div>
         </div>
 

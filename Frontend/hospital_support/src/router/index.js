@@ -40,7 +40,7 @@ const routes = [
   {
     path: '/bac-si',
     name: 'doctors',
-    component: () => import('../views/public/DanhSachBacSiView.vue'),
+    redirect: () => ({ path: '/gioi-thieu', query: { tab: 'doctors' } }),
   },
 
   /* ---------- Auth ---------- */

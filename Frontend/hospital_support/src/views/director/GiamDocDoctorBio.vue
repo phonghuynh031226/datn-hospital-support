@@ -256,7 +256,7 @@ async function deleteDoctorBio(doctor) {
           v-model="searchText"
           type="text"
           placeholder="Tìm theo tên bác sĩ, chuyên khoa hoặc nội dung Bio..."
-          class="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500"
+          class="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
         />
       </div>
     </div>
@@ -270,13 +270,13 @@ async function deleteDoctorBio(doctor) {
             <tr
               class="bg-gray-50 border-b border-gray-100 text-gray-500"
             >
-              <th class="py-4 px-5">ID</th>
-              <th class="py-4 px-5">Họ và tên</th>
-              <th class="py-4 px-5">Chuyên khoa</th>
-              <th class="py-4 px-5">
+              <th class="py-3.5 px-4 whitespace-nowrap">ID</th>
+              <th class="py-3.5 px-4 whitespace-nowrap">Họ và tên</th>
+              <th class="py-3.5 px-4 whitespace-nowrap">Chuyên khoa</th>
+              <th class="py-3.5 px-4">
                 Tiểu sử/Bio
               </th>
-              <th class="py-4 px-5 text-center">
+              <th class="py-3.5 px-4 text-center whitespace-nowrap">
                 Hành động
               </th>
             </tr>
@@ -296,7 +296,7 @@ async function deleteDoctorBio(doctor) {
                 {{ doctor.name }}
               </td>
 
-              <td class="py-4 px-5 text-purple-700 font-semibold">
+              <td class="py-4 px-5 text-primary-700 font-semibold">
                 {{
                   doctor.specialty ||
                   'Chưa phân khoa'
@@ -379,7 +379,7 @@ async function deleteDoctorBio(doctor) {
 
             <p class="text-sm text-gray-400 mt-1">
               Bác sĩ:
-              <strong class="text-purple-700">
+              <strong class="text-primary-700">
                 {{ bioForm.name }}
               </strong>
             </p>
@@ -408,7 +408,7 @@ async function deleteDoctorBio(doctor) {
               v-model="bioForm.bio"
               rows="10"
               placeholder="Nhập học hàm, học vị, kinh nghiệm, chuyên môn, quá trình công tác..."
-              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 resize-none"
+              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 resize-none"
             ></textarea>
           </div>
 
@@ -416,7 +416,7 @@ async function deleteDoctorBio(doctor) {
             <button
               type="button"
               @click="closeModal"
-              class="px-6 py-3 border rounded-xl font-bold"
+              class="px-6 py-3 border rounded-xl font-bold hover:bg-gray-50 transition"
             >
               Hủy
             </button>
@@ -424,7 +424,7 @@ async function deleteDoctorBio(doctor) {
             <button
               type="submit"
               :disabled="isSaving"
-              class="px-6 py-3 bg-purple-700 text-white rounded-xl font-bold disabled:bg-gray-400"
+              class="px-6 py-3 bg-primary-700 hover:bg-primary-800 text-white rounded-xl font-bold disabled:bg-gray-400 transition"
             >
               {{
                 isSaving

@@ -16,16 +16,24 @@ const isStaffRoute = computed(() => {
 
 <template>
   <AppNotifications />
-  <div class="min-h-screen flex flex-col bg-white">
-    <HeaderChung v-if="!isStaffRoute" />
-    <HeaderNhanVien v-else />
+  <div class="h-screen flex flex-col bg-white overflow-hidden" v-if="isStaffRoute">
+    <HeaderNhanVien class="flex-shrink-0" />
+    
+    <main class="flex-1 overflow-hidden relative">
+      <RouterView />
+    </main>
+    
+    <FooterNhanVien class="flex-shrink-0" />
+  </div>
+
+  <div class="min-h-screen flex flex-col bg-white" v-else>
+    <HeaderChung />
     
     <main class="flex-1">
       <RouterView />
     </main>
     
-    <FooterChung v-if="!isStaffRoute" />
-    <FooterNhanVien v-else />
+    <FooterChung />
   </div>
 </template>
 

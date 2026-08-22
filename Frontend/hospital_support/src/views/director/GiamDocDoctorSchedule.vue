@@ -13,6 +13,8 @@ const API_NHAN_VIEN =
 const API_VI_TRI_PHONG =
   '/vi-tri-phong'
 
+const MAX_PATIENTS_PER_SLOT = 4
+
 const schedules = ref([])
 const doctors = ref([])
 const rooms = ref([])
@@ -29,7 +31,7 @@ const form = ref({
   maBacSi: '',
   ngayLam: '',
   caLam: 'SANG',
-  phongKham: '',
+  maPhong: '',
   trangThai: 'CHO_BAT_DAU'
 })
 
@@ -37,7 +39,7 @@ const formErrors = ref({
   maBacSi: '',
   ngayLam: '',
   caLam: '',
-  phongKham: '',
+  maPhong: '',
   trangThai: ''
 })
 
@@ -50,6 +52,9 @@ const toast = ref({
 let toastTimer = null
 
 const isEditing = computed(() => editingId.value !== null)
+
+const today = new Date().toISOString().split('T')[0]
+const originalStatus = ref('CHO_BAT_DAU')
 
 const filteredSchedules = computed(() => {
   const keyword = searchKeyword.value
@@ -199,12 +204,13 @@ async function loadRooms() {
 
 function resetForm() {
   editingId.value = null
+  originalStatus.value = 'CHO_BAT_DAU'
 
   form.value = {
     maBacSi: '',
     ngayLam: '',
     caLam: 'SANG',
-    phongKham: '',
+    maPhong: '',
     trangThai: 'CHO_BAT_DAU'
   }
 
@@ -216,7 +222,7 @@ function clearFormErrors() {
     maBacSi: '',
     ngayLam: '',
     caLam: '',
-    phongKham: '',
+    maPhong: '',
     trangThai: ''
   }
 }
@@ -228,6 +234,8 @@ function openCreateModal() {
 
 function openEditModal(schedule) {
   editingId.value = schedule.id
+  originalStatus.value =
+    schedule.trangThai || 'CHO_BAT_DAU'
 
   form.value = {
     maBacSi:
@@ -237,7 +245,11 @@ function openEditModal(schedule) {
         : '',
     ngayLam: schedule.ngayLam || '',
     caLam: schedule.caLam || 'SANG',
-    phongKham: schedule.phongKham || '',
+    maPhong:
+      schedule.maPhong !== null &&
+      schedule.maPhong !== undefined
+        ? schedule.maPhong
+        : '',
     trangThai:
       schedule.trangThai || 'CHO_BAT_DAU'
   }
@@ -261,36 +273,58 @@ function validateForm() {
   let valid = true
 
   if (!form.value.maBacSi) {
-    formErrors.value.maBacSi =
-      'Vui lòng chọn bác sĩ'
+    formErrors.value.maBacSi = 'Vui lòng chọn bác sĩ'
     valid = false
   }
 
   if (!form.value.ngayLam) {
-    formErrors.value.ngayLam =
-      'Vui lòng chọn ngày làm'
+    formErrors.value.ngayLam = 'Vui lòng chọn ngày làm'
+    valid = false
+  } else if (form.value.ngayLam < today) {
+    formErrors.value.ngayLam = 'Không được tạo hoặc cập nhật lịch làm việc trong quá khứ'
     valid = false
   }
 
   if (!form.value.caLam) {
-    formErrors.value.caLam =
-      'Vui lòng chọn ca làm'
+    formErrors.value.caLam = 'Vui lòng chọn ca làm'
     valid = false
   }
 
-  if (
-    !form.value.phongKham ||
-    !form.value.phongKham.trim()
-  ) {
-    formErrors.value.phongKham =
-      'Phòng khám không được để trống'
+  if (!form.value.maPhong) {
+    formErrors.value.maPhong = 'Vui lòng chọn phòng khám'
     valid = false
   }
 
   if (!form.value.trangThai) {
-    formErrors.value.trangThai =
-      'Vui lòng chọn trạng thái'
+    formErrors.value.trangThai = 'Vui lòng chọn trạng thái'
     valid = false
+  } else {
+    const status = form.value.trangThai
+
+    if (!['CHO_BAT_DAU', 'DANG_KHAM', 'KET_THUC'].includes(status)) {
+      formErrors.value.trangThai = 'Trạng thái lịch làm việc không hợp lệ'
+      valid = false
+    }
+
+    if (!isEditing.value && status !== 'CHO_BAT_DAU') {
+      formErrors.value.trangThai = 'Lịch mới phải ở trạng thái Chờ bắt đầu'
+      valid = false
+    }
+
+    if (form.value.ngayLam > today && status !== 'CHO_BAT_DAU') {
+      formErrors.value.trangThai = 'Lịch trong tương lai chỉ được ở trạng thái Chờ bắt đầu'
+      valid = false
+    }
+
+    if (isEditing.value && originalStatus.value === 'KET_THUC' && status !== 'KET_THUC') {
+      formErrors.value.trangThai = 'Lịch đã kết thúc không thể chuyển về trạng thái trước đó'
+      valid = false
+    }
+
+    if (isEditing.value && originalStatus.value === 'DANG_KHAM' && status === 'CHO_BAT_DAU') {
+      formErrors.value.trangThai = 'Lịch đang khám không thể chuyển về Chờ bắt đầu'
+      valid = false
+    }
   }
 
   return valid
@@ -311,7 +345,7 @@ async function saveSchedule() {
     maBacSi: Number(form.value.maBacSi),
     ngayLam: form.value.ngayLam,
     caLam: form.value.caLam,
-    phongKham: form.value.phongKham.trim(),
+    maPhong: Number(form.value.maPhong),
     trangThai: form.value.trangThai
   }
 
@@ -405,21 +439,21 @@ function getShiftInfo(caLam) {
       return {
         name: 'Ca sáng',
         time: '07:00 - 11:30',
-        limit: 500
+        limit: MAX_PATIENTS_PER_SLOT
       }
 
     case 'CHIEU':
       return {
         name: 'Ca chiều',
         time: '13:00 - 17:00',
-        limit: 500
+        limit: MAX_PATIENTS_PER_SLOT
       }
 
     case 'CA_NGAY':
       return {
         name: 'Ca nguyên ngày',
         time: '07:00 - 17:00',
-        limit: 1000
+        limit: MAX_PATIENTS_PER_SLOT
       }
 
     default:
@@ -483,7 +517,7 @@ function shiftClass(caLam) {
       return 'bg-sky-100 text-sky-700'
 
     case 'CHIEU':
-      return 'bg-violet-100 text-violet-700'
+      return 'bg-blue-100 text-blue-700'
 
     case 'CA_NGAY':
       return 'bg-orange-100 text-orange-700'
@@ -504,7 +538,6 @@ onMounted(async () => {
 
 <template>
   <div class="space-y-6 animate-fade-in">
-    <!-- Toast -->
     <div
       v-if="toast.show"
       class="fixed top-[90px] right-6 z-[99999] flex items-center gap-3 rounded-2xl px-5 py-4 font-semibold text-white shadow-2xl"
@@ -544,7 +577,7 @@ onMounted(async () => {
 
       <button
         type="button"
-        class="inline-flex items-center justify-center gap-2 rounded-xl bg-purple-700 px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-purple-800"
+        class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-700 px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-primary-800"
         @click="openCreateModal"
       >
         <span class="text-lg">＋</span>
@@ -552,7 +585,6 @@ onMounted(async () => {
       </button>
     </div>
 
-    <!-- Thống kê -->
     <div
       class="grid grid-cols-1 gap-4 md:grid-cols-4"
     >
@@ -564,7 +596,7 @@ onMounted(async () => {
         </p>
 
         <p
-          class="mt-2 text-3xl font-black text-purple-700"
+          class="mt-2 text-3xl font-black text-primary-700"
         >
           {{ schedules.length }}
         </p>
@@ -596,7 +628,7 @@ onMounted(async () => {
         </p>
 
         <p
-          class="mt-2 text-3xl font-black text-violet-600"
+          class="mt-2 text-3xl font-black text-blue-600"
         >
           {{
             schedules.filter(
@@ -625,7 +657,6 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- Tìm kiếm -->
     <div
       class="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
     >
@@ -640,44 +671,42 @@ onMounted(async () => {
           v-model="searchKeyword"
           type="text"
           placeholder="Tìm theo tên bác sĩ, ngày làm, ca làm hoặc phòng khám..."
-          class="w-full rounded-xl border border-gray-200 py-3 pl-12 pr-4 text-sm outline-none transition focus:border-purple-400 focus:ring-2 focus:ring-purple-100"
+          class="w-full rounded-xl border border-gray-200 py-3 pl-12 pr-4 text-sm outline-none transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
         />
       </div>
     </div>
 
-    <!-- Bảng -->
     <div
       class="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm"
     >
       <div class="overflow-x-auto">
         <table
-          class="w-full min-w-[1200px] border-collapse text-left text-sm"
+          class="w-full border-collapse text-left text-xs md:text-sm"
         >
           <thead>
             <tr
-              class="border-b border-gray-100 bg-gray-50 font-bold text-gray-500"
+              class="border-b border-gray-100 bg-gray-50/80 font-bold text-gray-500 text-xs"
             >
-              <th class="px-5 py-4">ID</th>
-              <th class="px-5 py-4">Bác sĩ</th>
-              <th class="px-5 py-4">Ngày làm</th>
-              <th class="px-5 py-4">Ca làm</th>
-              <th class="px-5 py-4">Thời gian</th>
-              <th class="px-5 py-4">Giới hạn</th>
-              <th class="px-5 py-4">Phòng khám</th>
-              <th class="px-5 py-4">Trạng thái</th>
-              <th class="px-5 py-4 text-center">
+              <th class="px-3.5 py-3.5 whitespace-nowrap">ID</th>
+              <th class="px-3.5 py-3.5 whitespace-nowrap">Bác sĩ</th>
+              <th class="px-3.5 py-3.5 whitespace-nowrap">Ngày làm</th>
+              <th class="px-3.5 py-3.5 whitespace-nowrap">Ca làm</th>
+              <th class="px-3.5 py-3.5 whitespace-nowrap">Thời gian</th>
+              <th class="px-3.5 py-3.5 whitespace-nowrap">Phòng khám</th>
+              <th class="px-3.5 py-3.5 whitespace-nowrap">Trạng thái</th>
+              <th class="px-3.5 py-3.5 text-center whitespace-nowrap">
                 Hành động
               </th>
             </tr>
           </thead>
 
           <tbody
-            class="divide-y divide-gray-100 text-gray-700"
+            class="divide-y divide-gray-100 text-gray-700 text-xs md:text-sm"
           >
             <tr v-if="loading">
               <td
-                colspan="9"
-                class="px-5 py-12 text-center text-gray-400"
+                colspan="8"
+                class="px-4 py-12 text-center text-gray-400"
               >
                 Đang tải danh sách lịch làm việc...
               </td>
@@ -690,30 +719,30 @@ onMounted(async () => {
               class="transition hover:bg-gray-50"
             >
               <td
-                class="px-5 py-4 font-bold text-gray-700"
+                class="px-3.5 py-3 font-bold text-gray-700 whitespace-nowrap text-xs"
               >
                 {{ schedule.id }}
               </td>
 
-              <td class="px-5 py-4">
-                <div class="font-bold text-gray-800">
+              <td class="px-3.5 py-3">
+                <div class="font-bold text-gray-800 text-xs md:text-sm">
                   {{ schedule.tenBacSi }}
                 </div>
 
-                <div class="mt-1 text-xs text-gray-400">
+                <div class="mt-0.5 text-[11px] text-gray-400">
                   Mã bác sĩ: {{ schedule.maBacSi }}
                 </div>
               </td>
 
               <td
-                class="px-5 py-4 font-medium text-gray-700"
+                class="px-3.5 py-3 font-medium text-gray-700 whitespace-nowrap text-xs"
               >
                 {{ formatDate(schedule.ngayLam) }}
               </td>
 
-              <td class="px-5 py-4">
+              <td class="px-3.5 py-3 whitespace-nowrap">
                 <span
-                  class="rounded-full px-3 py-1 text-xs font-bold"
+                  class="rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap inline-block"
                   :class="shiftClass(schedule.caLam)"
                 >
                   {{
@@ -723,41 +752,27 @@ onMounted(async () => {
                 </span>
               </td>
 
-              <td class="px-5 py-4">
-                <div class="font-semibold text-gray-700">
-                  {{
-                    schedule.gioBatDau ||
-                    getShiftInfo(schedule.caLam)
-                      .time.split(' - ')[0]
-                  }}
-                  -
-                  {{
-                    schedule.gioKetThuc ||
-                    getShiftInfo(schedule.caLam)
-                      .time.split(' - ')[1]
-                  }}
-                </div>
+              <td class="px-3.5 py-3 whitespace-nowrap font-medium text-gray-700 text-xs">
+                {{
+                  schedule.gioBatDau ||
+                  getShiftInfo(schedule.caLam)
+                    .time.split(' - ')[0]
+                }}
+                -
+                {{
+                  schedule.gioKetThuc ||
+                  getShiftInfo(schedule.caLam)
+                    .time.split(' - ')[1]
+                }}
               </td>
 
-              <td class="px-5 py-4">
-                <span
-                  class="font-bold text-purple-700"
-                >
-                  {{
-                    schedule.soLuongToiDa ||
-                    getShiftInfo(schedule.caLam).limit
-                  }}
-                </span>
-                người
-              </td>
-
-              <td class="px-5 py-4">
+              <td class="px-3.5 py-3 text-xs text-gray-700">
                 {{ schedule.phongKham }}
               </td>
 
-              <td class="px-5 py-4">
+              <td class="px-3.5 py-3 whitespace-nowrap">
                 <span
-                  class="rounded-full px-3 py-1 text-xs font-bold"
+                  class="rounded-full px-3 py-0.5 text-xs font-bold whitespace-nowrap inline-block"
                   :class="
                     statusClass(schedule.trangThai)
                   "
@@ -770,14 +785,14 @@ onMounted(async () => {
                 </span>
               </td>
 
-              <td class="px-5 py-4">
+              <td class="px-3.5 py-3 whitespace-nowrap">
                 <div
-                  class="flex items-center justify-center gap-2"
+                  class="flex items-center justify-center gap-1.5"
                 >
                   <button
                     type="button"
                     title="Sửa lịch làm việc"
-                    class="rounded-lg bg-blue-50 px-3 py-2 text-blue-600 transition hover:bg-blue-100"
+                    class="w-7 h-7 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 flex items-center justify-center text-xs transition shadow-sm"
                     @click="openEditModal(schedule)"
                   >
                     ✏️
@@ -786,17 +801,11 @@ onMounted(async () => {
                   <button
                     type="button"
                     title="Xóa lịch làm việc"
-                    :disabled="
-                      deletingId === schedule.id
-                    "
-                    class="rounded-lg bg-red-50 px-3 py-2 text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    :disabled="deletingId === schedule.id"
+                    class="w-7 h-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center text-xs transition shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
                     @click="deleteSchedule(schedule)"
                   >
-                    {{
-                      deletingId === schedule.id
-                        ? '...'
-                        : '🗑️'
-                    }}
+                    {{ deletingId === schedule.id ? '...' : '🗑️' }}
                   </button>
                 </div>
               </td>
@@ -809,7 +818,7 @@ onMounted(async () => {
               "
             >
               <td
-                colspan="9"
+                colspan="8"
                 class="px-5 py-14 text-center text-gray-400"
               >
                 Không có lịch làm việc nào.
@@ -820,7 +829,6 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- Modal -->
     <div
       v-if="showModal"
       class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4"
@@ -861,7 +869,6 @@ onMounted(async () => {
           class="space-y-5 p-6"
           @submit.prevent="saveSchedule"
         >
-          <!-- Bác sĩ -->
           <div>
             <label
               class="mb-2 block text-sm font-bold text-gray-700"
@@ -872,7 +879,7 @@ onMounted(async () => {
 
             <select
               v-model="form.maBacSi"
-              class="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-purple-400 focus:ring-2 focus:ring-purple-100"
+              class="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
               :class="
                 formErrors.maBacSi
                   ? 'border-red-400'
@@ -904,7 +911,6 @@ onMounted(async () => {
           <div
             class="grid grid-cols-1 gap-5 md:grid-cols-2"
           >
-            <!-- Ngày làm -->
             <div>
               <label
                 class="mb-2 block text-sm font-bold text-gray-700"
@@ -916,7 +922,8 @@ onMounted(async () => {
               <input
                 v-model="form.ngayLam"
                 type="date"
-                class="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-purple-400 focus:ring-2 focus:ring-purple-100"
+                :min="today"
+                class="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
                 :class="
                   formErrors.ngayLam
                     ? 'border-red-400'
@@ -932,7 +939,6 @@ onMounted(async () => {
               </p>
             </div>
 
-            <!-- Ca làm -->
             <div>
               <label
                 class="mb-2 block text-sm font-bold text-gray-700"
@@ -943,7 +949,7 @@ onMounted(async () => {
 
               <select
                 v-model="form.caLam"
-                class="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-purple-400 focus:ring-2 focus:ring-purple-100"
+                class="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
                 :class="
                   formErrors.caLam
                     ? 'border-red-400'
@@ -972,9 +978,8 @@ onMounted(async () => {
             </div>
           </div>
 
-          <!-- Thông tin ca -->
           <div
-            class="rounded-2xl border border-purple-100 bg-purple-50 p-4"
+            class="rounded-2xl border border-primary-100 bg-primary-50 p-4"
           >
             <div
               class="grid grid-cols-1 gap-3 text-sm md:grid-cols-3"
@@ -985,7 +990,7 @@ onMounted(async () => {
                 </p>
 
                 <p
-                  class="mt-1 font-bold text-purple-700"
+                  class="mt-1 font-bold text-primary-700"
                 >
                   {{ selectedShiftInfo.name }}
                 </p>
@@ -997,7 +1002,7 @@ onMounted(async () => {
                 </p>
 
                 <p
-                  class="mt-1 font-bold text-purple-700"
+                  class="mt-1 font-bold text-primary-700"
                 >
                   {{ selectedShiftInfo.time }}
                 </p>
@@ -1009,16 +1014,15 @@ onMounted(async () => {
                 </p>
 
                 <p
-                  class="mt-1 font-bold text-purple-700"
+                  class="mt-1 font-bold text-primary-700"
                 >
                   {{ selectedShiftInfo.limit }}
-                  người
+                  người/khung giờ
                 </p>
               </div>
             </div>
           </div>
 
-          <!-- Phòng khám -->
           <div>
             <label
               class="mb-2 block text-sm font-bold text-gray-700"
@@ -1028,10 +1032,10 @@ onMounted(async () => {
             </label>
 
             <select
-              v-model="form.phongKham"
-              class="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-purple-400 focus:ring-2 focus:ring-purple-100"
+              v-model="form.maPhong"
+              class="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
               :class="
-                formErrors.phongKham
+                formErrors.maPhong
                   ? 'border-red-400'
                   : 'border-gray-200'
               "
@@ -1040,21 +1044,20 @@ onMounted(async () => {
               <option
                 v-for="room in rooms"
                 :key="room.id"
-                :value="room.soPhong + ' - ' + room.tenPhong"
+                :value="room.id"
               >
                 {{ room.soPhong }} - {{ room.tenPhong }}
               </option>
             </select>
 
             <p
-              v-if="formErrors.phongKham"
+              v-if="formErrors.maPhong"
               class="mt-1 text-xs text-red-500"
             >
-              {{ formErrors.phongKham }}
+              {{ formErrors.maPhong }}
             </p>
           </div>
 
-          <!-- Trạng thái -->
           <div>
             <label
               class="mb-2 block text-sm font-bold text-gray-700"
@@ -1065,7 +1068,8 @@ onMounted(async () => {
 
             <select
               v-model="form.trangThai"
-              class="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-purple-400 focus:ring-2 focus:ring-purple-100"
+              :disabled="!isEditing"
+              class="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
               :class="
                 formErrors.trangThai
                   ? 'border-red-400'
@@ -1086,6 +1090,13 @@ onMounted(async () => {
             </select>
 
             <p
+              v-if="!isEditing"
+              class="mt-1 text-xs text-gray-400"
+            >
+              Lịch mới luôn bắt đầu ở trạng thái Chờ bắt đầu.
+            </p>
+
+            <p
               v-if="formErrors.trangThai"
               class="mt-1 text-xs text-red-500"
             >
@@ -1093,7 +1104,6 @@ onMounted(async () => {
             </p>
           </div>
 
-          <!-- Actions -->
           <div
             class="flex justify-end gap-3 border-t border-gray-100 pt-5"
           >
@@ -1108,7 +1118,7 @@ onMounted(async () => {
 
             <button
               type="submit"
-              class="rounded-xl bg-purple-700 px-6 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-purple-800 disabled:cursor-not-allowed disabled:opacity-60"
+              class="rounded-xl bg-primary-700 px-6 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-60"
               :disabled="saving"
             >
               {{

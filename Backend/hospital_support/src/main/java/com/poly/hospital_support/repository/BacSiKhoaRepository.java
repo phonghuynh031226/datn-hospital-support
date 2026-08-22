@@ -28,6 +28,12 @@ public interface BacSiKhoaRepository
             Integer nhanVienId
     );
 
+
+    @EntityGraph(attributePaths = {"khoa", "nhanVien", "nhanVien.taiKhoan"})
+    List<BacSiKhoa> findByKhoa_Id(
+            Integer khoaId
+    );
+
     void deleteByNhanVien_Id(
             Integer nhanVienId
     );

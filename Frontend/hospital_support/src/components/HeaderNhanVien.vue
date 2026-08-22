@@ -22,18 +22,35 @@ function checkUser() {
 
 async function loadConfig() {
   try {
-    const response = await axios.get("/cai-dat")
-    if (response.data) {
-      if (response.data.tenBenhVien) {
-        hospitalName.value = response.data.tenBenhVien.toUpperCase()
-      }
-      if (response.data.duongDanLogo) {
-        logoUrl.value = response.data.duongDanLogo
-      }
-    }
+    const response = await axios.get('/cai-dat')
+    applyHospitalConfig(response.data)
   } catch (error) {
-    console.error("Lỗi tải cài đặt hệ thống ở Header nhân viên:", error)
+    console.error(
+      'Lỗi tải cài đặt hệ thống ở Header nhân viên:',
+      error
+    )
   }
+}
+
+function applyHospitalConfig(config) {
+  if (!config) {
+    return
+  }
+
+  hospitalName.value =
+    config.tenBenhVien?.trim()
+      ? config.tenBenhVien.trim().toUpperCase()
+      : 'HỆ THỐNG NỘI BỘ BỆNH VIỆN'
+
+  logoUrl.value = config.duongDanLogo || ''
+}
+
+function handleHospitalConfigUpdated(event) {
+  applyHospitalConfig(event.detail)
+}
+
+function goToHome() {
+  router.push('/')
 }
 
 async function handleLogout() {
@@ -57,43 +74,63 @@ onMounted(() => {
   checkUser()
   loadConfig()
   updateTime()
+
+  window.addEventListener(
+    'hospital-config-updated',
+    handleHospitalConfigUpdated
+  )
+
   timer = setInterval(updateTime, 1000)
 })
 
 onUnmounted(() => {
+  window.removeEventListener(
+    'hospital-config-updated',
+    handleHospitalConfigUpdated
+  )
+
   if (timer) clearInterval(timer)
 })
 </script>
 
 <template>
   <header class="h-16 bg-white border-b border-blue-100 text-gray-800 flex items-center justify-between px-6 z-40 relative shadow-sm">
-    <!-- Brand / Title -->
-    <div class="flex items-center gap-3">
-      <img 
+    <button
+      type="button"
+      @click="goToHome"
+      class="flex items-center gap-3 text-left rounded-xl hover:bg-blue-50 px-2 py-1.5 -ml-2 transition-colors cursor-pointer"
+      title="Về trang chủ"
+    >
+      <img
         v-if="logoUrl"
-        :src="logoUrl" 
-        alt="Logo" 
+        :src="logoUrl"
+        alt="Logo bệnh viện"
         class="w-9 h-9 object-contain bg-white rounded-lg p-0.5 border border-blue-50"
       />
-      <img 
-        v-else
-        src="https://i.ibb.co/4gXZ9qs4/z7939748517288-6fea6e7a88629fd0c0ef6ce9326fd25f.png" 
-        alt="Logo" 
-        class="w-9 h-9 object-contain bg-white rounded-lg p-0.5 border border-blue-50"
-      />
-      <div>
-        <h1 class="text-sm font-black tracking-wider text-blue-700">{{ hospitalName }}</h1>
-        <p class="text-[10px] text-gray-400 -mt-0.5">Dành cho Cán bộ & Nhân viên Y tế</p>
-      </div>
-    </div>
 
-    <!-- Clock & Greetings -->
+      <div
+        v-else
+        class="w-9 h-9 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600"
+        aria-label="Chưa có logo"
+      >
+        <i class="bi bi-hospital text-lg"></i>
+      </div>
+
+      <div>
+        <h1 class="text-sm font-black tracking-wider text-blue-700">
+          {{ hospitalName }}
+        </h1>
+        <p class="text-[10px] text-gray-400 -mt-0.5">
+          Dành cho Cán bộ & Nhân viên Y tế
+        </p>
+      </div>
+    </button>
+
     <div class="hidden md:flex items-center gap-2 text-xs font-semibold text-gray-500">
       <i class="bi bi-clock text-blue-500"></i>
       <span>{{ currentTime }}</span>
     </div>
 
-    <!-- Controls -->
     <div class="flex items-center gap-4">
       <div class="flex items-center gap-2">
         <button 

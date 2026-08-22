@@ -356,7 +356,7 @@ onUnmounted(() => {
         </div>
 
         <div class="text-center mt-10">
-          <RouterLink to="/bac-si" class="btn-outline">
+          <RouterLink :to="{ path: '/gioi-thieu', query: { tab: 'doctors' } }" class="btn-outline">
             <i class="bi bi-arrow-right"></i>
             Xem tất cả bác sĩ
           </RouterLink>

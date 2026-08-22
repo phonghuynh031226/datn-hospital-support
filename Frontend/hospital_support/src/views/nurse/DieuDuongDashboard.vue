@@ -17,7 +17,7 @@ const activeMenu = ref('checkin') // checkin (tra cứu & tiếp đón), queue (
 /* ========== PROFILE STATE ========== */
 const profileData = ref({
   name: 'Nguyễn Thị Mai',
-  role: 'Điều dưỡng hành chính',
+  role: 'Điều dưỡng',
   employeeId: 'NV-2024-018',
   department: 'Quầy tiếp đón — Phân luồng',
   phone: '0901 234 567',
@@ -60,7 +60,7 @@ async function loadProfile() {
       const d = res.data
       profileData.value = {
         name: d.hoTen || u.fullName || '',
-        role: d.vaiTro === 'DIEU_DUONG' ? 'Điều dưỡng hành chính' : d.vaiTro,
+        role: d.vaiTro === 'DIEU_DUONG' ? 'Điều dưỡng' : d.vaiTro,
         employeeId: 'NV-' + d.id,
         department: d.tenKhoa || 'Quầy tiếp đón — Phân luồng',
         phone: d.soDienThoai || '',
@@ -160,9 +160,9 @@ function updateLastCalledLane(lane) {
 </script>
 
 <template>
-  <div class="min-h-[calc(100vh-112px)] bg-gray-50 flex">
+  <div class="h-full bg-gray-50 flex overflow-hidden">
     <!-- Navigation Sidebar -->
-    <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 flex-shrink-0">
+    <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 flex-shrink-0 h-full overflow-y-auto">
       <div class="space-y-6">
         <!-- Profile Header -->
         <div class="flex items-center gap-3 p-2 pb-4 border-b border-gray-100">

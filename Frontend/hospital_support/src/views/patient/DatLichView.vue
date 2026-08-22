@@ -595,19 +595,6 @@ function resetForm() {
         <p class="text-sm md:text-base text-primary-100/90 max-w-xl mx-auto leading-relaxed">
           Đăng ký lịch khám ưu tiên, chọn bác sĩ chuyên khoa và khung giờ linh hoạt mà không cần chờ đợi.
         </p>
-
-        <!-- Trust Badges -->
-        <div class="flex flex-wrap justify-center gap-4 mt-6 text-xs text-primary-200 font-medium">
-          <span class="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full backdrop-blur-xs">
-            <i class="bi bi-clock-history text-emerald-300"></i> Xác nhận tức thì
-          </span>
-          <span class="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full backdrop-blur-xs">
-            <i class="bi bi-card-checklist text-amber-300"></i> Hỗ trợ BHYT
-          </span>
-          <span class="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full backdrop-blur-xs">
-            <i class="bi bi-shield-check text-blue-300"></i> Bảo mật 100%
-          </span>
-        </div>
       </div>
     </div>
 
@@ -727,10 +714,6 @@ function resetForm() {
             </div>
             Sửa Lịch Hẹn (LH-{{ editingBookingId }})
           </h2>
-
-          <span v-if="isLoggedIn" class="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200/60 font-semibold px-3 py-1 rounded-full flex items-center gap-1">
-            <i class="bi bi-check-circle-fill"></i> Tự điền từ hồ sơ
-          </span>
         </div>
 
         <!-- Not Logged In Warning Banner -->

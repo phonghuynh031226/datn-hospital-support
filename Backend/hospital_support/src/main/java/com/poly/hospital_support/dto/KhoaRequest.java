@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Data
 public class KhoaRequest {
@@ -24,6 +25,11 @@ public class KhoaRequest {
             message = "Giá khám phải lớn hơn hoặc bằng 0"
     )
     private BigDecimal giaKham;
+
+    @NotNull(message = "Vui lòng chọn trưởng khoa")
+    private Integer truongKhoaId;
+
+    private List<Integer> bacSiDieuTriIds;
 
     @Size(
             max = 300,

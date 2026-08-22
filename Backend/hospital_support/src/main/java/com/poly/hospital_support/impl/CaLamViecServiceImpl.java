@@ -6,8 +6,10 @@ import com.poly.hospital_support.dto.CaLamViecResponse;
 import com.poly.hospital_support.entity.CaLamViec;
 import com.poly.hospital_support.entity.NhanVien;
 import com.poly.hospital_support.entity.TaiKhoan;
+import com.poly.hospital_support.entity.ViTriPhong;
 import com.poly.hospital_support.repository.CaLamViecRepository;
 import com.poly.hospital_support.repository.NhanVienRepository;
+import com.poly.hospital_support.repository.ViTriPhongRepository;
 
 import com.poly.hospital_support.service.CaLamViecService;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +24,8 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.Optional;
 
+import static com.poly.hospital_support.config.BookingConstants.MAX_PATIENTS_PER_SLOT;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -31,6 +35,7 @@ public class CaLamViecServiceImpl
 
     private final CaLamViecRepository caLamViecRepository;
     private final NhanVienRepository nhanVienRepository;
+    private final ViTriPhongRepository viTriPhongRepository;
 
     private static final Set<String> CAC_CA_HOP_LE =
             Set.of(
@@ -119,6 +124,8 @@ public class CaLamViecServiceImpl
                         request.getMaBacSi()
                 );
 
+        ViTriPhong phong = findRoomById(request.getMaPhong());
+
         String caLam =
                 normalizeCaLam(
                         request.getCaLam()
@@ -136,16 +143,8 @@ public class CaLamViecServiceImpl
                         .bacSi(bacSi)
                         .ngayLam(request.getNgayLam())
                         .caLam(caLam)
-                        .phongKham(
-                                request
-                                        .getPhongKham()
-                                        .trim()
-                        )
-                        .trangThai(
-                                normalizeTrangThai(
-                                        request.getTrangThai()
-                                )
-                        )
+                        .phong(phong)
+                        .trangThai("CHO_BAT_DAU")
                         .build();
 
         CaLamViec saved =
@@ -176,6 +175,8 @@ public class CaLamViecServiceImpl
                         request.getMaBacSi()
                 );
 
+        ViTriPhong phong = findRoomById(request.getMaPhong());
+
         String caLam =
                 normalizeCaLam(
                         request.getCaLam()
@@ -188,20 +189,25 @@ public class CaLamViecServiceImpl
                 id
         );
 
+        String trangThaiMoi =
+                normalizeTrangThai(
+                        request.getTrangThai()
+                );
+
+        validateStatusTransition(
+                caLamViec,
+                request.getNgayLam(),
+                trangThaiMoi
+        );
+
         caLamViec.setBacSi(bacSi);
         caLamViec.setNgayLam(
                 request.getNgayLam()
         );
         caLamViec.setCaLam(caLam);
-        caLamViec.setPhongKham(
-                request
-                        .getPhongKham()
-                        .trim()
-        );
+        caLamViec.setPhong(phong);
         caLamViec.setTrangThai(
-                normalizeTrangThai(
-                        request.getTrangThai()
-                )
+                trangThaiMoi
         );
 
         CaLamViec updated =
@@ -352,6 +358,20 @@ public class CaLamViecServiceImpl
                 );
     }
 
+    private ViTriPhong findRoomById(Integer id) {
+        if (id == null) {
+            throw new RuntimeException("Vui lòng chọn phòng khám");
+        }
+
+        return viTriPhongRepository
+                .findById(id)
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Không tìm thấy phòng khám có ID: " + id
+                        )
+                );
+    }
+
     // =====================================================
     // VALIDATE REQUEST
     // =====================================================
@@ -377,6 +397,12 @@ public class CaLamViecServiceImpl
             );
         }
 
+        if (request.getNgayLam().isBefore(LocalDate.now())) {
+            throw new RuntimeException(
+                    "Không được tạo hoặc cập nhật lịch làm việc trong quá khứ"
+            );
+        }
+
         if (
                 request.getCaLam() == null
                         || request.getCaLam().isBlank()
@@ -397,14 +423,9 @@ public class CaLamViecServiceImpl
             );
         }
 
-        if (
-                request.getPhongKham() == null
-                        || request
-                        .getPhongKham()
-                        .isBlank()
-        ) {
+        if (request.getMaPhong() == null) {
             throw new RuntimeException(
-                    "Phòng khám không được để trống"
+                    "Vui lòng chọn phòng khám"
             );
         }
 
@@ -420,6 +441,52 @@ public class CaLamViecServiceImpl
         ) {
             throw new RuntimeException(
                     "Trạng thái lịch làm việc không hợp lệ"
+            );
+        }
+    }
+
+    private void validateStatusTransition(
+            CaLamViec currentSchedule,
+            LocalDate newDate,
+            String newStatus
+    ) {
+        if (!CAC_TRANG_THAI_HOP_LE.contains(newStatus)) {
+            throw new RuntimeException(
+                    "Trạng thái lịch làm việc không hợp lệ"
+            );
+        }
+
+        LocalDate today = LocalDate.now();
+
+        if (
+                newDate.isAfter(today)
+                        && !"CHO_BAT_DAU".equals(newStatus)
+        ) {
+            throw new RuntimeException(
+                    "Lịch trong tương lai chỉ được ở trạng thái Chờ bắt đầu"
+            );
+        }
+
+        String oldStatus =
+                normalizeTrangThai(
+                        currentSchedule.getTrangThai()
+                );
+
+        if (
+                "KET_THUC".equals(oldStatus)
+                        && !"KET_THUC".equals(newStatus)
+        ) {
+            throw new RuntimeException(
+                    "Lịch đã kết thúc không thể chuyển về trạng thái trước đó"
+            );
+        }
+
+        if (
+                "DANG_KHAM".equals(oldStatus)
+                        && "CHO_BAT_DAU".equals(newStatus)
+        ) {
+            throw new RuntimeException(
+                    "Lịch đang khám không thể chuyển về Chờ bắt đầu"
             );
         }
     }
@@ -473,21 +540,21 @@ public class CaLamViecServiceImpl
                 tenCa = "Ca sáng";
                 gioBatDau = "07:00";
                 gioKetThuc = "11:30";
-                soLuongToiDa = 500;
+                soLuongToiDa = MAX_PATIENTS_PER_SLOT;
             }
 
             case "CHIEU" -> {
                 tenCa = "Ca chiều";
                 gioBatDau = "13:00";
                 gioKetThuc = "17:00";
-                soLuongToiDa = 500;
+                soLuongToiDa = MAX_PATIENTS_PER_SLOT;
             }
 
             case "CA_NGAY" -> {
                 tenCa = "Ca nguyên ngày";
                 gioBatDau = "07:00";
                 gioKetThuc = "17:00";
-                soLuongToiDa = 1000;
+                soLuongToiDa = MAX_PATIENTS_PER_SLOT;
             }
 
             default -> {
@@ -500,6 +567,7 @@ public class CaLamViecServiceImpl
 
         NhanVien bacSi =
                 caLamViec.getBacSi();
+        ViTriPhong phong = caLamViec.getPhong();
 
         return CaLamViecResponse.builder()
                 .id(caLamViec.getId())
@@ -523,8 +591,13 @@ public class CaLamViecServiceImpl
                 .soLuongToiDa(
                         soLuongToiDa
                 )
+                .maPhong(
+                        phong != null
+                                ? phong.getId()
+                                : null
+                )
                 .phongKham(
-                        caLamViec.getPhongKham()
+                        caLamViec.getTenPhongHienThi()
                 )
                 .trangThai(
                         caLamViec.getTrangThai()
@@ -532,4 +605,3 @@ public class CaLamViecServiceImpl
                 .build();
     }
 }
-
