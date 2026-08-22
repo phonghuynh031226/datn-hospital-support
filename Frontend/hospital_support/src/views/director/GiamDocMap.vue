@@ -217,7 +217,7 @@ function openEditRoomModal(room) {
       <div 
         v-if="toast.show" 
         class="fixed top-6 right-6 z-[9999] max-w-sm bg-white border border-gray-100 shadow-2xl rounded-2xl p-4 flex items-start gap-3 border-l-4"
-        :class="toast.type === 'error' ? 'border-l-rose-500' : 'border-l-indigo-500'"
+        :class="toast.type === 'error' ? 'border-l-rose-500' : 'border-l-primary-500'"
       >
         <span class="text-lg">{{ toast.type === 'error' ? '⚠️' : '✅' }}</span>
         <div>
@@ -227,70 +227,72 @@ function openEditRoomModal(room) {
       </div>
     </transition>
 
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white border border-gray-150 p-6 rounded-3xl shadow-sm">
+    <!-- Tiêu đề trang -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
-        <h2 class="text-xl font-black text-gray-800 flex items-center gap-2">
-          <i class="bi bi-map-fill text-indigo-650"></i>Sơ đồ bệnh viện & Phòng khám
+        <h2 class="text-2xl font-black text-gray-800 flex items-center gap-2">
+          <i class="bi bi-map text-primary-600"></i>Sơ đồ bệnh viện & Phòng khám
         </h2>
-        <p class="text-xs text-gray-400 mt-1">Cấu hình các tòa nhà, tầng (Floors) và phân bố danh sách phòng khám (Rooms) trong bệnh viện.</p>
+        <p class="text-sm text-gray-400 mt-1">Cấu hình các tòa nhà, tầng (Floors) và phân bố danh sách phòng khám (Rooms) trong bệnh viện.</p>
       </div>
       <div class="flex gap-2">
         <button 
           @click="openAddFloorModal" 
-          class="px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-250 text-indigo-700 font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-1.5"
+          class="px-4 py-2.5 bg-primary-50 hover:bg-primary-100 border border-primary-200 text-primary-700 font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-1.5"
         >
           <i class="bi bi-plus-circle"></i>Thêm tầng mới
         </button>
         <button 
           @click="openAddRoomModal" 
           :disabled="!selectedFloor"
-          class="px-4 py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs rounded-xl shadow-sm transition disabled:opacity-50 flex items-center gap-1.5"
+          class="px-5 py-2.5 bg-primary-700 hover:bg-primary-800 text-white font-bold text-xs rounded-xl shadow-sm transition disabled:opacity-50 flex items-center gap-1.5"
         >
           <i class="bi bi-house-add"></i>Thêm phòng mới
         </button>
       </div>
     </div>
 
+    <!-- Nội dung 2 cột: Danh sách tầng + Danh sách phòng -->
     <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
-      <div class="lg:col-span-1 bg-white border border-gray-150 rounded-3xl p-4 shadow-sm flex flex-col space-y-3">
+      <div class="lg:col-span-1 bg-white border border-gray-100 rounded-2xl p-4 shadow-sm flex flex-col space-y-3">
         <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400 px-2 flex items-center justify-between">
           <span>Danh sách tầng</span>
-          <span class="bg-gray-100 text-gray-600 text-[10px] px-2 py-0.5 rounded-full font-black">{{ floors.length }}</span>
+          <span class="bg-primary-50 text-primary-700 text-[10px] px-2 py-0.5 rounded-full font-black border border-primary-100">{{ floors.length }}</span>
         </h3>
         
         <div v-if="isLoadingFloors" class="text-center py-6 text-xs text-gray-400">
-          <i class="bi bi-arrow-clockwise animate-spin text-lg block mb-1"></i> Đang tải...
+          <i class="bi bi-arrow-clockwise animate-spin text-lg block mb-1 text-primary-600"></i> Đang tải...
         </div>
 
         <div v-else-if="floors.length === 0" class="text-center py-8 text-xs text-gray-400 italic">
           <i class="bi bi-folder-x text-2xl block mb-1"></i> Chưa có tầng nào.
         </div>
 
-        <div v-else class="space-y-1">
+        <div v-else class="space-y-1.5">
           <div 
             v-for="floor in floors" 
             :key="floor.id"
             @click="selectedFloor = floor"
-            class="group p-3 rounded-2xl text-xs font-bold transition flex items-center justify-between cursor-pointer border"
+            class="group p-3 rounded-xl text-xs font-bold transition flex items-center justify-between cursor-pointer border"
             :class="selectedFloor?.id === floor.id 
-              ? 'bg-indigo-700 border-indigo-700 text-white shadow-md' 
-              : 'bg-white border-transparent text-gray-650 hover:bg-gray-50 hover:border-gray-200'"
+              ? 'bg-primary-50 border-primary-300 text-primary-700 shadow-sm font-black' 
+              : 'bg-white border-transparent text-gray-600 hover:bg-gray-50 hover:border-gray-200'"
           >
-            <div class="flex items-center gap-2">
-              <i class="bi" :class="selectedFloor?.id === floor.id ? 'bi-building-fill' : 'bi-building text-indigo-500'"></i>
+            <div class="flex items-center gap-2.5">
+              <i class="bi" :class="selectedFloor?.id === floor.id ? 'bi-building-fill text-primary-600' : 'bi-building text-gray-400 group-hover:text-primary-500'"></i>
               <span>{{ floor.tenTang }}</span>
             </div>
             
             <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
               <button 
                 @click.stop="openEditFloorModal(floor)" 
-                class="w-6 h-6 rounded-lg flex items-center justify-center bg-white/20 hover:bg-white/40 text-current"
+                class="w-6 h-6 rounded-lg flex items-center justify-center bg-white border border-gray-200 hover:bg-primary-50 text-gray-600 hover:text-primary-700 shadow-sm transition"
               >
                 <i class="bi bi-pencil"></i>
               </button>
               <button 
                 @click.stop="deleteFloor(floor.id)" 
-                class="w-6 h-6 rounded-lg flex items-center justify-center bg-rose-500 hover:bg-rose-600 text-white"
+                class="w-6 h-6 rounded-lg flex items-center justify-center bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-600 shadow-sm transition"
               >
                 <i class="bi bi-trash"></i>
               </button>
@@ -299,7 +301,7 @@ function openEditRoomModal(room) {
         </div>
       </div>
 
-      <div class="lg:col-span-3 bg-white border border-gray-150 rounded-3xl p-6 shadow-sm min-h-[400px]">
+      <div class="lg:col-span-3 bg-white border border-gray-100 rounded-2xl p-6 shadow-sm min-h-[400px]">
         <div v-if="!selectedFloor" class="h-full flex flex-col items-center justify-center text-center text-gray-400 py-16">
           <i class="bi bi-geo-alt text-5xl text-gray-300 mb-2"></i>
           <h4 class="font-bold text-gray-700">Chưa chọn tầng hoạt động</h4>
@@ -309,27 +311,27 @@ function openEditRoomModal(room) {
         <div v-else class="space-y-6">
           <div class="flex items-center justify-between border-b border-gray-100 pb-4">
             <div>
-              <h3 class="text-base font-black text-gray-800 flex items-center gap-1.5">
-                <i class="bi bi-door-open text-indigo-650"></i> {{ selectedFloor.tenTang }}
+              <h3 class="text-base font-black text-gray-800 flex items-center gap-2">
+                <i class="bi bi-door-open text-primary-600"></i> {{ selectedFloor.tenTang }}
               </h3>
               <p class="text-xs text-gray-400 mt-0.5">Danh sách các phòng nằm trong tầng này.</p>
             </div>
-            <span class="bg-indigo-50 border border-indigo-100 text-indigo-700 font-bold text-xs px-3 py-1 rounded-xl">
+            <span class="bg-primary-50 border border-primary-100 text-primary-700 font-bold text-xs px-3 py-1.5 rounded-xl">
               {{ rooms.length }} phòng đang hoạt động
             </span>
           </div>
 
           <div v-if="isLoadingRooms" class="text-center py-12 text-xs text-gray-400">
-            <i class="bi bi-arrow-clockwise animate-spin text-2xl block mb-2 text-indigo-500"></i> Đang tải danh sách phòng...
+            <i class="bi bi-arrow-clockwise animate-spin text-2xl block mb-2 text-primary-600"></i> Đang tải danh sách phòng...
           </div>
 
-          <div v-else-if="rooms.length === 0" class="text-center py-16 border-2 border-dashed border-gray-200 rounded-3xl text-gray-400">
+          <div v-else-if="rooms.length === 0" class="text-center py-16 border-2 border-dashed border-gray-100 rounded-2xl text-gray-400">
             <i class="bi bi-house-door text-4xl text-gray-300 block mb-2"></i>
             <h5 class="font-bold text-gray-700">Không có phòng khám nào tại {{ selectedFloor.tenTang }}</h5>
             <p class="text-xs text-gray-400 mt-1 mb-4">Hãy nhấn nút bên dưới để tạo phòng khám/phòng chức năng đầu tiên.</p>
             <button 
               @click="openAddRoomModal" 
-              class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm transition"
+              class="px-5 py-2.5 bg-primary-700 hover:bg-primary-800 text-white font-bold text-xs rounded-xl shadow-sm transition"
             >
               Thêm phòng mới
             </button>
@@ -339,35 +341,35 @@ function openEditRoomModal(room) {
             <div 
               v-for="room in rooms" 
               :key="room.id" 
-              class="p-4 bg-gray-50 border border-gray-200 rounded-2xl flex flex-col justify-between space-y-4 hover:shadow-md hover:border-indigo-400 transition"
+              class="p-4 bg-white border border-gray-150 hover:border-primary-300 rounded-xl flex flex-col justify-between space-y-3 hover:shadow-md transition duration-200"
             >
               <div>
                 <div class="flex items-start justify-between">
                   <div>
-                    <span class="text-[10px] font-black uppercase text-indigo-600 tracking-wider bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-md">
+                    <span class="text-[10px] font-black uppercase text-primary-700 tracking-wider bg-primary-50 border border-primary-100 px-2.5 py-0.5 rounded-lg inline-block">
                       Mã: {{ room.soPhong }}
                     </span>
-                    <h4 class="text-sm font-black text-gray-800 mt-1">{{ room.tenPhong }}</h4>
+                    <h4 class="text-sm font-black text-gray-800 mt-1.5">{{ room.tenPhong }}</h4>
                   </div>
                   
-                  <div class="flex gap-1">
+                  <div class="flex gap-1.5">
                     <button 
-                      @click="openEditRoomModal(room)"
-                      class="w-7 h-7 rounded-lg bg-white border border-gray-200 text-gray-650 hover:bg-indigo-50 hover:text-indigo-600 transition flex items-center justify-center text-xs shadow-sm"
+                      @click="openEditRoomModal(room)" 
+                      class="w-7 h-7 rounded-lg bg-gray-50 border border-gray-200 text-gray-600 hover:bg-primary-50 hover:text-primary-700 transition flex items-center justify-center text-xs shadow-sm"
                       title="Chỉnh sửa phòng"
                     >
                       <i class="bi bi-pencil-fill"></i>
                     </button>
                     <button 
-                      @click="deleteRoom(room.id)"
-                      class="w-7 h-7 rounded-lg bg-white border border-gray-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition flex items-center justify-center text-xs shadow-sm"
+                      @click="deleteRoom(room.id)" 
+                      class="w-7 h-7 rounded-lg bg-gray-50 border border-gray-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition flex items-center justify-center text-xs shadow-sm"
                       title="Xóa phòng"
                     >
                       <i class="bi bi-trash-fill"></i>
                     </button>
                   </div>
                 </div>
-                <p class="text-xs text-gray-500 mt-2 line-clamp-2">{{ room.moTa || 'Không có mô tả chi tiết cho phòng khám này.' }}</p>
+                <p class="text-xs text-gray-500 mt-2 line-clamp-2 leading-relaxed">{{ room.moTa || 'Không có mô tả chi tiết cho phòng khám này.' }}</p>
               </div>
             </div>
           </div>
@@ -375,8 +377,9 @@ function openEditRoomModal(room) {
       </div>
     </div>
 
+    <!-- Modal Tầng -->
     <div v-if="showFloorModal" class="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div class="bg-white rounded-3xl border border-gray-100 shadow-2xl p-6 max-w-sm w-full space-y-4 animate-scale-up">
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-2xl p-6 max-w-sm w-full space-y-4 animate-scale-up">
         <div class="flex items-center justify-between border-b border-gray-100 pb-3">
           <h4 class="text-sm font-black text-gray-800">
             {{ isEditingFloor ? 'Sửa thông tin tầng' : 'Thêm tầng mới' }}
@@ -387,24 +390,25 @@ function openEditRoomModal(room) {
         </div>
         <div class="space-y-3">
           <div>
-            <label class="text-xs font-bold text-gray-550 block mb-1">Tên Tầng (Ví dụ: Tầng 1 - Khu A)</label>
+            <label class="text-xs font-bold text-gray-600 block mb-1">Tên Tầng (Ví dụ: Tầng 1 - Khu A)</label>
             <input 
               v-model="floorForm.tenTang" 
               type="text" 
               placeholder="Nhập tên tầng..." 
-              class="w-full px-3 py-2 border rounded-xl text-xs focus:ring-2 focus:ring-indigo-500" 
+              class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none" 
             />
           </div>
         </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button @click="showFloorModal = false" class="px-3 py-2 bg-gray-100 text-gray-600 font-bold text-xs rounded-xl">Hủy</button>
-          <button @click="saveFloor" class="px-4 py-2 bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm hover:bg-indigo-800">Lưu lại</button>
+        <div class="flex justify-end gap-2 pt-2 border-t border-gray-100">
+          <button @click="showFloorModal = false" class="px-4 py-2 bg-gray-100 text-gray-600 font-bold text-xs rounded-xl hover:bg-gray-200 transition">Hủy</button>
+          <button @click="saveFloor" class="px-5 py-2 bg-primary-700 text-white font-bold text-xs rounded-xl shadow-sm hover:bg-primary-800 transition">Lưu lại</button>
         </div>
       </div>
     </div>
 
+    <!-- Modal Phòng -->
     <div v-if="showRoomModal" class="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div class="bg-white rounded-3xl border border-gray-100 shadow-2xl p-6 max-w-md w-full space-y-4 animate-scale-up">
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-2xl p-6 max-w-md w-full space-y-4 animate-scale-up">
         <div class="flex items-center justify-between border-b border-gray-100 pb-3">
           <h4 class="text-sm font-black text-gray-800">
             {{ isEditingRoom ? 'Chỉnh sửa phòng khám' : 'Thêm phòng mới' }}
@@ -414,47 +418,47 @@ function openEditRoomModal(room) {
           </button>
         </div>
         
-        <div class="p-2 bg-indigo-50 text-indigo-800 text-[11px] font-bold rounded-lg flex items-center gap-1.5">
-          <i class="bi bi-info-circle-fill"></i>
+        <div class="p-2.5 bg-primary-50 text-primary-800 text-[11px] font-bold rounded-xl flex items-center gap-1.5 border border-primary-100">
+          <i class="bi bi-info-circle-fill text-primary-600"></i>
           <span>Vị trí thuộc: <strong>{{ selectedFloor?.tenTang }}</strong></span>
         </div>
 
         <div class="space-y-3">
           <div class="grid grid-cols-3 gap-3">
             <div class="col-span-1">
-              <label class="text-xs font-bold text-gray-550 block mb-1">Mã/Số phòng</label>
+              <label class="text-xs font-bold text-gray-600 block mb-1">Mã/Số phòng</label>
               <input 
                 v-model="roomForm.soPhong" 
                 type="text" 
                 placeholder="P.101" 
-                class="w-full px-3 py-2 border rounded-xl text-xs focus:ring-2 focus:ring-indigo-500" 
+                class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none" 
               />
             </div>
             <div class="col-span-2">
-              <label class="text-xs font-bold text-gray-550 block mb-1">Tên phòng khám / Chức năng</label>
+              <label class="text-xs font-bold text-gray-600 block mb-1">Tên phòng khám / Chức năng</label>
               <input 
                 v-model="roomForm.tenPhong" 
                 type="text" 
                 placeholder="Phòng khám Nội tổng quát" 
-                class="w-full px-3 py-2 border rounded-xl text-xs focus:ring-2 focus:ring-indigo-500" 
+                class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none" 
               />
             </div>
           </div>
 
           <div>
-            <label class="text-xs font-bold text-gray-550 block mb-1">Mô tả chi tiết phòng</label>
+            <label class="text-xs font-bold text-gray-600 block mb-1">Mô tả chi tiết phòng</label>
             <textarea 
               v-model="roomForm.moTa" 
               placeholder="Ghi chú về chuyên môn, bác sĩ trực hoặc hướng dẫn bệnh nhân..." 
               rows="3" 
-              class="w-full px-3 py-2 border rounded-xl text-xs focus:ring-2 focus:ring-indigo-500"
+              class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none"
             ></textarea>
           </div>
         </div>
         
         <div class="flex justify-end gap-2 pt-2 border-t border-gray-100">
-          <button @click="showRoomModal = false" class="px-3 py-2 bg-gray-100 text-gray-600 font-bold text-xs rounded-xl">Hủy</button>
-          <button @click="saveRoom" class="px-4 py-2 bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm hover:bg-indigo-800">Xác nhận lưu</button>
+          <button @click="showRoomModal = false" class="px-4 py-2 bg-gray-100 text-gray-600 font-bold text-xs rounded-xl hover:bg-gray-200 transition">Hủy</button>
+          <button @click="saveRoom" class="px-5 py-2 bg-primary-700 text-white font-bold text-xs rounded-xl shadow-sm hover:bg-primary-800 transition">Xác nhận lưu</button>
         </div>
       </div>
     </div>

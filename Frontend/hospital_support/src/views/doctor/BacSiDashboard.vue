@@ -62,7 +62,7 @@ async function loadProfile() {
       
       if (doc) {
         profileData.value.name = doc.hoTen || currentDoctorName.value
-        profileData.value.role = doc.chucVu || doc.vaiTro || 'Bác sĩ chuyên khoa'
+        profileData.value.role = doc.chucVu || (doc.vaiTro === 'BAC_SI' ? 'Bác sĩ' : doc.vaiTro) || 'Bác sĩ'
         profileData.value.employeeId = doc.id ? `Mã nhân viên ${doc.id}` : ''
         profileData.value.department = doc.chuyenKhoa || doc.tenKhoa || ''
         profileData.value.phone = doc.soDienThoai || (doc.taiKhoan && doc.taiKhoan.soDienThoai) || ''
@@ -242,9 +242,9 @@ function updateBookings(newBookings) {
 </script>
 
 <template>
-  <div class="min-h-[calc(100vh-112px)] bg-gray-50 flex">
+  <div class="h-full bg-gray-50 flex overflow-hidden">
     <!-- Left Navigation Sidebar -->
-    <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 flex-shrink-0">
+    <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 flex-shrink-0 h-full overflow-y-auto">
       <div class="space-y-6">
         <!-- Brand/User Header -->
         <div class="flex items-center gap-3 p-2 pb-4 border-b border-gray-100">

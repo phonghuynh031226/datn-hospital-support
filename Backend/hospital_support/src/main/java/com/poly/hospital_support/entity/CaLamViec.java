@@ -36,8 +36,28 @@ public class CaLamViec {
     @Column(name = "ca_lam", nullable = false, length = 20)
     private String caLam;
 
-    @Column(name = "phong_kham", nullable = false, length = 50)
-    private String phongKham;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ma_phong", nullable = false)
+    private ViTriPhong phong;
+
+    public String getTenPhongHienThi() {
+        if (phong == null) {
+            return "Chưa phân phòng";
+        }
+
+        String soPhong = phong.getSoPhong();
+        String tenPhong = phong.getTenPhong();
+
+        if (soPhong == null || soPhong.isBlank()) {
+            return tenPhong;
+        }
+
+        if (tenPhong == null || tenPhong.isBlank()) {
+            return soPhong;
+        }
+
+        return soPhong + " - " + tenPhong;
+    }
 
     /**
      * 'CHO_BAT_DAU' | 'DANG_KHAM' | 'KET_THUC'

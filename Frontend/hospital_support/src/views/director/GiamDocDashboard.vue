@@ -175,7 +175,7 @@ const systemConfig = ref({
 const doctorsList = computed(() => {
   return staff.value.filter(
     employee =>
-      employee.role === 'Bác sĩ chuyên khoa'
+      employee.role === 'Bác sĩ' || employee.role === 'Bác sĩ chuyên khoa'
   )
 })
 
@@ -206,6 +206,15 @@ onMounted(() => {
   loadDirectorProfile()
 })
 
+function formatGender(gender) {
+  if (!gender) return 'Chưa cập nhật'
+  const g = String(gender).trim().toLowerCase()
+  if (g === 'nu' || g === 'nữ') return 'Nữ'
+  if (g === 'khac' || g === 'khác') return 'Khác'
+  if (g === 'nam') return 'Nam'
+  return gender
+}
+
 async function loadStaff() {
   try {
     const response = await axios.get(API_NHAN_VIEN)
@@ -220,13 +229,13 @@ async function loadStaff() {
 
       role:
         item.vaiTro === 'BAC_SI'
-          ? 'Bác sĩ chuyên khoa'
+          ? 'Bác sĩ'
           : item.vaiTro === 'DIEU_DUONG'
-            ? 'Điều dưỡng hành chính'
+            ? 'Điều dưỡng'
             : item.vaiTro === 'DUOC_SI'
-              ? 'Dược sĩ cấp phát'
+              ? 'Dược sĩ'
               : item.vaiTro === 'THU_KHO'
-                ? 'Thủ kho dược phẩm'
+                ? 'Thủ kho'
                 : item.vaiTro,
 
       specialty:
@@ -234,7 +243,7 @@ async function loadStaff() {
 
       phone: item.soDienThoai || '',
       email: item.email || '',
-      gender: item.gioiTinh || '',
+      gender: formatGender(item.gioiTinh),
       address: item.diaChi || '',
 
       ngaySinh: item.ngaySinh || '',
@@ -500,7 +509,7 @@ async function saveSystemConfig(newConfig) {
 </script>
 
 <template>
-  <div class="min-h-[calc(100vh-112px)] bg-gray-50 flex">
+  <div class="h-full bg-gray-50 flex overflow-hidden">
     <div
       v-if="toast.show"
       class="fixed top-5 right-5 z-[9999] flex items-center gap-3 px-5 py-4 rounded-2xl shadow-2xl text-white font-semibold transition-all duration-300"
@@ -510,11 +519,11 @@ async function saveSystemConfig(newConfig) {
       <span>{{ toast.message }}</span>
     </div>
 
-    <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 flex-shrink-0">
+    <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 flex-shrink-0 h-full overflow-y-auto">
       <div class="space-y-6">
         <div class="flex items-center gap-3 p-2 pb-4 border-b border-gray-100">
           <div
-            class="w-11 h-11 rounded-xl overflow-hidden bg-purple-100 flex items-center justify-center shadow-sm flex-shrink-0"
+            class="w-11 h-11 rounded-xl overflow-hidden bg-primary-100 flex items-center justify-center shadow-sm flex-shrink-0"
           >
             <img
               v-if="directorProfile.anhNhanVien"
@@ -525,7 +534,7 @@ async function saveSystemConfig(newConfig) {
 
             <i
               v-else
-              class="bi bi-person-circle text-3xl text-purple-700"
+              class="bi bi-person-circle text-3xl text-primary-700"
             ></i>
           </div>
 
@@ -535,7 +544,7 @@ async function saveSystemConfig(newConfig) {
             </h4>
 
             <span
-              class="block text-xs text-purple-650 font-semibold truncate"
+              class="block text-xs text-primary-600 font-semibold truncate"
             >
               {{ directorProfile.hoTen || 'Chưa cập nhật' }}
             </span>
@@ -546,7 +555,7 @@ async function saveSystemConfig(newConfig) {
           <button 
             @click="activeMenu = 'analytics'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'analytics' ? 'bg-purple-50 text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'analytics' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-pie-chart text-lg"></i>
             Báo cáo thống kê
@@ -556,7 +565,7 @@ async function saveSystemConfig(newConfig) {
           <button
             @click="activeMenu = 'profile'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'profile' ? 'bg-purple-50 text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'profile' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-person-vcard text-lg"></i>
             Thông tin cá nhân
@@ -565,7 +574,7 @@ async function saveSystemConfig(newConfig) {
           <button 
             @click="activeMenu = 'staff'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'staff' ? 'bg-purple-50 text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'staff' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-people-fill text-lg"></i>
             Quản lý nhân viên
@@ -574,7 +583,7 @@ async function saveSystemConfig(newConfig) {
           <button 
             @click="activeMenu = 'clinics'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'clinics' ? 'bg-purple-50 text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'clinics' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-hospital text-lg"></i>
             Quản lý chuyên khoa
@@ -583,7 +592,7 @@ async function saveSystemConfig(newConfig) {
           <button 
             @click="activeMenu = 'accounts'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'accounts' ? 'bg-purple-50 text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'accounts' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-shield-lock text-lg"></i>
             Danh sách tài khoản
@@ -592,7 +601,7 @@ async function saveSystemConfig(newConfig) {
           <button 
             @click="activeMenu = 'news'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'news' ? 'bg-purple-50 text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'news' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-newspaper text-lg"></i>
             Quản lý tin tức
@@ -601,7 +610,7 @@ async function saveSystemConfig(newConfig) {
           <button 
             @click="activeMenu = 'settings'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'settings' ? 'bg-purple-50 text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'settings' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-gear text-lg"></i>
             Cấu hình hệ thống
@@ -610,7 +619,7 @@ async function saveSystemConfig(newConfig) {
           <button 
             @click="activeMenu = 'doctor-bio'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'doctor-bio' ? 'bg-purple-50 text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'doctor-bio' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-journal-text text-lg"></i>
             Quản lý bio bác sĩ
@@ -618,12 +627,8 @@ async function saveSystemConfig(newConfig) {
 
           <button
             @click="activeMenu = 'doctor-schedule'"
-            :class="[
-              'w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition',
-              activeMenu === 'doctor-schedule'
-                ? 'bg-purple-50 text-purple-700'
-                : 'text-gray-500 hover:bg-gray-50'
-            ]"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
+            :class="activeMenu === 'doctor-schedule' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -651,7 +656,7 @@ async function saveSystemConfig(newConfig) {
           <button 
             @click="activeMenu = 'map'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'map' ? 'bg-purple-50 text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'map' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-map-fill text-lg"></i>
             Quản lý sơ đồ
@@ -660,7 +665,7 @@ async function saveSystemConfig(newConfig) {
           <button 
             @click="activeMenu = 'guides'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'guides' ? 'bg-purple-50 text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'guides' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-journal-text text-lg"></i>
             Quản lý hướng dẫn
@@ -671,7 +676,7 @@ async function saveSystemConfig(newConfig) {
 
     </aside>
 
-<main class="flex-1 p-6 md:p-8 overflow-y-auto">
+<main class="flex-1 p-6 md:p-8 overflow-y-auto h-full">
   <GiamDocAnalytics
     v-if="activeMenu === 'analytics'"
     :staff="staff"

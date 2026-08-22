@@ -1,8 +1,12 @@
 package com.poly.hospital_support.controller;
 
 import com.poly.hospital_support.dto.AuthResponse;
+import com.poly.hospital_support.dto.ChangePasswordRequest;
+import com.poly.hospital_support.dto.ForgotPasswordRequest;
 import com.poly.hospital_support.dto.LoginRequest;
 import com.poly.hospital_support.dto.RegisterRequest;
+import com.poly.hospital_support.dto.ResetPasswordRequest;
+import com.poly.hospital_support.dto.UpdateProfileRequest;
 import com.poly.hospital_support.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -60,7 +64,7 @@ public class AuthController {
     }
 
     @PutMapping("/update-profile/{id}")
-    public ResponseEntity<?> updateProfile(@PathVariable Integer id, @RequestBody RegisterRequest request,
+    public ResponseEntity<?> updateProfile(@PathVariable Integer id, @Valid @RequestBody UpdateProfileRequest request,
                                            Authentication authentication) {
         requireOwnerOrDirector(id, authentication);
         try {
@@ -72,9 +76,9 @@ public class AuthController {
     }
 
     @PostMapping("/forgot-password")
-    public ResponseEntity<?> forgotPassword(@RequestBody java.util.Map<String, String> body) {
+    public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         try {
-            authService.forgotPassword(body.get("username"));
+            authService.forgotPassword(request.getUsername());
         } catch (RuntimeException e) {
             // Do not reveal whether an account exists.
         }
@@ -82,9 +86,9 @@ public class AuthController {
     }
 
     @PostMapping("/reset-password")
-    public ResponseEntity<?> resetPassword(@RequestBody java.util.Map<String, String> body) {
+    public ResponseEntity<?> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         try {
-            authService.resetPassword(body.get("username"), body.get("otp"), body.get("newPassword"));
+            authService.resetPassword(request.getUsername(), request.getOtp(), request.getNewPassword());
             return ResponseEntity.ok(java.util.Map.of("message", "Đặt lại mật khẩu thành công!"));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
@@ -92,11 +96,11 @@ public class AuthController {
     }
 
     @PostMapping("/change-password/{id}")
-    public ResponseEntity<?> changePassword(@PathVariable Integer id, @RequestBody java.util.Map<String, String> body,
+    public ResponseEntity<?> changePassword(@PathVariable Integer id, @Valid @RequestBody ChangePasswordRequest request,
                                             Authentication authentication) {
         requireOwnerOrDirector(id, authentication);
         try {
-            authService.changePassword(id, body.get("oldPassword"), body.get("newPassword"));
+            authService.changePassword(id, request.getOldPassword(), request.getNewPassword());
             return ResponseEntity.ok(java.util.Map.of("message", "Đổi mật khẩu thành công!"));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));

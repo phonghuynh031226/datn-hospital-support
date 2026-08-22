@@ -40,8 +40,8 @@ CREATE TABLE nhan_vien (
 
 CREATE TABLE bio_bacsi (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    ma_tai_khoan INT UNIQUE,
-    noidung LONGTEXT,
+    ma_tai_khoan INT NOT NULL UNIQUE,
+    noidung LONGTEXT NOT NULL,
     FOREIGN KEY (ma_tai_khoan) REFERENCES tai_khoan(id) ON DELETE CASCADE
 );
 
@@ -51,7 +51,7 @@ CREATE TABLE ca_lam_viec (
     ngay_lam DATE NOT NULL,
     ca_lam VARCHAR(20) NOT NULL,
     CONSTRAINT chk_ca_lam CHECK (ca_lam IN ('SANG', 'CHIEU', 'CA_NGAY')),
-    phong_kham VARCHAR(50) NOT NULL,
+    ma_phong INT NOT NULL,
     trang_thai VARCHAR(20) NOT NULL DEFAULT 'CHO_BAT_DAU',
     CONSTRAINT chk_tt_ca CHECK (trang_thai IN ('CHO_BAT_DAU', 'DANG_KHAM', 'KET_THUC')),
     UNIQUE KEY uq_bacsi_ngay_ca (ma_bac_si, ngay_lam, ca_lam),
@@ -61,7 +61,7 @@ CREATE TABLE ca_lam_viec (
 CREATE TABLE lich_hen (
     id INT AUTO_INCREMENT PRIMARY KEY,
     ma_benh_nhan INT NOT NULL,
-    ma_bac_si INT NOT NULL,
+    ma_bac_si INT,
     ngay_hen DATE NOT NULL,
     khung_gio VARCHAR(50),
     trieu_chung TEXT,
@@ -97,6 +97,8 @@ CREATE TABLE yeu_cau_dich_vu (
     ten_dich_vu VARCHAR(200) NOT NULL,
     ket_qua TEXT,
     trang_thai VARCHAR(30) DEFAULT 'CHO_THUC_HIEN',
+    phong_thuc_hien VARCHAR(100),
+    ghi_chu TEXT,
     CONSTRAINT chk_trang_thai_dv CHECK (trang_thai IN ('CHO_THUC_HIEN', 'DA_CO_KET_QUA')),
     FOREIGN KEY (ma_benh_an) REFERENCES benh_an(id) ON DELETE CASCADE,
     FOREIGN KEY (ma_bac_si) REFERENCES nhan_vien(id)
@@ -136,8 +138,7 @@ CREATE TABLE chi_tiet_don_thuoc (
     id INT AUTO_INCREMENT PRIMARY KEY,
     ma_don_thuoc INT NOT NULL,
     ma_thuoc INT NOT NULL,
-    so_luong INT NOT NULL,             
-    so_luong_thuc_phat INT,             
+    so_luong INT NOT NULL,
     huong_dan_su_dung VARCHAR(255),
     loai VARCHAR(20) NOT NULL DEFAULT 'TRONG_DON',
     CONSTRAINT chk_loai_thuoc CHECK (loai IN ('TRONG_DON', 'NGOAI_DON')),
@@ -224,20 +225,20 @@ CREATE TABLE vi_tri_phong (
     so_phong VARCHAR(20),
     ten_phong VARCHAR(100) NOT NULL,
     mo_ta TEXT,
-    loai_phong VARCHAR(20), 
     FOREIGN KEY (ma_so_do) REFERENCES so_do_benh_vien(id) ON DELETE CASCADE
 );
+
+ALTER TABLE ca_lam_viec
+    ADD CONSTRAINT fk_ca_lam_viec_phong
+    FOREIGN KEY (ma_phong) REFERENCES vi_tri_phong(id);
 
 CREATE TABLE khoa (
     id INT AUTO_INCREMENT PRIMARY KEY,
     ten_khoa VARCHAR(150) NOT NULL,
-    gia_kham DECIMAL(12,2) DEFAULT 0,
-    truong_khoa VARCHAR(150),
+    gia_kham DECIMAL(12,2) NOT NULL DEFAULT 0,
     slug VARCHAR(170) UNIQUE NOT NULL,
     mo_ta_ngan VARCHAR(300),
-    noi_dung_gioi_thieu LONGTEXT, 
-    trang_thiet_bi LONGTEXT,     
-    thu_tu INT DEFAULT 0,
+    noi_dung_gioi_thieu LONGTEXT,
     trang_thai TINYINT DEFAULT 1,
     ngay_tao TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -300,6 +301,7 @@ CREATE TABLE thanh_toan_lich_hen (
     ma_giao_dich VARCHAR(200),
     pay_url VARCHAR(1000),
     nha_cung_cap VARCHAR(50),
+    vnpay_transaction_id VARCHAR(255),
     ngay_tao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (ma_lich_hen) REFERENCES lich_hen(id) ON DELETE CASCADE,
     FOREIGN KEY (ma_nhan_vien_thu) REFERENCES nhan_vien(id) ON DELETE SET NULL

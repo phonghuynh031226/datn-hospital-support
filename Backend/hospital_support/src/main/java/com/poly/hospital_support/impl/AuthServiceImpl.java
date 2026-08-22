@@ -3,6 +3,7 @@ package com.poly.hospital_support.impl;
 import com.poly.hospital_support.dto.AuthResponse;
 import com.poly.hospital_support.dto.LoginRequest;
 import com.poly.hospital_support.dto.RegisterRequest;
+import com.poly.hospital_support.dto.UpdateProfileRequest;
 import com.poly.hospital_support.entity.BenhNhan;
 import com.poly.hospital_support.entity.NhanVien;
 import com.poly.hospital_support.entity.TaiKhoan;
@@ -161,31 +162,34 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
-    public AuthResponse updateProfile(Integer id, RegisterRequest request) {
+    public AuthResponse updateProfile(Integer id, UpdateProfileRequest request) {
         TaiKhoan tk = taiKhoanRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản tương ứng!"));
 
+        String phone = request.getPhone().trim();
+        String email = request.getEmail() == null ? null : request.getEmail().trim();
+        String fullName = request.getFullName().trim();
+        String gender = normalizeOptionalText(request.getGender());
+        String address = normalizeOptionalText(request.getAddress());
+
         // Check if new phone is taken by another account
-        Optional<TaiKhoan> phoneCheck = taiKhoanRepository.findBySoDienThoai(request.getPhone());
+        Optional<TaiKhoan> phoneCheck = taiKhoanRepository.findBySoDienThoai(phone);
         if (phoneCheck.isPresent() && !phoneCheck.get().getId().equals(id)) {
             throw new RuntimeException("Số điện thoại này đã được sử dụng bởi tài khoản khác!");
         }
 
         // Check if new email is taken by another account
-        if (request.getEmail() != null && !request.getEmail().trim().isEmpty()) {
-            Optional<TaiKhoan> emailCheck = taiKhoanRepository.findByEmail(request.getEmail());
+        if (email != null) {
+            Optional<TaiKhoan> emailCheck = taiKhoanRepository.findByEmail(email);
             if (emailCheck.isPresent() && !emailCheck.get().getId().equals(id)) {
                 throw new RuntimeException("Email này đã được sử dụng bởi tài khoản khác!");
             }
         }
 
-        tk.setSoDienThoai(request.getPhone());
-        tk.setEmail(request.getEmail() != null && !request.getEmail().trim().isEmpty() ? request.getEmail() : null);
+        tk.setSoDienThoai(phone);
+        tk.setEmail(email);
         taiKhoanRepository.save(tk);
 
-        String fullName = request.getFullName();
-        String gender = request.getGender();
-        String address = request.getAddress();
         java.time.LocalDate ngaySinh = request.getNgaySinh();
 
         if ("BENH_NHAN".equalsIgnoreCase(tk.getVaiTro())) {
@@ -216,6 +220,14 @@ public class AuthServiceImpl implements AuthService {
                 .address(address)
                 .ngaySinh(ngaySinh)
                 .build();
+    }
+
+    private String normalizeOptionalText(String value) {
+        if (value == null) {
+            return null;
+        }
+        String normalized = value.trim();
+        return normalized.isEmpty() ? null : normalized;
     }
 
     @Override

@@ -53,18 +53,12 @@ public class DieuDuongServiceImpl implements DieuDuongService {
                     List<CaLamViec> shifts = caLamViecRepository.findByBacSiIdAndNgayLam(docId, lh.getNgayHen());
                     if (shifts != null && !shifts.isEmpty()) {
                         for (CaLamViec clv : shifts) {
-                            if (clv != null && clv.getPhongKham() != null) {
-                                return clv.getPhongKham();
+                            if (clv != null
+                                    && clv.getPhong() != null
+                                    && ("CA_NGAY".equalsIgnoreCase(clv.getCaLam())
+                                    || ca.equalsIgnoreCase(clv.getCaLam()))) {
+                                return clv.getTenPhongHienThi();
                             }
-                        }
-                    }
-                }
-                // Fallback: Tìm bất kỳ ca làm việc nào của bác sĩ đó để lấy phòng khám chính xác
-                List<CaLamViec> allDocShifts = caLamViecRepository.findByBacSiId(docId);
-                if (allDocShifts != null && !allDocShifts.isEmpty()) {
-                    for (CaLamViec clv : allDocShifts) {
-                        if (clv != null && clv.getPhongKham() != null) {
-                            return clv.getPhongKham();
                         }
                     }
                 }
@@ -190,7 +184,7 @@ public class DieuDuongServiceImpl implements DieuDuongService {
                 lh.setBacSi(chosenShift.getBacSi());
                 lh = lichHenRepository.save(lh);
                 log.info("Bệnh nhân chưa chọn bác sĩ -> Đã phân phòng ngẫu nhiên: Bác sĩ {}, {}", 
-                        chosenShift.getBacSi().getHoTen(), chosenShift.getPhongKham());
+                        chosenShift.getBacSi().getHoTen(), chosenShift.getTenPhongHienThi());
             } else {
                 // Fallback: Lấy bác sĩ trong hệ thống
                 List<NhanVien> docs = nhanVienRepository.findAllDoctorsFiltered(null, null);
