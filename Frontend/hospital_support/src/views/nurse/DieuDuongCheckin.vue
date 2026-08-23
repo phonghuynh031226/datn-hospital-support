@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import axios from '../../services/api'
+import wsService from '../../services/websocket'
 
 const props = defineProps({
   bookings: {
@@ -17,6 +18,7 @@ const searchPhone = ref('')
 const selectedDate = ref(new Date().toISOString().split('T')[0])
 const loading = ref(false)
 let checkinPollTimer = null
+let wsUnsubs = []
 
 // Toast notification state
 const toast = ref({
@@ -59,10 +61,10 @@ const walkInDoctors = computed(() => {
   if (walkInForm.value.department) {
     const selectedDept = departmentList.value.find(d => d.tenKhoa === walkInForm.value.department)
     if (selectedDept) {
-      docs = docs.filter(d => d.khoaList && d.khoaList.some(k => k.id === selectedDept.id))
+      docs = docs.filter(doc => doc.chuyenKhoa === selectedDept.tenKhoa || doc.tenKhoa === selectedDept.tenKhoa)
     }
   }
-  return [{ id: '', hoTen: 'Bác sĩ bất kỳ' }, ...docs]
+  return [{ id: 'any', hoTen: 'Bác sĩ bất kỳ theo lịch trực' }, ...docs]
 })
 
 onMounted(async () => {
@@ -88,11 +90,16 @@ onMounted(async () => {
   loadDieuDuongBookings(true)
   checkinPollTimer = setInterval(() => {
     loadDieuDuongBookings(false)
-  }, 10000)
+  }, 5000)
+
+  // Realtime WebSocket subscriptions
+  wsUnsubs.push(wsService.subscribe('/topic/dieu-duong', () => { loadDieuDuongBookings(false) }))
+  wsUnsubs.push(wsService.subscribe('/topic/xet-nghiem', () => { loadDieuDuongBookings(false) }))
 })
 
 onUnmounted(() => {
   if (checkinPollTimer) clearInterval(checkinPollTimer)
+  wsUnsubs.forEach(unsub => unsub())
 })
 
 // Tra cứu và kiểm tra lịch hẹn đặt trước từ API backend
@@ -147,6 +154,7 @@ async function loadDieuDuongBookings(showLoadingIndicator = false) {
         paymentMethod: lh.phuongThucThanhToan === 'ONLINE' ? 'Online' : 'Tại quầy',
         paymentStatus: paymentStatus,
         status: status,
+        isFuture: lh.ngayHen ? lh.ngayHen > new Date().toISOString().split('T')[0] : false,
         room: lh.phongKham || 'Chờ xếp phòng'
       }
     })
@@ -409,9 +417,18 @@ async function registerWalkInAtCounter() {
               <i class="bi bi-printer-fill text-sm"></i> In phiếu số
             </button>
 
+            <!-- BN đặt lịch tương lai -> Không cho check-in vào phòng hôm nay -->
+            <span 
+              v-if="b.isFuture"
+              class="py-2 px-3 bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm"
+              title="Chỉ tiếp nhận và cấp STT vào phòng khi đến ngày khám"
+            >
+              <i class="bi bi-calendar-check text-amber-600"></i> Lịch ngày {{ formatDate(b.date) }}
+            </span>
+
             <!-- 2. BN đã thanh toán chưa xếp hàng -> Nút Xác nhận & Chuyển hàng đợi -->
             <button 
-              v-if="b.paymentStatus === 'Đã thanh toán' && b.status !== 'Làn 1' && b.status !== 'Làn 2' && b.status !== 'Đang khám' && b.status !== 'Đã khám'"
+              v-else-if="b.paymentStatus === 'Đã thanh toán' && b.status !== 'Làn 1' && b.status !== 'Làn 2' && b.status !== 'Đang khám' && b.status !== 'Đã khám'"
               @click="checkInPatient(b.id)"
               class="py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center gap-1.5"
             >
@@ -428,7 +445,7 @@ async function registerWalkInAtCounter() {
 
             <!-- 3. BN chưa thanh toán tại quầy -> Bắt thanh toán mới cấp số và cấp phòng -->
             <button 
-              v-if="b.paymentStatus === 'Chưa thanh toán'"
+              v-else-if="b.paymentStatus === 'Chưa thanh toán'"
               @click="collectPaymentAtCounter(b.id)"
               class="py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95"
             >

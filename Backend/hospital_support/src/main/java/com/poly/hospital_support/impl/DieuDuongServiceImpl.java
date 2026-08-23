@@ -30,6 +30,7 @@ public class DieuDuongServiceImpl implements DieuDuongService {
     private final BenhNhanRepository benhNhanRepository;
     private final BenhAnRepository benhAnRepository;
     private final KhoaRepository khoaRepository;
+    private final com.poly.hospital_support.service.WebSocketNotificationService wsNotificationService;
 
     private String getCaLamFromKhungGio(String khungGio) {
         if (khungGio == null) return "SANG";
@@ -339,6 +340,10 @@ public class DieuDuongServiceImpl implements DieuDuongService {
         LichHen lh = lichHenRepository.findById(lichHenId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy lịch hẹn ID: " + lichHenId));
 
+        if (lh.getNgayHen() != null && lh.getNgayHen().isAfter(java.time.LocalDate.now())) {
+            throw new RuntimeException("Chỉ được tiếp nhận thu phí và cấp STT cho lịch khám trong ngày hôm nay (" + java.time.LocalDate.now() + "). Lịch hẹn này là ngày " + lh.getNgayHen() + "!");
+        }
+
         final LichHen finalLh = lh;
         ThanhToanLichHen tt = thanhToanLichHenRepository.findByLichHen_Id(lichHenId)
                 .orElseGet(() -> ThanhToanLichHen.builder()
@@ -357,7 +362,10 @@ public class DieuDuongServiceImpl implements DieuDuongService {
         // FLOW: Bệnh nhân đặt lịch thanh toán tại quầy -> Bắt thanh toán mới cấp số & cấp phòng!
         allocateSoThuTuVaPhongKham(savedLh);
 
-        return mapToLichHenResponse(savedLh);
+        LichHenResponse resp = mapToLichHenResponse(savedLh);
+        wsNotificationService.notifyAppointmentChange("APPOINTMENT_UPDATED", resp);
+        wsNotificationService.notifyDoctorQueueChange("PATIENT_CHECKED_IN", resp);
+        return resp;
     }
 
     @Override
@@ -365,6 +373,10 @@ public class DieuDuongServiceImpl implements DieuDuongService {
     public LichHenResponse xacNhanCheckIn(Integer lichHenId) {
         LichHen lh = lichHenRepository.findById(lichHenId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy lịch hẹn ID: " + lichHenId));
+
+        if (lh.getNgayHen() != null && lh.getNgayHen().isAfter(java.time.LocalDate.now())) {
+            throw new RuntimeException("Chỉ được tiếp nhận check-in và cấp STT cho lịch khám trong ngày hôm nay (" + java.time.LocalDate.now() + "). Lịch hẹn này là ngày " + lh.getNgayHen() + "!");
+        }
 
         Optional<ThanhToanLichHen> ttOpt = thanhToanLichHenRepository.findByLichHen_Id(lichHenId);
 
@@ -387,7 +399,10 @@ public class DieuDuongServiceImpl implements DieuDuongService {
             allocateSoThuTuVaPhongKham(lh);
         }
 
-        return mapToLichHenResponse(lh);
+        LichHenResponse resp = mapToLichHenResponse(lh);
+        wsNotificationService.notifyAppointmentChange("APPOINTMENT_UPDATED", resp);
+        wsNotificationService.notifyDoctorQueueChange("PATIENT_CHECKED_IN", resp);
+        return resp;
     }
 
     @Override
@@ -574,6 +589,9 @@ public class DieuDuongServiceImpl implements DieuDuongService {
                 yeuCauDichVuRepository.save(ycdv);
                 log.info("Đã lưu YeuCauDichVu: {} cho Bệnh án ID {}", serviceName, benhAn.getId());
             }
+
+            wsNotificationService.notifyLabRequestChange("LAB_REQUEST_CREATED", lichHenId);
+            wsNotificationService.notifyDoctorQueueChange("PATIENT_TO_LAB", lichHenId);
         } else if ("LAN_2".equals(lanKham) || "DOC_KQ".equals(lanKham) || "KHAM_LAI".equals(lanKham)) {
             stt.setLanKham("KHAM_LAI");
             stt.setTrangThai("CHO_GOI");
@@ -593,12 +611,16 @@ public class DieuDuongServiceImpl implements DieuDuongService {
                     yeuCauDichVuRepository.save(yc);
                 }
             }
+
+            wsNotificationService.notifyLabRequestChange("LAB_REQUEST_COMPLETED", lichHenId);
+            wsNotificationService.notifyDoctorQueueChange("PATIENT_LANE_2", lichHenId);
         } else {
             String validLanKham = ("KHAM_LAI".equals(lanKham) || "LAN_2".equals(lanKham)) ? "KHAM_LAI" : "KHAM_MOI";
             String validTrangThai = ("DANG_KHAM".equals(trangThai) || "HOAN_THANH".equals(trangThai)) ? trangThai : "CHO_GOI";
             stt.setLanKham(validLanKham);
             stt.setTrangThai(validTrangThai);
             soThuTuRepository.save(stt);
+            wsNotificationService.notifyDoctorQueueChange("QUEUE_UPDATED", lichHenId);
         }
     }
 }

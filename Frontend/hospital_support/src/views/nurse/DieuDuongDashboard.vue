@@ -10,6 +10,8 @@ import DieuDuongCheckin from './DieuDuongCheckin.vue'
 import DieuDuongQueue from './DieuDuongQueue.vue'
 import DieuDuongProfile from './DieuDuongProfile.vue'
 
+import wsService from '../../services/websocket'
+
 const router = useRouter()
 
 const activeMenu = ref('checkin') // checkin (tra cứu & tiếp đón), queue (phân luồng), profile
@@ -39,15 +41,18 @@ const avatarUrl = computed(() => {
 
 const bookings = ref([])
 const lastCalledLane = ref(localStorage.getItem('lastCalledLane') || 'lane2')
-let pollTimer = null
+let wsUnsubs = []
 
 /* ========== LIFECYCLE ========== */
 onMounted(() => {
   loadBookings()
   loadProfile()
+  wsUnsubs.push(wsService.subscribe('/topic/dieu-duong', () => { loadBookings() }))
+  wsUnsubs.push(wsService.subscribe('/topic/xet-nghiem', () => { loadBookings() }))
 })
 
 onUnmounted(() => {
+  wsUnsubs.forEach(unsub => unsub())
 })
 
 /* ========== DATA LOADING & SYNC ========== */

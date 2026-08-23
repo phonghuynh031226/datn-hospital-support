@@ -60,6 +60,7 @@ public class LichHenServiceImpl implements LichHenService {
     private final DonThuocRepository donThuocRepository;
     private final CTDonThuocRepository ctDonThuocRepository;
     private final ThuocRepository thuocRepository;
+    private final com.poly.hospital_support.service.WebSocketNotificationService wsNotificationService;
 
     private AuthResponse currentAccount() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -252,7 +253,9 @@ public class LichHenServiceImpl implements LichHenService {
                 .build();
         thanhToanLichHenRepository.save(tt);
 
-        return mapToResponse(lh);
+        LichHenResponse resp = mapToResponse(lh);
+        wsNotificationService.notifyAppointmentChange("APPOINTMENT_CREATED", resp);
+        return resp;
     }
 
     @Override
@@ -278,7 +281,10 @@ public class LichHenServiceImpl implements LichHenService {
                 .isPresent()) throw new RuntimeException("Không thể hủy lịch đã bắt đầu khám");
         lh.setTrangThai("DA_HUY");
         lh = lichHenRepository.save(lh);
-        return mapToResponse(lh);
+        LichHenResponse resp = mapToResponse(lh);
+        wsNotificationService.notifyAppointmentChange("APPOINTMENT_CANCELLED", resp);
+        wsNotificationService.notifyDoctorQueueChange("PATIENT_CANCELLED", resp);
+        return resp;
     }
 
     @Override
@@ -582,6 +588,9 @@ public class LichHenServiceImpl implements LichHenService {
 
             donThuoc.setTongTien(tongTien);
             donThuocRepository.save(donThuoc);
+            wsNotificationService.notifyPrescriptionChange("PRESCRIPTION_CREATED", donThuoc.getId());
         }
+
+        wsNotificationService.notifyDoctorQueueChange("PATIENT_EXAMINED", benhAn.getId());
     }
 }
