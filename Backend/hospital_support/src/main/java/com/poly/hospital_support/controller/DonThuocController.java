@@ -30,17 +30,20 @@ public class DonThuocController {
     private final ThuocRepository thuocRepository;
     private final NhapKhoThuocRepository nhapKhoThuocRepository;
     private final DonThuocService donThuocService;
+    private final com.poly.hospital_support.service.WebSocketNotificationService wsNotificationService;
 
     public DonThuocController(DonThuocRepository donThuocRepository,
                               CTDonThuocRepository ctDonThuocRepository,
                               ThuocRepository thuocRepository,
                               NhapKhoThuocRepository nhapKhoThuocRepository,
-                              DonThuocService donThuocService) {
+                              DonThuocService donThuocService,
+                              com.poly.hospital_support.service.WebSocketNotificationService wsNotificationService) {
         this.donThuocRepository = donThuocRepository;
         this.ctDonThuocRepository = ctDonThuocRepository;
         this.thuocRepository = thuocRepository;
         this.nhapKhoThuocRepository = nhapKhoThuocRepository;
         this.donThuocService = donThuocService;
+        this.wsNotificationService = wsNotificationService;
     }
 
     // ============ 1. Danh sách đơn chờ phát thuốc ============
@@ -276,6 +279,8 @@ public class DonThuocController {
         }
         donThuoc.setNgayThanhToan(java.time.LocalDateTime.now());
         donThuocRepository.save(donThuoc);
+
+        wsNotificationService.notifyPrescriptionChange("PRESCRIPTION_DISPENSED", id);
 
         return ResponseEntity.ok().body("Phát thuốc và cập nhật tồn kho thành công");
     }

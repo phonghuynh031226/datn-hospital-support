@@ -128,11 +128,19 @@ const currentPatientHistory = computed(() => {
   return props.medicalHistory.filter(h => h.patient.toLowerCase().trim() === name)
 })
 
+const selectedMedAvailable = computed(() => {
+  const found = medicineDirectory.value.find(m => m.name === selectedMedicine.value)
+  return found ? (found.available ?? 999) : 999
+})
+
 /* ========== ACTIONS ========== */
 function onMedicineChange() {
   const found = medicineDirectory.value.find(m => m.name === selectedMedicine.value)
   if (found) {
     medicineUse.value = found.use
+    if (medicineQty.value > (found.available ?? 999)) {
+      medicineQty.value = Math.max(1, found.available ?? 1)
+    }
   }
 }
 
@@ -140,12 +148,35 @@ function addMedicine() {
   if (!selectedMedicine.value) return
   const found = medicineDirectory.value.find(m => m.name === selectedMedicine.value)
   const unit = found ? found.unit : 'Viên'
-  prescriptionList.value.push({
-    name: selectedMedicine.value,
-    qty: medicineQty.value,
-    unit: unit,
-    use: medicineUse.value
-  })
+  const maxAvailable = found ? (found.available ?? 9999) : 9999
+
+  if (medicineQty.value <= 0) {
+    alert('Số lượng thuốc phải lớn hơn 0!')
+    return
+  }
+
+  if (medicineQty.value > maxAvailable) {
+    alert(`❌ Thuốc "${selectedMedicine.value}" chỉ còn tồn khả dụng ${maxAvailable} ${unit}. Bác sĩ không thể kê quá số lượng này!`)
+    return
+  }
+
+  const existing = prescriptionList.value.find(p => p.name === selectedMedicine.value)
+  if (existing) {
+    if (existing.qty + medicineQty.value > maxAvailable) {
+      alert(`❌ Tổng số lượng thuốc "${selectedMedicine.value}" trong đơn (${existing.qty + medicineQty.value}) vượt quá tồn khả dụng (${maxAvailable} ${unit})!`)
+      return
+    }
+    existing.qty += medicineQty.value
+    existing.use = medicineUse.value || existing.use
+  } else {
+    prescriptionList.value.push({
+      name: selectedMedicine.value,
+      qty: medicineQty.value,
+      unit: unit,
+      use: medicineUse.value
+    })
+  }
+
   selectedMedicine.value = ''
   medicineQty.value = 10
   medicineUse.value = ''
@@ -525,12 +556,14 @@ async function completeExamination() {
                   <!-- Prescription -->
                   <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-1.5">Kê đơn thuốc</label>
-                    <div class="flex gap-2 flex-wrap">
+                    <div class="flex gap-2 flex-wrap items-center">
                       <select v-model="selectedMedicine" @change="onMedicineChange" class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none">
                         <option value="">-- Chọn thuốc --</option>
-                        <option v-for="m in medicineDirectory" :key="m.name" :value="m.name">{{ m.name }}</option>
+                        <option v-for="m in medicineDirectory" :key="m.name" :value="m.name" :disabled="m.available <= 0">
+                          {{ m.name }} (Tồn khả dụng: {{ m.available }} {{ m.unit }}) {{ m.available <= 0 ? '— ⛔ Hết hàng' : '' }}
+                        </option>
                       </select>
-                      <input v-model.number="medicineQty" type="number" min="1" class="w-20 px-3 py-2 rounded-xl border border-gray-200 text-sm text-center focus:outline-none" />
+                      <input v-model.number="medicineQty" type="number" min="1" :max="selectedMedAvailable" class="w-20 px-3 py-2 rounded-xl border border-gray-200 text-sm text-center focus:outline-none" />
                       <input v-model="medicineUse" type="text" placeholder="Cách dùng..." class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none" />
                       <button @click="addMedicine" class="py-2 px-4 bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold rounded-xl">+ Thêm</button>
                     </div>
@@ -591,12 +624,14 @@ async function completeExamination() {
                 </div>
                 <div>
                   <label class="block text-sm font-semibold text-gray-700 mb-1.5">Kê đơn thuốc</label>
-                  <div class="flex gap-2 flex-wrap">
+                  <div class="flex gap-2 flex-wrap items-center">
                     <select v-model="selectedMedicine" @change="onMedicineChange" class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none">
                       <option value="">-- Chọn thuốc --</option>
-                      <option v-for="m in medicineDirectory" :key="m.name" :value="m.name">{{ m.name }}</option>
+                      <option v-for="m in medicineDirectory" :key="m.name" :value="m.name" :disabled="m.available <= 0">
+                        {{ m.name }} (Tồn khả dụng: {{ m.available }} {{ m.unit }}) {{ m.available <= 0 ? '— ⛔ Hết hàng' : '' }}
+                      </option>
                     </select>
-                    <input v-model.number="medicineQty" type="number" min="1" class="w-20 px-3 py-2 rounded-xl border border-gray-200 text-sm text-center focus:outline-none" />
+                    <input v-model.number="medicineQty" type="number" min="1" :max="selectedMedAvailable" class="w-20 px-3 py-2 rounded-xl border border-gray-200 text-sm text-center focus:outline-none" />
                     <input v-model="medicineUse" type="text" placeholder="Cách dùng..." class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none" />
                     <button @click="addMedicine" class="py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl">+ Thêm</button>
                   </div>
