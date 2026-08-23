@@ -640,19 +640,13 @@ onMounted(async () => {
               </p>
             </div>
 
-            <div v-if="b.status !== 'DA_HUY'" class="flex gap-2 pt-2 border-t border-slate-200/60">
-              <button
-                @click="router.push(`/dat-lich?edit=${b.id}`)"
-                class="flex-1 px-3 py-1.5 bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-xs rounded-xl hover:bg-indigo-600 hover:text-white transition-all flex items-center justify-center gap-1"
-              >
-                <i class="bi bi-arrow-repeat"></i> Tái khám
-              </button>
+            <div v-if="b.status !== 'DA_HUY'" class="pt-2 border-t border-slate-200/60">
               <button
                 v-if="b.status === 'CHO_XAC_NHAN'"
                 @click="openCancelModal(b.id)"
-                class="flex-1 px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 font-bold text-xs rounded-xl hover:bg-red-600 hover:text-white transition-all flex items-center justify-center gap-1"
+                class="w-full px-3 py-2 bg-red-50 text-red-700 border border-red-200 font-bold text-xs rounded-xl hover:bg-red-600 hover:text-white transition-all flex items-center justify-center gap-1.5 shadow-2xs"
               >
-                <i class="bi bi-x-circle"></i> Hủy lịch
+                <i class="bi bi-x-circle"></i> Hủy lịch hẹn
               </button>
             </div>
           </div>

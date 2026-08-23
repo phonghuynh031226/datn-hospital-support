@@ -50,8 +50,8 @@ const counter = ref(2)
                 </div>
                 <div class="w-px h-8 bg-slate-200"></div>
                 <div>
-                  <span class="text-[10px] text-slate-500 uppercase block font-bold">Vị Trí Nhận</span>
-                  <span class="text-lg font-black text-amber-600 uppercase">Quầy số {{ currentCallingPatient.counter }}</span>
+                  <span class="text-[10px] text-slate-500 uppercase block font-bold">Địa Điểm Nhận</span>
+                  <span class="text-base font-black text-blue-700 uppercase">Nhà thuốc bệnh viện</span>
                 </div>
               </div>
             </div>

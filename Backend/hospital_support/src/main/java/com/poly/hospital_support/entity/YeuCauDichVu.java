@@ -27,18 +27,9 @@ public class YeuCauDichVu {
     @Column(name = "ten_dich_vu", nullable = false, length = 200)
     private String tenDichVu;
 
-    @Column(name = "ket_qua", columnDefinition = "TEXT")
-    private String ketQua;
-
     /**
      * 'CHO_THUC_HIEN' | 'DA_CO_KET_QUA'
      */
     @Column(name = "trang_thai", length = 30, columnDefinition = "VARCHAR(30) DEFAULT 'CHO_THUC_HIEN'")
     private String trangThai;
-
-    @Column(name = "phong_thuc_hien", length = 100)
-    private String phongThucHien;
-
-    @Column(name = "ghi_chu", columnDefinition = "TEXT")
-    private String ghiChu;
 }

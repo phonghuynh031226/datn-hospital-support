@@ -266,12 +266,12 @@ async function handleRegister() {
       </button>
     </div>
 
-    <div class="max-w-2xl w-full bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden animate-fade-in-up">
+    <div class="max-w-2xl w-full bg-white rounded-2xl sm:rounded-3xl shadow-xl border border-gray-100 overflow-hidden animate-fade-in-up">
       <!-- Tabs header -->
       <div class="flex border-b border-gray-100 bg-gray-50/50">
         <button
           @click="switchTab('login')"
-          class="flex-1 py-5 text-xl font-bold text-center border-b-4 transition-all duration-300 flex items-center justify-center gap-2"
+          class="flex-1 py-3.5 sm:py-5 text-base sm:text-xl font-bold text-center border-b-2 sm:border-b-4 transition-all duration-300 flex items-center justify-center gap-2"
           :class="currentTab === 'login'
             ? 'border-primary-700 text-primary-700 bg-white'
             : 'border-transparent text-gray-400 hover:text-gray-600'"
@@ -280,7 +280,7 @@ async function handleRegister() {
         </button>
         <button
           @click="switchTab('register')"
-          class="flex-1 py-5 text-xl font-bold text-center border-b-4 transition-all duration-300 flex items-center justify-center gap-2"
+          class="flex-1 py-3.5 sm:py-5 text-base sm:text-xl font-bold text-center border-b-2 sm:border-b-4 transition-all duration-300 flex items-center justify-center gap-2"
           :class="currentTab === 'register'
             ? 'border-primary-700 text-primary-700 bg-white'
             : 'border-transparent text-gray-400 hover:text-gray-600'"
@@ -289,7 +289,7 @@ async function handleRegister() {
         </button>
       </div>
 
-      <div class="p-8 md:p-10">
+      <div class="p-4 sm:p-8 md:p-10">
 
         <!-- ==================== TAB 1: LOGIN FORM ==================== -->
         <div v-if="currentTab === 'login'" class="space-y-6">

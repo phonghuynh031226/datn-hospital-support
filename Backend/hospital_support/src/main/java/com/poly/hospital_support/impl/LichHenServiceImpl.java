@@ -206,6 +206,10 @@ public class LichHenServiceImpl implements LichHenService {
                 .orElseGet(() -> benhNhanRepository.findByTaiKhoanId(request.getPatientId())
                         .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin bệnh nhân!")));
 
+        if (lichHenRepository.existsByBenhNhanIdAndTrangThai(bn.getId(), "CHO_XAC_NHAN")) {
+            throw new RuntimeException("Bạn đang có lịch hẹn đang chờ xác nhận. Vui lòng hoàn tất thanh toán hoặc hủy lịch hẹn cũ trước khi đặt lịch mới!");
+        }
+
         NhanVien nv = null;
         if (request.getDoctorId() != null && request.getDoctorId() > 0) {
             nv = nhanVienRepository.findById(request.getDoctorId())
@@ -214,6 +218,13 @@ public class LichHenServiceImpl implements LichHenService {
 
         if (nv != null) {
             validateSlotCapacity(nv.getId(), request.getNgayHen(), request.getKhungGio(), null);
+            if (lichHenRepository.existsDuplicatePatientDoctorOnDate(bn.getId(), nv.getId(), request.getNgayHen(), request.getKhungGio(), null)) {
+                throw new RuntimeException("Bạn đã có lịch khám chưa hoàn tất với bác sĩ " + nv.getHoTen() + " vào khung giờ " + request.getKhungGio() + " ngày " + request.getNgayHen() + "!");
+            }
+        }
+
+        if (lichHenRepository.existsDuplicatePatientSlot(bn.getId(), request.getNgayHen(), request.getKhungGio(), null)) {
+            throw new RuntimeException("Bạn đã có một lịch khám vào khung giờ " + request.getKhungGio() + " ngày " + request.getNgayHen() + "!");
         }
 
         LichHen lh = LichHen.builder()
@@ -303,7 +314,17 @@ public class LichHenServiceImpl implements LichHenService {
                 .orElseGet(() -> nhanVienRepository.findByTaiKhoanId(request.getDoctorId())
                         .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin bác sĩ!")));
 
-        validateSlotCapacity(nv.getId(), request.getNgayHen(), request.getKhungGio(), id);
+        if (nv != null) {
+            validateSlotCapacity(nv.getId(), request.getNgayHen(), request.getKhungGio(), id);
+            if (lichHenRepository.existsDuplicatePatientDoctorOnDate(lh.getBenhNhan().getId(), nv.getId(), request.getNgayHen(), request.getKhungGio(), id)) {
+                throw new RuntimeException("Bạn đã có lịch khám chưa hoàn tất với bác sĩ " + nv.getHoTen() + " vào khung giờ " + request.getKhungGio() + " ngày " + request.getNgayHen() + "!");
+            }
+        }
+
+        if (lichHenRepository.existsDuplicatePatientSlot(lh.getBenhNhan().getId(), request.getNgayHen(), request.getKhungGio(), id)) {
+            throw new RuntimeException("Bạn đã có một lịch khám vào khung giờ " + request.getKhungGio() + " ngày " + request.getNgayHen() + "!");
+        }
+
         lh.setBacSi(nv);
         lh.setNgayHen(request.getNgayHen());
         lh.setKhungGio(request.getKhungGio());
@@ -497,7 +518,12 @@ public class LichHenServiceImpl implements LichHenService {
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy lịch hẹn"));
 
         if ("DA_HUY".equals(lichHen.getTrangThai())) throw new RuntimeException("Không thể hoàn thành lịch đã hủy");
-        if (benhAnRepository.existsByLichHenId(lichHen.getId())) throw new RuntimeException("Lịch hẹn đã được hoàn thành trước đó");
+        
+        BenhAn benhAn = benhAnRepository.findByLichHenId(lichHen.getId()).orElse(null);
+        if (benhAn != null && "HOAN_THANH".equals(benhAn.getTrangThai())) {
+            throw new RuntimeException("Lịch hẹn đã được hoàn thành trước đó");
+        }
+        
         // lichHen.setTrangThai("HOAN_THANH"); // Removed: LichHen only accepts CHO_XAC_NHAN, DA_XAC_NHAN, DA_HUY
         java.util.Optional<com.poly.hospital_support.entity.SoThuTu> sttOpt = soThuTuRepository.findByLichHenId(lichHen.getId());
         if (sttOpt.isPresent()) {
@@ -507,11 +533,13 @@ public class LichHenServiceImpl implements LichHenService {
         }
         lichHenRepository.save(lichHen);
 
-        BenhAn benhAn = new BenhAn();
-        benhAn.setLichHen(lichHen);
-        benhAn.setBenhNhan(lichHen.getBenhNhan());
-        benhAn.setBacSi(lichHen.getBacSi());
-        benhAn.setTrieuChung(lichHen.getTrieuChung());
+        if (benhAn == null) {
+            benhAn = new BenhAn();
+            benhAn.setLichHen(lichHen);
+            benhAn.setBenhNhan(lichHen.getBenhNhan());
+            benhAn.setBacSi(lichHen.getBacSi());
+            benhAn.setTrieuChung(lichHen.getTrieuChung());
+        }
         benhAn.setChanDoan(request.getChanDoan());
         benhAn.setKetLuan(request.getGhiChu());
         benhAn.setTrangThai("HOAN_THANH");
@@ -523,7 +551,10 @@ public class LichHenServiceImpl implements LichHenService {
             donThuoc.setBacSi(lichHen.getBacSi());
             donThuoc.setBenhNhan(lichHen.getBenhNhan());
             donThuoc.setTrangThai("CHO_PHAT_THUOC");
-            donThuocRepository.save(donThuoc);
+            donThuoc.setTongTien(BigDecimal.ZERO);
+            donThuoc = donThuocRepository.save(donThuoc);
+
+            BigDecimal tongTien = BigDecimal.ZERO;
 
             for (HoanThanhKhamRequest.ThuocKeDon tkd : request.getDanhSachThuoc()) {
                 Thuoc thuoc = thuocRepository.findFirstByTenThuoc(tkd.getName())
@@ -536,6 +567,10 @@ public class LichHenServiceImpl implements LichHenService {
                 thuoc.setSoLuongKhaDung(thuoc.getSoLuongKhaDung() - tkd.getQty());
                 thuocRepository.save(thuoc);
 
+                BigDecimal donGia = thuoc.getDonGia() != null ? thuoc.getDonGia() : BigDecimal.ZERO;
+                BigDecimal thanhTien = donGia.multiply(BigDecimal.valueOf(tkd.getQty()));
+                tongTien = tongTien.add(thanhTien);
+
                 CTDonThuoc ct = new CTDonThuoc();
                 ct.setDonThuoc(donThuoc);
                 ct.setMedicine(thuoc);
@@ -544,6 +579,9 @@ public class LichHenServiceImpl implements LichHenService {
                 ct.setLoai("TRONG_DON");
                 ctDonThuocRepository.save(ct);
             }
+
+            donThuoc.setTongTien(tongTien);
+            donThuocRepository.save(donThuoc);
         }
     }
 }

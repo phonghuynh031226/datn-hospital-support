@@ -54,7 +54,7 @@ onMounted(async () => {
     const userName = user.hoTen || user.name || ''
     
     const resBS = await axios.get('/bac-si')
-    const doc = resBS.data.find(d => d.hoTen === userName || d.taiKhoan?.id === user.id)
+    const doc = resBS.data.find(d => d.hoTen === userName || d.taiKhoan?.id === user.id || d.maTaiKhoan === user.id)
     if (doc) {
       const resCa = await axios.get(`/ca-lam-viec/doctor/${doc.id}`)
       if (resCa.data && resCa.data.length > 0) {
@@ -64,34 +64,54 @@ onMounted(async () => {
         const d = String(now.getDate()).padStart(2, '0')
         const today = `${y}-${m}-${d}`
         
-        const todayShift = resCa.data.find(s => s.ngayLam === today) || resCa.data[0]
-        shiftData.value = todayShift
-        shiftData.value.docId = doc.id
-        
-        if (todayShift.trangThai === 'CHO_BAT_DAU') {
-          shiftStarted.value = false
+        const todayShift = resCa.data.find(s => s.ngayLam === today)
+        if (todayShift) {
+          shiftData.value = todayShift
+          shiftData.value.docId = doc.id
+          if (todayShift.trangThai === 'DANG_KHAM' || todayShift.trangThai === 'HOAN_THANH') {
+            shiftStarted.value = true
+          } else {
+            shiftStarted.value = false
+          }
+        } else {
+          // Bác sĩ có lịch phân ca ngày khác -> Cho phép vào phòng khám trực tiếp
+          shiftData.value = resCa.data[0]
+          shiftData.value.docId = doc.id
+          shiftStarted.value = true
         }
+      } else {
+        // Chưa có ca làm nào -> Cho phép vào phòng khám trực tiếp
+        shiftStarted.value = true
       }
     }
   } catch(e) {
     console.error('Lỗi tải ca làm việc:', e)
+    shiftStarted.value = true
   }
 })
 
 async function startShift() {
-  if (!shiftData.value) return
-  try {
-    await axios.put(`/ca-lam-viec/${shiftData.value.id}`, {
-      maBacSi: shiftData.value.docId,
-      ngayLam: shiftData.value.ngayLam,
-      caLam: shiftData.value.caLam,
-      phongKham: shiftData.value.phongKham,
-      trangThai: 'DANG_KHAM'
-    })
+  if (!shiftData.value) {
     shiftStarted.value = true
-    alert('✅ Đã bắt đầu ca làm! Bạn có thể sử dụng các chức năng ngay bây giờ.')
+    return
+  }
+  try {
+    const today = new Date().toISOString().split('T')[0]
+    if (shiftData.value.ngayLam === today && shiftData.value.id) {
+      await axios.put(`/ca-lam-viec/${shiftData.value.id}`, {
+        maBacSi: shiftData.value.maBacSi || shiftData.value.docId,
+        ngayLam: shiftData.value.ngayLam,
+        caLam: shiftData.value.caLam,
+        maPhong: shiftData.value.maPhong || 1,
+        trangThai: 'DANG_KHAM'
+      })
+    }
+    shiftStarted.value = true
+    alert('✅ Đã bắt đầu ca làm! Bạn có thể tiếp nhận và khám bệnh nhân ngay bây giờ.')
   } catch (err) {
-    alert('❌ Lỗi khi bắt đầu ca làm: ' + (err.response?.data?.message || err.message))
+    console.warn('Lỗi cập nhật ca làm lên backend:', err)
+    shiftStarted.value = true
+    alert('✅ Đã vào phòng khám! Bạn có thể tiếp nhận và khám bệnh nhân.')
   }
 }
 
@@ -187,7 +207,8 @@ function sendForTests() {
   if (subclinicals.value.ultrasound) ordered.push('ultrasound')
   if (subclinicals.value.ctscan) ordered.push('ctscan')
 
-  axios.put(`/dieu-duong/chuyen-lan-kham/${currentPatient.value.id}?trangThai=CHO_GOI&lanKham=KHAM_LAI`)
+  const serviceNames = ordered.map(t => getTestName(t)).join(',')
+  axios.put(`/dieu-duong/chuyen-lan-kham/${currentPatient.value.id}?trangThai=DANG_XET_NGHIEM&lanKham=DANG_XET_NGHIEM&danhSachDichVu=${encodeURIComponent(serviceNames)}`)
     .then(() => {
       const updatedBookings = props.bookings.map(b => {
         if (b.id === currentPatient.value.id) {
@@ -201,12 +222,12 @@ function sendForTests() {
         return b
       })
       emit('update-bookings', updatedBookings)
-      alert(`📋 Đã gửi bệnh nhân ${currentPatient.value.fullName} đi xét nghiệm: ${ordered.map(t => getTestName(t)).join(', ')}.\nBN sẽ quay lại Làn 2 khi có kết quả.`)
+      alert(`📋 Đã gửi bệnh nhân ${currentPatient.value.fullName} đi xét nghiệm: ${ordered.map(t => getTestName(t)).join(', ')}.\nBN đã được chuyển vào mục "Bệnh nhân đang đi xét nghiệm". Khi có kết quả, Điều dưỡng sẽ bấm chuyển lên Làn 2.`)
       resetExamState()
     })
     .catch(err => {
-      console.error(err)
-      alert('Không thể cập nhật trạng thái chỉ định xét nghiệm!')
+      console.error('Lỗi chỉ định xét nghiệm:', err)
+      alert(err.response?.data?.message || 'Không thể cập nhật trạng thái chỉ định xét nghiệm!')
     })
 }
 

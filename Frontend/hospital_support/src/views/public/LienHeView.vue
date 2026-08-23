@@ -145,77 +145,77 @@ onMounted(() => {
       </button>
     </div>
     <!-- ==================== BANNER ==================== -->
-    <div class="bg-gradient-to-r from-primary-700 via-primary-600 to-primary-800 text-white py-12 md:py-16">
+    <div class="bg-gradient-to-r from-primary-700 via-primary-600 to-primary-800 text-white py-8 sm:py-12 md:py-16">
       <div class="max-w-7xl mx-auto px-4 text-center">
-        <h1 class="text-4xl md:text-5xl font-bold mb-4">Liên Hệ & Góp Ý</h1>
-        <p class="text-xl text-blue-100 max-w-2xl mx-auto leading-relaxed">
+        <h1 class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-3 sm:mb-4 leading-tight">Liên Hệ & Góp Ý</h1>
+        <p class="text-sm sm:text-base md:text-lg text-blue-100 max-w-2xl mx-auto leading-relaxed">
           Đội ngũ chăm sóc khách hàng của bệnh viện luôn sẵn sàng lắng nghe và giải đáp mọi thắc mắc của quý bệnh nhân.
         </p>
       </div>
     </div>
 
-    <div class="max-w-7xl mx-auto px-4 mt-10">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 mt-6 sm:mt-10">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 items-start">
         
         <!-- ==================== CONTACT INFO ==================== -->
-        <div class="space-y-6 animate-slide-in-left">
-          <div class="bg-white p-6 md:p-8 rounded-3xl border border-gray-100 shadow-sm space-y-6">
-            <h2 class="text-3xl font-bold text-gray-800 border-b border-gray-100 pb-3">Thông Tin Liên Hệ</h2>
+        <div class="space-y-4 sm:space-y-6 animate-slide-in-left">
+          <div class="bg-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border border-gray-100 shadow-sm space-y-4 sm:space-y-6">
+            <h2 class="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800 border-b border-gray-100 pb-3">Thông Tin Liên Hệ</h2>
             
             <!-- Address -->
-            <div v-if="diaChi" class="flex gap-4 items-start">
-              <div class="w-12 h-12 rounded-xl bg-primary-100 text-primary-700 flex items-center justify-center flex-shrink-0">
-                <i class="bi bi-geo-alt text-2xl"></i>
+            <div v-if="diaChi" class="flex gap-3 sm:gap-4 items-start">
+              <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-primary-100 text-primary-700 flex items-center justify-center flex-shrink-0">
+                <i class="bi bi-geo-alt text-xl sm:text-2xl"></i>
               </div>
-              <div>
-                <h3 class="text-lg font-bold text-gray-800">Địa chỉ bệnh viện:</h3>
-                <p class="text-base text-gray-600 mt-1 leading-relaxed">{{ diaChi }}</p>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm sm:text-base md:text-lg font-bold text-gray-800">Địa chỉ bệnh viện:</h3>
+                <p class="text-xs sm:text-sm md:text-base text-gray-600 mt-0.5 sm:mt-1 leading-relaxed">{{ diaChi }}</p>
               </div>
             </div>
 
             <!-- Hotline -->
-            <div v-if="soDienThoai" class="flex gap-4 items-start">
-              <div class="w-12 h-12 rounded-xl bg-red-100 text-red-700 flex items-center justify-center flex-shrink-0 animate-pulse">
-                <i class="bi bi-telephone-fill text-2xl"></i>
+            <div v-if="soDienThoai" class="flex gap-3 sm:gap-4 items-start">
+              <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-red-100 text-red-700 flex items-center justify-center flex-shrink-0 animate-pulse">
+                <i class="bi bi-telephone-fill text-xl sm:text-2xl"></i>
               </div>
-              <div>
-                <h3 class="text-lg font-bold text-gray-800">Hotline:</h3>
-                <a :href="`tel:${soDienThoai.replace(/\s+/g, '')}`" class="text-2xl md:text-3xl font-extrabold text-red-600 hover:underline inline-block mt-1">
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm sm:text-base md:text-lg font-bold text-gray-800">Hotline:</h3>
+                <a :href="`tel:${soDienThoai.replace(/\s+/g, '')}`" class="text-xl sm:text-2xl md:text-3xl font-extrabold text-red-600 hover:underline inline-block mt-0.5 sm:mt-1 break-words">
                   {{ soDienThoai }}
                 </a>
               </div>
             </div>
 
             <!-- Email -->
-            <div v-if="contactEmail" class="flex gap-4 items-start">
-              <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                <i class="bi bi-envelope text-2xl"></i>
+            <div v-if="contactEmail" class="flex gap-3 sm:gap-4 items-start">
+              <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+                <i class="bi bi-envelope text-xl sm:text-2xl"></i>
               </div>
-              <div>
-                <h3 class="text-lg font-bold text-gray-800">Hòm thư điện tử:</h3>
-                <a :href="`mailto:${contactEmail}`" class="text-lg text-primary-700 font-semibold hover:underline inline-block mt-1">
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm sm:text-base md:text-lg font-bold text-gray-800">Hòm thư điện tử:</h3>
+                <a :href="`mailto:${contactEmail}`" class="text-sm sm:text-base md:text-lg text-primary-700 font-semibold hover:underline inline-block mt-0.5 sm:mt-1 break-all">
                   {{ contactEmail }}
                 </a>
               </div>
             </div>
 
             <!-- Hours -->
-            <div v-if="gioLamViec" class="flex gap-4 items-start">
-              <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
-                <i class="bi bi-clock text-2xl"></i>
+            <div v-if="gioLamViec" class="flex gap-3 sm:gap-4 items-start">
+              <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
+                <i class="bi bi-clock text-xl sm:text-2xl"></i>
               </div>
-              <div>
-                <h3 class="text-lg font-bold text-gray-800">Thời gian làm việc:</h3>
-                <p class="text-base text-gray-600 mt-1">{{ gioLamViec }}</p>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm sm:text-base md:text-lg font-bold text-gray-800">Thời gian làm việc:</h3>
+                <p class="text-xs sm:text-sm md:text-base text-gray-600 mt-0.5 sm:mt-1">{{ gioLamViec }}</p>
               </div>
             </div>
           </div>
 
           <!-- Map: Hiển thị trực tiếp Google Map iframe tương tác -->
-          <div class="bg-white p-3 md:p-4 rounded-3xl border border-gray-100 shadow-sm overflow-hidden h-[340px] relative">
+          <div class="bg-white p-2.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-gray-100 shadow-sm overflow-hidden h-[260px] sm:h-[340px] relative">
             <iframe
               :src="embedMapSrc"
-              class="w-full h-full rounded-2xl border-0"
+              class="w-full h-full rounded-xl sm:rounded-2xl border-0"
               loading="lazy"
               referrerpolicy="no-referrer-when-downgrade"
               allowfullscreen
@@ -225,12 +225,12 @@ onMounted(() => {
         </div>
 
         <!-- ==================== CONTACT FORM ==================== -->
-        <div class="bg-white p-6 md:p-8 rounded-3xl border border-gray-100 shadow-sm animate-fade-in">
-          <h2 class="text-3xl font-bold text-gray-800 border-b border-gray-100 pb-3 mb-6">Gửi Lời Nhắn Hỗ Trợ</h2>
+        <div class="bg-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border border-gray-100 shadow-sm animate-fade-in">
+          <h2 class="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800 border-b border-gray-100 pb-3 mb-4 sm:mb-6">Gửi Lời Nhắn Hỗ Trợ</h2>
           
-          <form @submit.prevent="submitContact" class="space-y-5">
+          <form @submit.prevent="submitContact" class="space-y-4 sm:space-y-5">
             <div>
-              <label for="contact-name" class="block text-lg font-semibold text-gray-700 mb-2">
+              <label for="contact-name" class="block text-sm sm:text-base md:text-lg font-semibold text-gray-700 mb-1.5 sm:mb-2">
                 Họ và tên của bạn <span class="text-red-500">*</span>
               </label>
               <input
@@ -239,13 +239,13 @@ onMounted(() => {
                 type="text"
                 required
                 placeholder="Nhập đầy đủ họ và tên bạn..."
-                class="w-full px-5 py-3.5 text-lg rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 bg-gray-50/50"
+                class="w-full px-4 sm:px-5 py-2.5 sm:py-3.5 text-sm sm:text-base md:text-lg rounded-xl sm:rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 bg-gray-50/50"
               />
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
-                <label for="contact-phone" class="block text-lg font-semibold text-gray-700 mb-2">
+                <label for="contact-phone" class="block text-sm sm:text-base md:text-lg font-semibold text-gray-700 mb-1.5 sm:mb-2">
                   Số điện thoại <span class="text-red-500">*</span>
                 </label>
                 <input
@@ -254,12 +254,12 @@ onMounted(() => {
                   type="tel"
                   required
                   placeholder="Nhập số điện thoại liên hệ"
-                  class="w-full px-5 py-3.5 text-lg rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 bg-gray-50/50"
+                  class="w-full px-4 sm:px-5 py-2.5 sm:py-3.5 text-sm sm:text-base md:text-lg rounded-xl sm:rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 bg-gray-50/50"
                 />
               </div>
 
               <div>
-                <label for="contact-email" class="block text-lg font-semibold text-gray-700 mb-2">
+                <label for="contact-email" class="block text-sm sm:text-base md:text-lg font-semibold text-gray-700 mb-1.5 sm:mb-2">
                   Địa chỉ Email (Nếu có)
                 </label>
                 <input
@@ -267,41 +267,41 @@ onMounted(() => {
                   v-model="form.email"
                   type="email"
                   placeholder="VD: email@gmail.com"
-                  class="w-full px-5 py-3.5 text-lg rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 bg-gray-50/50"
+                  class="w-full px-4 sm:px-5 py-2.5 sm:py-3.5 text-sm sm:text-base md:text-lg rounded-xl sm:rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 bg-gray-50/50"
                 />
               </div>
             </div>
 
             <div>
-              <label for="contact-title" class="block text-lg font-semibold text-gray-700 mb-2">
-                Chủ đề cần hỏi (Ví dụ: Đặt lịch, Chi phí khám, BHYT)
+              <label for="contact-title" class="block text-sm sm:text-base md:text-lg font-semibold text-gray-700 mb-1.5 sm:mb-2">
+                Chủ đề cần hỏi (Ví dụ: Đặt lịch, BHYT...)
               </label>
               <input
                 id="contact-title"
                 v-model="form.title"
                 type="text"
                 placeholder="Nhập chủ đề bạn quan tâm"
-                class="w-full px-5 py-3.5 text-lg rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 bg-gray-50/50"
+                class="w-full px-4 sm:px-5 py-2.5 sm:py-3.5 text-sm sm:text-base md:text-lg rounded-xl sm:rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 bg-gray-50/50"
               />
             </div>
 
             <div>
-              <label for="contact-msg" class="block text-lg font-semibold text-gray-700 mb-2">
+              <label for="contact-msg" class="block text-sm sm:text-base md:text-lg font-semibold text-gray-700 mb-1.5 sm:mb-2">
                 Nội dung câu hỏi hoặc lời nhắn góp ý <span class="text-red-500">*</span>
               </label>
               <textarea
                 id="contact-msg"
                 v-model="form.message"
-                rows="5"
+                rows="4"
                 required
                 placeholder="Nhập chi tiết câu hỏi hoặc thắc mắc của bạn cần giải đáp..."
-                class="w-full px-5 py-3.5 text-lg rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 resize-none bg-gray-50/50"
+                class="w-full px-4 sm:px-5 py-2.5 sm:py-3.5 text-sm sm:text-base md:text-lg rounded-xl sm:rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 resize-none bg-gray-50/50"
               ></textarea>
             </div>
 
             <button
               type="submit"
-              class="w-full btn-primary !py-4.5 !text-xl !rounded-2xl shadow-lg mt-4"
+              class="w-full btn-primary !py-3 sm:!py-4 !text-base sm:!text-lg !rounded-xl sm:!rounded-2xl shadow-lg mt-2"
             >
               <i class="bi bi-send-fill mr-1.5"></i> Gửi Tin Nhắn Cho Chúng Tôi
             </button>

@@ -91,6 +91,12 @@ function selectExistingMedicine(event) {
   importForm.value.soLuongToiThieu = medicine.soLuongToiThieu || 10
 }
 
+const todayStr = computed(() => {
+  const d = new Date()
+  d.setDate(d.getDate() + 1)
+  return d.toISOString().split('T')[0]
+})
+
 function submitImport() {
   if (!importForm.value.name.trim()) {
     alert('Vui lòng nhập tên dược phẩm!')
@@ -104,6 +110,19 @@ function submitImport() {
 
   if (!importForm.value.soLo.trim()) {
     alert('Vui lòng nhập số lô!')
+    return
+  }
+
+  if (!importForm.value.expiryDate) {
+    alert('Vui lòng chọn hạn sử dụng!')
+    return
+  }
+
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const expDate = new Date(importForm.value.expiryDate)
+  if (expDate <= today) {
+    alert('Hạn sử dụng của thuốc phải ở tương lai, không được ở trong quá khứ hoặc hôm nay!')
     return
   }
 
@@ -248,7 +267,7 @@ function submitImport() {
           </div>
           <div>
             <label for="med-exp-import" class="block text-xs text-gray-400 font-bold uppercase mb-1">Hạn sử dụng (HSD)</label>
-            <input id="med-exp-import" type="date" v-model="importForm.expiryDate" required class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400 rounded-xl" />
+            <input id="med-exp-import" type="date" :min="todayStr" v-model="importForm.expiryDate" required class="w-full px-3 py-2.5 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400 rounded-xl" />
           </div>
         </div>
 

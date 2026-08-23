@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,6 +32,9 @@ public class NhapKhoThuocServiceImpl implements NhapKhoThuocService {
     @Transactional
     @Override
     public NhapKhoThuoc save(NhapKhoThuoc nhapKhoThuoc) {
+        if (nhapKhoThuoc.getHanSuDung() != null && !nhapKhoThuoc.getHanSuDung().isAfter(LocalDate.now())) {
+            throw new RuntimeException("Hạn sử dụng thuốc phải lớn hơn ngày hiện tại!");
+        }
 
         Thuoc thuoc;
 
