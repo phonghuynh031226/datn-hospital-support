@@ -15,6 +15,7 @@ import java.util.Map;
 public class YeuCauDichVuController {
 
     private final YeuCauDichVuRepository yeuCauDichVuRepository;
+    private final com.poly.hospital_support.service.WebSocketNotificationService wsNotificationService;
 
     @GetMapping
     public ResponseEntity<List<YeuCauDichVu>> getAll() {
@@ -46,6 +47,7 @@ public class YeuCauDichVuController {
         }
 
         yeuCauDichVuRepository.save(ycdv);
+        wsNotificationService.notifyLabRequestChange("LAB_REQUEST_UPDATED", ycdv);
         return ResponseEntity.ok(Map.of("message", "Cập nhật trạng thái dịch vụ thành công", "data", ycdv));
     }
 }

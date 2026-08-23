@@ -456,27 +456,27 @@ function triggerSubmit() {
 
   const f = form.value
   
-  const todayStr = getTodayString()
-  if (f.date < todayStr) {
-    showAlert('Không thể chọn ngày khám ở quá khứ!', 'error')
-    return
-  }
+  // const todayStr = getTodayString()
+  // if (f.date < todayStr) {
+  //   showAlert('Không thể chọn ngày khám ở quá khứ!', 'error')
+  //   return
+  // }
   
-  if (f.date === todayStr && f.timeSlot) {
-    const startTimeStr = f.timeSlot.split(' - ')[0]
-    const [hourStr, minuteStr] = startTimeStr.split(':')
-    const startHour = parseInt(hourStr)
-    const startMinute = parseInt(minuteStr)
+  // if (f.date === todayStr && f.timeSlot) {
+  //   const startTimeStr = f.timeSlot.split(' - ')[0]
+  //   const [hourStr, minuteStr] = startTimeStr.split(':')
+  //   const startHour = parseInt(hourStr)
+  //   const startMinute = parseInt(minuteStr)
     
-    const now = new Date()
-    const currentHour = now.getHours()
-    const currentMinute = now.getMinutes()
+  //   const now = new Date()
+  //   const currentHour = now.getHours()
+  //   const currentMinute = now.getMinutes()
     
-    if (startHour < currentHour || (startHour === currentHour && startMinute <= currentMinute)) {
-      showAlert('Khung giờ này đã trôi qua, vui lòng chọn khung giờ khác!', 'error')
-      return
-    }
-  }
+  //   if (startHour < currentHour || (startHour === currentHour && startMinute <= currentMinute)) {
+  //     showAlert('Khung giờ này đã trôi qua, vui lòng chọn khung giờ khác!', 'error')
+  //     return
+  //   }
+  // }
 
   if (f.bookingType === 'Khám mới') {
     if (!f.fullName || !f.phone || !f.department || !f.date || !f.timeSlot) {

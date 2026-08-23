@@ -11,6 +11,8 @@ import BacSiSchedule from './BacSiSchedule.vue'
 import BacSiPerformance from './BacSiPerformance.vue'
 import BacSiProfile from './BacSiProfile.vue'
 
+import wsService from '../../services/websocket'
+
 const activeMenu = ref('checkup') // checkup, history, schedule, performance, profile
 
 /* ========== PROFILE STATE ========== */
@@ -37,17 +39,23 @@ const doctorRoom = ref('Đang tải...')
 const currentDoctorName = ref('')
 
 let pollTimer = null
+let wsUnsubs = []
 
 onMounted(() => {
   loadPatients()
   loadDoctorSchedule()
   loadProfile()
   loadMedicalHistory()
-  pollTimer = setInterval(() => { loadPatients() }, 2000)
+  pollTimer = setInterval(() => { loadPatients() }, 5000)
+
+  // Realtime WebSocket subscriptions
+  wsUnsubs.push(wsService.subscribe('/topic/bac-si', () => { loadPatients() }))
+  wsUnsubs.push(wsService.subscribe('/topic/xet-nghiem', () => { loadPatients() }))
 })
 
 onUnmounted(() => {
   if (pollTimer) clearInterval(pollTimer)
+  wsUnsubs.forEach(unsub => unsub())
 })
 
 async function loadProfile() {
@@ -158,10 +166,11 @@ async function loadPatients() {
     const user = JSON.parse(userJson)
     const userName = user.hoTen || user.fullName || user.name || ''
     
-    // 1. Tải danh sách lịch hẹn đặt trước từ API
+    // 1. Tải danh sách lịch hẹn đặt trước từ API (chỉ lấy lịch trong ngày hôm nay)
+    const todayStr = new Date().toISOString().split('T')[0]
     const resHen = await axios.get('/dieu-duong/lich-hen')
     const mapped = resHen.data
-      .filter(lh => lh.doctorName === userName)
+      .filter(lh => lh.doctorName === userName && (lh.ngayHen === todayStr || !lh.ngayHen))
       .map(lh => {
         const isPaid = lh.soThuTu != null || lh.trangThai === 'DA_XAC_NHAN';
         const paymentStatus = isPaid ? 'Đã thanh toán' : 'Chưa thanh toán';

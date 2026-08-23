@@ -2,7 +2,8 @@
 
 import { notify as alert, promptDialog as prompt } from '../../services/notification'
 import axios from '../../services/api'
-import { ref, computed, onMounted, watch, nextTick } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue';
+import wsService from '../../services/websocket'
 
 import DuocSiQueue from './DuocSiQueue.vue'
 import DuocSiSchedule from './DuocSiSchedule.vue'
@@ -1225,6 +1226,29 @@ const createVNPayPayment = async () => {
   }
 }
 
+let wsUnsubs = []
+let pollTimer = null
+
+onMounted(async () => {
+  await loadStock()
+  await loadPrescriptions()
+  await handleVNPayCallback()
+
+  // Realtime WebSocket subscription
+  wsUnsubs.push(wsService.subscribe('/topic/duoc-si', async () => {
+    await loadStock()
+    await loadPrescriptions()
+  }))
+
+  pollTimer = setInterval(async () => {
+    await loadPrescriptions()
+  }, 10000)
+})
+
+onUnmounted(() => {
+  if (pollTimer) clearInterval(pollTimer)
+  wsUnsubs.forEach(unsub => unsub())
+})
 
 </script>
 
@@ -1562,8 +1586,8 @@ const createVNPayPayment = async () => {
             <div v-else-if="currentDispenseStep === 'verify'" class="space-y-6 flex-1 flex flex-col justify-between">
               <div class="space-y-6">
                 <div class="flex justify-between items-center border-b border-blue-50 pb-2">
-                  <h4 class="text-xs font-bold text-blue-700 uppercase tracking-wider">Bước 2: Soạn thuốc & Nhập số lượng thực tế cấp phát:</h4>
-                  <span class="text-[10px] text-slate-450 font-medium">* Bác có thể sửa số lượng nếu cấp lẻ hoặc hết thuốc</span>
+                  <h4 class="text-xs font-bold text-blue-700 uppercase tracking-wider">Bước 2: Soạn thuốc & Kiểm tra tồn kho cấp phát:</h4>
+                  <span class="text-[10px] text-slate-450 font-medium">* Dược sĩ phát đúng và đủ số lượng theo đơn chỉ định của Bác sĩ</span>
                 </div>
 
                 <!-- Medicines verification table -->
@@ -1589,12 +1613,9 @@ const createVNPayPayment = async () => {
                         </td>
                         <td class="py-3 px-3 text-center">
                           <div class="flex items-center justify-center gap-1">
-                            <input 
-                              type="number" 
-                              min="0" 
-                              v-model.number="m.verifiedQty"
-                              class="w-16 bg-blue-50/50 border border-blue-100 rounded-lg p-1.5 text-center text-blue-750 font-bold text-xs font-mono focus:outline-none focus:border-blue-400"
-                            />
+                            <span class="inline-block bg-blue-50 border border-blue-200 rounded-lg px-2.5 py-1 text-center text-blue-750 font-bold text-xs font-mono">
+                              {{ m.qty }}
+                            </span>
                             <span class="text-[10px] text-slate-500">{{ m.unit }}</span>
                           </div>
                         </td>
