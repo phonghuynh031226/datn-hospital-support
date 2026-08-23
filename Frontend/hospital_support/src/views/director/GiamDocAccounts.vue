@@ -43,7 +43,31 @@ function showToast(message, type = 'success') {
   }, 3000)
 }
 
+function isDirector(account) {
+  const role = String(
+    account?.role ??
+    account?.vaiTro ??
+    ''
+  )
+    .trim()
+    .toUpperCase()
+
+  return (
+    role === 'GIÁM ĐỐC' ||
+    role === 'GIAM_DOC' ||
+    role === 'GIAM DOC'
+  )
+}
+
 async function toggleAccountStatus(account) {
+  if (isDirector(account)) {
+    showToast(
+      'Không thể khóa tài khoản Giám đốc',
+      'error'
+    )
+    return
+  }
+
   const isActive =
     account.status === 'Hoạt động'
 
@@ -200,7 +224,15 @@ async function toggleAccountStatus(account) {
               </td>
 
               <td class="py-4 px-6 text-center">
+                <span
+                  v-if="isDirector(account)"
+                  class="inline-flex items-center text-xs font-bold py-1.5 px-3 rounded-lg bg-gray-100 text-gray-500 border border-gray-200"
+                >
+                  Không thể khóa
+                </span>
+
                 <button
+                  v-else
                   type="button"
                   @click="toggleAccountStatus(account)"
                   :disabled="updatingId === account.id"

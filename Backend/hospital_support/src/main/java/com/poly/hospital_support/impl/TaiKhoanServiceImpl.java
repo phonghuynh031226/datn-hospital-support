@@ -118,6 +118,19 @@ public class TaiKhoanServiceImpl
                                 )
                         );
 
+        // Không cho phép khóa tài khoản Giám đốc.
+        // Nếu dữ liệu cũ đang khóa thì vẫn cho phép mở lại bằng trạng thái = 1.
+        if (
+                "GIAM_DOC".equalsIgnoreCase(
+                        taiKhoan.getVaiTro()
+                )
+                        && trangThai == 0
+        ) {
+            throw new RuntimeException(
+                    "Không thể khóa tài khoản Giám đốc"
+            );
+        }
+
         taiKhoan.setTrangThai(
                 trangThai.byteValue()
         );
