@@ -41,6 +41,15 @@ public class DonThuoc {
     @Column(name = "tong_tien", columnDefinition = "DECIMAL(12,2) DEFAULT 0")
     private BigDecimal tongTien;
 
+    @Column(name = "phuong_thuc_thanh_toan", length = 30)
+    private String phuongThucThanhToan;
+
+    @Column(name = "ma_giao_dich", length = 100)
+    private String maGiaoDich;
+
+    @Column(name = "ngay_thanh_toan")
+    private LocalDateTime ngayThanhToan;
+
     @Column(name = "ngay_tao", insertable = false, updatable = false,
             columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime ngayTao;

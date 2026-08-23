@@ -109,15 +109,15 @@ onUnmounted(() => {
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between">
         <!-- Logo -->
-        <RouterLink to="/" class="flex items-center gap-3 group" @click="closeMobileMenu">
+        <RouterLink to="/" class="flex items-center gap-2.5 sm:gap-3 group min-w-0" @click="closeMobileMenu">
           <img 
             v-if="logoUrl"
             :src="logoUrl" 
             alt="Logo" 
-            class="w-11 h-11 object-contain rounded-xl shadow-md group-hover:shadow-lg transition-shadow duration-300 bg-white p-0.5" 
+            class="w-9 h-9 sm:w-11 sm:h-11 object-contain rounded-xl shadow-sm sm:shadow-md group-hover:shadow-lg transition-shadow duration-300 bg-white p-0.5 flex-shrink-0" 
           />
-          <div class="hidden sm:block">
-            <h1 class="text-lg font-bold text-primary-800 leading-tight">{{ hospitalName }}</h1>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base md:text-lg font-bold text-primary-800 leading-tight truncate max-w-[200px] xs:max-w-[240px] sm:max-w-none">{{ hospitalName }}</h1>
           </div>
         </RouterLink>
 
@@ -337,19 +337,19 @@ onUnmounted(() => {
     <Transition
       enter-active-class="transition-all duration-300 ease-out"
       enter-from-class="opacity-0 -translate-y-2 max-h-0"
-      enter-to-class="opacity-100 translate-y-0 max-h-[500px]"
+      enter-to-class="opacity-100 translate-y-0 max-h-[85vh]"
       leave-active-class="transition-all duration-200 ease-in"
-      leave-from-class="opacity-100 translate-y-0 max-h-[500px]"
+      leave-from-class="opacity-100 translate-y-0 max-h-[85vh]"
       leave-to-class="opacity-0 -translate-y-2 max-h-0"
     >
-      <div v-if="isMobileMenuOpen" class="lg:hidden overflow-hidden border-t border-gray-100 bg-white">
+      <div v-if="isMobileMenuOpen" class="lg:hidden overflow-y-auto max-h-[85vh] border-t border-gray-100 bg-white shadow-2xl">
         <div class="px-4 py-4 space-y-1">
           <RouterLink
             v-for="link in navLinks"
             :key="link.to"
             :to="link.to"
-            class="block px-4 py-3 rounded-lg text-base font-medium text-gray-600 hover:text-primary-700 hover:bg-primary-50 transition-all"
-            active-class="!text-primary-700 !bg-primary-50"
+            class="flex items-center px-4 py-3 rounded-xl text-base font-medium text-gray-700 hover:text-primary-700 hover:bg-primary-50 transition-all min-h-[44px]"
+            active-class="!text-primary-700 !bg-primary-50 !font-bold"
             @click="closeMobileMenu"
           >
             {{ link.name }}
@@ -358,30 +358,30 @@ onUnmounted(() => {
           <template v-if="isLoggedIn && currentUser?.role === 'patient'">
             <RouterLink
               to="/ho-so"
-              class="block px-4 py-3 rounded-lg text-base font-medium text-gray-700 hover:text-primary-700 hover:bg-primary-50 transition-all"
-              active-class="!text-primary-700 !bg-primary-50 font-bold"
+              class="flex items-center px-4 py-3 rounded-xl text-base font-medium text-gray-700 hover:text-primary-700 hover:bg-primary-50 transition-all min-h-[44px]"
+              active-class="!text-primary-700 !bg-primary-50 !font-bold"
               @click="closeMobileMenu"
             >
-              <i class="bi bi-person-badge text-primary-600 mr-2"></i> Trang cá nhân & Y bạ
+              <i class="bi bi-person-badge text-primary-600 mr-2.5 text-lg"></i> Trang cá nhân & Y bạ
             </RouterLink>
           </template>
 
-          <div class="pt-3 space-y-2 border-t border-gray-100 mt-3">
+          <div class="pt-3 space-y-2.5 border-t border-gray-100 mt-3">
             <template v-if="!isLoggedIn">
               <RouterLink
                 to="/dat-lich"
-                class="btn-primary w-full !text-sm"
+                class="btn-primary w-full !text-base !py-3 !rounded-xl"
                 @click="closeMobileMenu"
               >
-                <i class="bi bi-calendar-check"></i>
+                <i class="bi bi-calendar-check mr-1.5"></i>
                 Đặt lịch khám
               </RouterLink>
               <RouterLink
                 to="/dang-nhap"
-                class="btn-outline w-full !text-sm"
+                class="btn-outline w-full !text-base !py-3 !rounded-xl"
                 @click="closeMobileMenu"
               >
-                <i class="bi bi-person"></i>
+                <i class="bi bi-person mr-1.5"></i>
                 Đăng nhập
               </RouterLink>
             </template>
@@ -391,64 +391,64 @@ onUnmounted(() => {
               <RouterLink
                 v-if="currentUser.role === 'patient'"
                 to="/dat-lich"
-                class="btn-primary w-full !text-sm bg-emerald-600"
+                class="btn-primary w-full !text-base !py-3 !rounded-xl bg-emerald-600 hover:bg-emerald-700"
                 @click="closeMobileMenu"
               >
-                Đặt khám ngay
+                <i class="bi bi-calendar2-check mr-1.5"></i> Đặt khám ngay
               </RouterLink>
               
               <RouterLink
                 v-else-if="currentUser.role === 'nurse'"
                 to="/dieu-duong"
-                class="btn-primary w-full !text-sm bg-indigo-600"
+                class="btn-primary w-full !text-base !py-3 !rounded-xl bg-indigo-600 hover:bg-indigo-700"
                 @click="closeMobileMenu"
               >
-                Đội ngũ Điều dưỡng
+                <i class="bi bi-speedometer2 mr-1.5"></i> Đội ngũ Điều dưỡng
               </RouterLink>
               
               <RouterLink
                 v-else-if="currentUser.role === 'doctor'"
                 to="/bac-si-dashboard"
-                class="btn-primary w-full !text-sm bg-sky-600"
+                class="btn-primary w-full !text-base !py-3 !rounded-xl bg-sky-600 hover:bg-sky-700"
                 @click="closeMobileMenu"
               >
-                Phòng Khám Bác sĩ
+                <i class="bi bi-heart-pulse mr-1.5"></i> Phòng Khám Bác sĩ
               </RouterLink>
 
               <RouterLink
                 v-else-if="currentUser.role === 'pharmacist'"
                 to="/duoc-si"
-                class="btn-primary w-full !text-sm bg-teal-600"
+                class="btn-primary w-full !text-base !py-3 !rounded-xl bg-teal-600 hover:bg-teal-700"
                 @click="closeMobileMenu"
               >
-                Quầy Dược sĩ
+                <i class="bi bi-capsule mr-1.5"></i> Quầy Dược sĩ
               </RouterLink>
 
               <RouterLink
                 v-else-if="currentUser.role === 'warehouse'"
                 to="/kho-thuoc"
-                class="btn-primary w-full !text-sm bg-amber-600"
+                class="btn-primary w-full !text-base !py-3 !rounded-xl bg-amber-600 hover:bg-amber-700"
                 @click="closeMobileMenu"
               >
-                Kho Dược phẩm
+                <i class="bi bi-box-seam mr-1.5"></i> Kho Dược phẩm
               </RouterLink>
 
               <RouterLink
                 v-else-if="currentUser.role === 'director'"
                 to="/giam-doc"
-                class="btn-primary w-full !text-sm bg-purple-600"
+                class="btn-primary w-full !text-base !py-3 !rounded-xl bg-purple-600 hover:bg-purple-700"
                 @click="closeMobileMenu"
               >
-                Giám đốc Bệnh viện
+                <i class="bi bi-buildings mr-1.5"></i> Giám đốc Bệnh viện
               </RouterLink>
 
-              <div class="flex items-center justify-between px-4 py-2 border rounded-xl bg-gray-50">
-                <span class="text-sm font-semibold text-gray-700 truncate">
+              <div class="flex items-center justify-between px-4 py-2.5 border rounded-xl bg-gray-50 mt-2">
+                <span class="text-sm font-semibold text-gray-700 truncate max-w-[200px]">
                   {{ currentUser.fullName || 'Nhân viên y tế' }}
                 </span>
                 <button 
                   @click="handleLogout" 
-                  class="text-red-500 font-bold text-sm hover:underline"
+                  class="text-red-500 font-bold text-sm hover:underline px-2 py-1"
                 >
                   Đăng xuất
                 </button>

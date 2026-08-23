@@ -114,8 +114,16 @@ async function loadDieuDuongBookings(showLoadingIndicator = false) {
         status = 'Đang khám';
       } else if (lh.soThuTuTrangThai === 'HOAN_THANH') {
         status = 'Đã khám';
+      } else if (
+        lh.soThuTuTrangThai === 'DANG_XET_NGHIEM' || 
+        lh.soThuTuTrangThai === 'CHO_XET_NGHIEM' || 
+        lh.lanKham === 'DANG_XET_NGHIEM' || 
+        lh.lanKham === 'XET_NGHIEM' ||
+        lh.lanKham === 'CHO_XET_NGHIEM'
+      ) {
+        status = 'Đi xét nghiệm';
       } else if (lh.soThuTuTrangThai === 'CHO_GOI') {
-        if (lh.lanKham === 'KHAM_LAI') {
+        if (lh.lanKham === 'TAI_KHAM' || lh.lanKham === 'DOC_KQ' || lh.lanKham === 'LAN_2') {
           status = 'Làn 2';
         } else {
           status = 'Làn 1';
@@ -153,6 +161,9 @@ async function loadDieuDuongBookings(showLoadingIndicator = false) {
 
 const filteredCheckinList = computed(() => {
   return localBookings.value.filter(item => {
+    // 0. Bỏ qua các lịch hẹn đã bị hủy
+    if (item.status === 'Đã hủy') return false
+
     // 1. Lọc theo ngày được chọn (Đã tạm thời bỏ để phục vụ test chức năng)
     // if (selectedDate.value && item.date !== selectedDate.value) return false
 
@@ -264,7 +275,7 @@ async function registerWalkInAtCounter() {
 </script>
 
 <template>
-  <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 animate-fade-in bg-gray-50 p-6 md:p-8 min-h-[calc(100vh-112px)] relative">
+  <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 animate-fade-in bg-gray-50 p-6 md:p-8 min-h-[calc(100vh-112px)] relative pb-24">
 
     <!-- FLOATING TOAST NOTIFICATION -->
     <transition name="fade">
@@ -430,70 +441,70 @@ async function registerWalkInAtCounter() {
 
     <!-- WALK-IN REGISTRATION FORM -->
     <div class="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
-      <div class="p-6 border-b border-gray-100 bg-gray-50/50">
+      <div class="p-5 border-b border-gray-100 bg-gray-50/50">
         <h3 class="text-base font-black text-gray-800 flex items-center"><i class="bi bi-person-plus-fill mr-2 text-emerald-600"></i>Đăng ký khám tại quầy</h3>
-        <p class="text-xs text-gray-400 mt-1">Thu phí trực tiếp và cấp số + phòng khám cho bệnh nhân đăng ký tại chỗ.</p>
+        <p class="text-xs text-gray-400 mt-0.5">Thu phí trực tiếp và cấp số + phòng khám cho bệnh nhân đăng ký tại chỗ.</p>
       </div>
 
-      <div class="p-6 space-y-4 flex-1">
+      <div class="p-5 space-y-3 flex-1">
         <div>
-          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Họ và tên (*)</label>
+          <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">Họ và tên (*)</label>
           <input 
             v-model="walkInForm.fullName" 
             type="text" 
             placeholder="Nhập họ và tên..." 
-            class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white transition-all" 
+            class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white transition-all" 
           />
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Giới tính</label>
+            <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">Giới tính</label>
             <select 
               v-model="walkInForm.gender" 
-              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white"
+              class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white"
             >
               <option>Nam</option>
               <option>Nữ</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Số điện thoại (*)</label>
+            <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">Số điện thoại (*)</label>
             <input 
               v-model="walkInForm.phone" 
               type="text" 
               placeholder="Nhập số điện thoại" 
-              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white transition-all" 
+              class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white transition-all" 
             />
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Địa chỉ</label>
+          <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">Địa chỉ</label>
           <input 
             v-model="walkInForm.address" 
             type="text" 
             placeholder="Nhập địa chỉ..." 
-            class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white transition-all" 
+            class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white transition-all" 
           />
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Chuyên khoa khám (*)</label>
+            <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">Chuyên khoa khám (*)</label>
             <select 
               v-model="walkInForm.department" 
-              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white"
+              class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white"
             >
               <option v-for="d in departmentList" :key="d.id" :value="d.tenKhoa">{{ d.tenKhoa }}</option>
             </select>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Chọn bác sĩ</label>
+            <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">Chọn bác sĩ</label>
             <select 
               v-model="walkInForm.doctor" 
-              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white"
+              class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white"
             >
               <option v-for="doc in walkInDoctors" :key="doc.id || 'any'" :value="doc.hoTen">{{ doc.hoTen }}</option>
             </select>
@@ -501,23 +512,23 @@ async function registerWalkInAtCounter() {
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Triệu chứng lâm sàng</label>
+          <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">Triệu chứng lâm sàng</label>
           <textarea 
             v-model="walkInForm.symptoms" 
-            rows="3" 
+            rows="2" 
             placeholder="Mô tả triệu chứng..." 
-            class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-600 focus:bg-white transition-all"
+            class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-600 focus:bg-white transition-all"
           ></textarea>
         </div>
       </div>
 
-      <div class="p-6 bg-gray-50/50 border-t border-gray-100">
+      <div class="p-5 bg-gray-50/50 border-t border-gray-100">
         <button 
           @click="registerWalkInAtCounter" 
-          class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-xs rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2"
+          class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
         >
           <i class="bi bi-wallet2 text-base"></i>
-          Thu phí & Cấp số khám tại chỗ
+          Đăng ký & Cấp số khám tại chỗ
         </button>
       </div>
     </div>

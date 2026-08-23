@@ -20,6 +20,15 @@ public class BenhAnServiceImpl implements BenhAnService {
     }
 
     @Override
+    public List<BenhAn> getDoctorMedicalHistory(Integer doctorId, String search) {
+        String keyword = search != null ? search.trim() : null;
+        if (doctorId == null) {
+            return benhAnRepository.findAllOrderByNgayTaoDesc();
+        }
+        return benhAnRepository.findByDoctorIdAndSearch(doctorId, keyword);
+    }
+
+    @Override
     public BenhAn getMedicalRecordById(Integer id) {
         return benhAnRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Bệnh án không tồn tại!"));

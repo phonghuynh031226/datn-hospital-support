@@ -76,15 +76,15 @@ onMounted(() => {
 <template>
   <footer class="bg-gray-900 text-gray-300">
     <!-- Main Footer -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-8">
 
         <!-- Quick Links -->
         <div>
-          <h4 class="text-white font-semibold text-base mb-5 relative pl-3 before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1 before:bg-primary-500 before:rounded-full">
+          <h4 class="text-white font-semibold text-base mb-4 sm:mb-5 relative pl-3 before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1 before:bg-primary-500 before:rounded-full">
             Liên kết nhanh
           </h4>
-          <ul class="space-y-3">
+          <ul class="space-y-2.5 sm:space-y-3">
             <li v-for="link in quickLinks" :key="link.to">
               <RouterLink
                 :to="link.to"
@@ -108,10 +108,10 @@ onMounted(() => {
 
         <!-- Departments -->
         <div>
-          <h4 class="text-white font-semibold text-base mb-5 relative pl-3 before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1 before:bg-primary-500 before:rounded-full">
+          <h4 class="text-white font-semibold text-base mb-4 sm:mb-5 relative pl-3 before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1 before:bg-primary-500 before:rounded-full">
             Chuyên khoa
           </h4>
-          <ul class="space-y-3">
+          <ul class="space-y-2.5 sm:space-y-3">
             <li v-for="dept in departments" :key="dept.id">
               <span class="text-sm text-gray-400 flex items-center gap-2">
                 <i class="bi bi-chevron-right text-xs text-primary-500"></i>
@@ -123,15 +123,15 @@ onMounted(() => {
 
         <!-- Contact Info -->
         <div>
-          <h4 class="text-white font-semibold text-base mb-5 relative pl-3 before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1 before:bg-primary-500 before:rounded-full">
+          <h4 class="text-white font-semibold text-base mb-4 sm:mb-5 relative pl-3 before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1 before:bg-primary-500 before:rounded-full">
             Thông tin liên hệ
           </h4>
-          <ul class="space-y-4">
+          <ul class="space-y-3.5 sm:space-y-4">
             <li v-if="diaChi" class="flex items-start gap-3">
               <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center flex-shrink-0 mt-0.5">
                 <i class="bi bi-geo-alt text-primary-400 text-sm"></i>
               </div>
-              <span class="text-sm text-gray-400">
+              <span class="text-sm text-gray-400 leading-relaxed">
                 {{ diaChi }}
               </span>
             </li>
@@ -140,7 +140,7 @@ onMounted(() => {
                 <i class="bi bi-telephone text-primary-400 text-sm"></i>
               </div>
               <div>
-                <a :href="`tel:${soDienThoai.replace(/\s+/g, '')}`" class="text-sm text-gray-400 hover:text-primary-400 transition-colors">
+                <a :href="`tel:${soDienThoai.replace(/\s+/g, '')}`" class="text-sm text-gray-400 hover:text-primary-400 transition-colors font-medium">
                   Hotline: {{ soDienThoai }}
                 </a>
               </div>
@@ -149,7 +149,7 @@ onMounted(() => {
               <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center flex-shrink-0">
                 <i class="bi bi-envelope text-primary-400 text-sm"></i>
               </div>
-              <a :href="`mailto:${email}`" class="text-sm text-gray-400 hover:text-primary-400 transition-colors">
+              <a :href="`mailto:${email}`" class="text-sm text-gray-400 hover:text-primary-400 transition-colors break-all">
                 {{ email }}
               </a>
             </li>
@@ -167,20 +167,20 @@ onMounted(() => {
     <!-- Bottom Bar -->
     <div class="border-t border-gray-800">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
-          <RouterLink to="/" class="flex items-center gap-3 group">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 text-center sm:text-left">
+          <RouterLink to="/" class="flex items-center gap-2.5 sm:gap-3 group">
             <img 
               v-if="logoUrl"
               :src="logoUrl" 
               alt="Logo" 
-              class="w-9 h-9 object-contain rounded-lg shadow-md group-hover:shadow-lg transition-shadow duration-300 bg-white p-0.5" 
+              class="w-8 h-8 sm:w-9 sm:h-9 object-contain rounded-lg shadow-md group-hover:shadow-lg transition-shadow duration-300 bg-white p-0.5" 
             />
-            <span class="text-white font-semibold text-sm">{{ hospitalName }}</span>
+            <span class="text-white font-semibold text-xs sm:text-sm truncate max-w-[220px] sm:max-w-none">{{ hospitalName }}</span>
           </RouterLink>
-          <p class="text-sm text-gray-500 text-center">
+          <p class="text-xs sm:text-sm text-gray-500 text-center">
             &copy; {{ currentYear }} {{ hospitalName }}. All rights reserved.
           </p>
-          <div class="flex gap-4 text-sm text-gray-500">
+          <div class="flex gap-4 text-xs sm:text-sm text-gray-500">
             <a href="#" class="hover:text-primary-400 transition-colors">Chính sách bảo mật</a>
             <a href="#" class="hover:text-primary-400 transition-colors">Điều khoản sử dụng</a>
           </div>

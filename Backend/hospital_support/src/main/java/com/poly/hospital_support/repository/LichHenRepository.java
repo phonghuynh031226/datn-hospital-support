@@ -21,6 +21,10 @@ public interface LichHenRepository
             Integer taiKhoanId
     );
 
+    boolean existsByBenhNhanIdAndTrangThai(
+            Integer benhNhanId, String trangThai
+    );
+
     long countByNgayHen(
             LocalDate ngayHen
     );
@@ -31,6 +35,52 @@ public interface LichHenRepository
 
     List<LichHen> findByBacSiIdAndNgayHenAndTrangThaiNot(
             Integer doctorId, LocalDate ngayHen, String trangThai
+    );
+
+    @Query("""
+        SELECT COUNT(lh) > 0
+        FROM LichHen lh
+        WHERE lh.benhNhan.id = :benhNhanId
+          AND lh.ngayHen = :ngayHen
+          AND lh.khungGio = :khungGio
+          AND lh.trangThai <> 'DA_HUY'
+          AND NOT EXISTS (
+              SELECT 1 FROM SoThuTu stt WHERE stt.lichHen.id = lh.id AND stt.trangThai = 'HOAN_THANH'
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM BenhAn ba WHERE ba.lichHen.id = lh.id AND ba.trangThai = 'HOAN_THANH'
+          )
+          AND (:excludeId IS NULL OR lh.id <> :excludeId)
+    """)
+    boolean existsDuplicatePatientSlot(
+            @Param("benhNhanId") Integer benhNhanId,
+            @Param("ngayHen") LocalDate ngayHen,
+            @Param("khungGio") String khungGio,
+            @Param("excludeId") Integer excludeId
+    );
+
+    @Query("""
+        SELECT COUNT(lh) > 0
+        FROM LichHen lh
+        WHERE lh.benhNhan.id = :benhNhanId
+          AND lh.bacSi.id = :bacSiId
+          AND lh.ngayHen = :ngayHen
+          AND lh.khungGio = :khungGio
+          AND lh.trangThai <> 'DA_HUY'
+          AND NOT EXISTS (
+              SELECT 1 FROM SoThuTu stt WHERE stt.lichHen.id = lh.id AND stt.trangThai = 'HOAN_THANH'
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM BenhAn ba WHERE ba.lichHen.id = lh.id AND ba.trangThai = 'HOAN_THANH'
+          )
+          AND (:excludeId IS NULL OR lh.id <> :excludeId)
+    """)
+    boolean existsDuplicatePatientDoctorOnDate(
+            @Param("benhNhanId") Integer benhNhanId,
+            @Param("bacSiId") Integer bacSiId,
+            @Param("ngayHen") LocalDate ngayHen,
+            @Param("khungGio") String khungGio,
+            @Param("excludeId") Integer excludeId
     );
 
     @Query("""

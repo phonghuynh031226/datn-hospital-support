@@ -90,7 +90,10 @@ public class VNPayServiceImpl implements VNPayService {
                 : "vn";
         vnp_Params.put("vnp_Locale", locale);
 
-        vnp_Params.put("vnp_ReturnUrl", vnPayConfig.getVnpReturnUrl());
+        String returnUrl = request.getReturnUrl() != null && !request.getReturnUrl().trim().isEmpty()
+                ? request.getReturnUrl().trim()
+                : vnPayConfig.getVnpReturnUrl();
+        vnp_Params.put("vnp_ReturnUrl", returnUrl);
 
         String ipAddr = VNPayConfig.getIpAddress(servletRequest);
         vnp_Params.put("vnp_IpAddr", ipAddr);
