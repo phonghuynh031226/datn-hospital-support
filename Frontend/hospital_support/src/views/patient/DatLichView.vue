@@ -2,6 +2,7 @@
 import { ref, onMounted, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from '../../services/api'
+import { isSlotOpenAt } from '../../utils/bookingTime'
 
 const router = useRouter()
 
@@ -60,7 +61,7 @@ function showAlert(message, type = 'error') {
 }
 
 function hideAlert() {
-  alertState.value.show = false
+  alertState.value = { show: false, type: 'error', message: '' }
 }
 
 const departmentList = ref([])
@@ -142,18 +143,7 @@ const availableTimeSlots = computed(() => {
   const currentHour = now.getHours()
   const currentMinute = now.getMinutes()
 
-  return baseSlots.filter(slot => {
-    const startTimeStr = slot.split(' - ')[0]
-    const [hourStr, minuteStr] = startTimeStr.split(':')
-    const startHour = parseInt(hourStr)
-    const startMinute = parseInt(minuteStr)
-
-    if (startHour > currentHour) return true
-    if (startHour === currentHour) {
-      return startMinute > currentMinute
-    }
-    return false
-  })
+  return baseSlots.filter(slot => isSlotOpenAt(slot, currentHour, currentMinute))
 })
 
 onMounted(async () => {
@@ -215,6 +205,21 @@ async function loadBookings() {
     console.error('Lỗi khi tải lịch sử đặt lịch:', err)
   }
 }
+
+const hasPendingBooking = computed(() => {
+  if (!bookingHistory.value || bookingHistory.value.length === 0) return false
+  return bookingHistory.value.some(b => 
+    (b.trangThai === 'CHO_XAC_NHAN' || b.status === 'CHO_XAC_NHAN') && 
+    (!isEditing.value || b.id !== editingBookingId.value)
+  )
+})
+
+const pendingBooking = computed(() => {
+  if (!bookingHistory.value || bookingHistory.value.length === 0) return null
+  return bookingHistory.value.find(b => 
+    b.trangThai === 'CHO_XAC_NHAN' || b.status === 'CHO_XAC_NHAN'
+  ) || null
+})
 
 async function loadMedicalHistory() {
   if (!isLoggedIn.value || !currentUser.value) return
@@ -443,6 +448,12 @@ function triggerSubmit() {
     router.push('/dang-nhap')
     return
   }
+
+  if (hasPendingBooking.value && !isEditing.value) {
+    showAlert('Bạn đang có lịch hẹn chờ xác nhận. Vui lòng hoàn tất thanh toán hoặc hủy lịch hẹn cũ trước khi đặt lịch mới!', 'error')
+    return
+  }
+
   const f = form.value
   
   const todayStr = getTodayString()
@@ -488,10 +499,13 @@ function triggerSubmit() {
   showConfirmModal.value = true
 }
 
+const isSubmitting = ref(false)
 const tempBookingData = ref(null)
 const isRedirectingToMomo = ref(false)
 
 async function confirmBooking() {
+  if (isSubmitting.value) return
+  isSubmitting.value = true
   showConfirmModal.value = false
   hideAlert()
   
@@ -504,6 +518,7 @@ async function confirmBooking() {
       symptomsText += " | Bác sĩ bất kỳ (Lựa chọn hệ thống tự phân)"
     } else {
       showAlert('Vui lòng chọn bác sĩ khám khi tái khám!', 'error')
+      isSubmitting.value = false
       return
     }
   }
@@ -527,9 +542,11 @@ async function confirmBooking() {
       isEditing.value = false
       editingBookingId.value = null
       resetForm()
+      await loadBookings()
     } else {
       res = await axios.post('/lich-hen', requestBody)
       const newBooking = res.data
+      await loadBookings()
       
       if (form.value.paymentMethod === 'Online') {
         tempBookingData.value = newBooking
@@ -563,6 +580,8 @@ async function confirmBooking() {
     }
   } catch (err) {
     showAlert(err.response?.data?.message || 'Đã xảy ra lỗi khi tạo lịch khám!', 'error')
+  } finally {
+    isSubmitting.value = false
   }
 }
 
@@ -721,6 +740,29 @@ function resetForm() {
           <i class="bi bi-exclamation-triangle-fill text-amber-600 text-xl flex-shrink-0"></i>
           <div>
             Bạn chưa đăng nhập. Vui lòng <RouterLink to="/dang-nhap" class="font-bold underline text-primary-700">Đăng nhập tài khoản</RouterLink> để tự động điền thông tin và lưu lịch hẹn.
+          </div>
+        </div>
+
+        <!-- Pending Booking Warning Banner -->
+        <div v-if="hasPendingBooking && !isEditing" class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300/80 text-amber-950 p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center flex-shrink-0 text-lg shadow-sm">
+              <i class="bi bi-clock-history"></i>
+            </div>
+            <div>
+              <h4 class="font-bold text-amber-900 text-sm">Bạn đang có lịch hẹn chờ xác nhận (LH-{{ pendingBooking?.id }})</h4>
+              <p class="text-xs text-amber-800/90 mt-0.5">
+                Vui lòng hoàn tất thanh toán hoặc hủy phiếu hẹn cũ để tiếp tục đăng ký lịch khám mới.
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-shrink-0 self-end sm:self-center">
+            <RouterLink 
+              to="/ho-so?tab=bookings" 
+              class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow transition-all flex items-center gap-1.5"
+            >
+              <i class="bi bi-eye"></i> Quản lý lịch hẹn
+            </RouterLink>
           </div>
         </div>
 
@@ -1009,10 +1051,11 @@ function resetForm() {
           <div class="pt-4 border-t border-slate-100 space-y-3">
             <button
               type="submit"
-              class="w-full btn-primary !py-3.5 !text-sm !rounded-xl shadow-md flex items-center justify-center gap-2"
+              :disabled="hasPendingBooking && !isEditing"
+              class="w-full btn-primary !py-3.5 !text-sm !rounded-xl shadow-md flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-slate-400"
             >
               <i class="bi" :class="isEditing ? 'bi-check-circle-fill' : 'bi-calendar-check-fill'"></i>
-              {{ isEditing ? 'Cập Nhật Lịch Hẹn' : 'Xác Nhận Đăng Ký Đặt Lịch' }}
+              {{ isEditing ? 'Cập Nhật Lịch Hẹn' : (hasPendingBooking ? 'Đang có lịch hẹn chờ xác nhận' : 'Xác Nhận Đăng Ký Đặt Lịch') }}
             </button>
 
             <button
@@ -1062,9 +1105,11 @@ function resetForm() {
           </button>
           <button
             @click="confirmBooking"
-            class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-md"
+            :disabled="isSubmitting"
+            class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-md disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
           >
-            Xác nhận đặt lịch
+            <i v-if="isSubmitting" class="bi bi-arrow-repeat animate-spin"></i>
+            <span>{{ isSubmitting ? 'Đang tạo lịch...' : 'Xác nhận đặt lịch' }}</span>
           </button>
         </div>
       </div>

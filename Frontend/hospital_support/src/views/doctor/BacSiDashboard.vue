@@ -1,7 +1,7 @@
 <script setup>
 
 import { notify as alert } from '../../services/notification'
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
 import axios from '../../services/api'
 
 // Import components
@@ -63,7 +63,7 @@ async function loadProfile() {
       if (doc) {
         profileData.value.name = doc.hoTen || currentDoctorName.value
         profileData.value.role = doc.chucVu || (doc.vaiTro === 'BAC_SI' ? 'Bác sĩ' : doc.vaiTro) || 'Bác sĩ'
-        profileData.value.employeeId = doc.id ? `Mã nhân viên ${doc.id}` : ''
+        profileData.value.employeeId = doc.id ? String(doc.id) : ''
         profileData.value.department = doc.chuyenKhoa || doc.tenKhoa || ''
         profileData.value.phone = doc.soDienThoai || (doc.taiKhoan && doc.taiKhoan.soDienThoai) || ''
         profileData.value.email = doc.email || (doc.taiKhoan && doc.taiKhoan.email) || ''
@@ -111,6 +111,8 @@ async function handleSaveProfile(updatedProfile) {
   }
 }
 
+const doctorShiftsList = ref([])
+
 async function loadDoctorSchedule() {
   const userJson = localStorage.getItem('currentUser')
   if (userJson) {
@@ -120,11 +122,13 @@ async function loadDoctorSchedule() {
     
     try {
       const resBS = await axios.get('/bac-si')
-      const doc = resBS.data.find(d => d.hoTen === userName || d.taiKhoan?.id === user.id)
+      const doc = resBS.data.find(d => d.hoTen === userName || d.taiKhoan?.id === user.id || d.maTaiKhoan === user.id)
       
       if (doc) {
         const docId = doc.id
         const resCa = await axios.get(`/ca-lam-viec/doctor/${docId}`)
+        doctorShiftsList.value = resCa.data || []
+        
         if (resCa.data && resCa.data.length > 0) {
           const shift = resCa.data[0]
           
@@ -169,8 +173,16 @@ async function loadPatients() {
           status = 'Đang khám';
         } else if (lh.soThuTuTrangThai === 'HOAN_THANH') {
           status = 'Đã khám';
+        } else if (
+          lh.soThuTuTrangThai === 'DANG_XET_NGHIEM' || 
+          lh.soThuTuTrangThai === 'CHO_XET_NGHIEM' || 
+          lh.lanKham === 'DANG_XET_NGHIEM' || 
+          lh.lanKham === 'XET_NGHIEM' ||
+          lh.lanKham === 'CHO_XET_NGHIEM'
+        ) {
+          status = 'Đi xét nghiệm';
         } else if (lh.soThuTuTrangThai === 'CHO_GOI' || (isPaid && lh.soThuTu != null && lh.soThuTu > 0)) {
-          if (lh.lanKham === 'KHAM_LAI') {
+          if (lh.lanKham === 'TAI_KHAM' || lh.lanKham === 'DOC_KQ' || lh.lanKham === 'LAN_2') {
             status = 'Làn 2';
           } else {
             status = 'Làn 1';
@@ -230,14 +242,68 @@ async function loadPatients() {
   }
 }
 
-function loadMedicalHistory() {
-  // Không dựng lịch sử giả. Danh sách giữ rỗng cho tới khi backend có API bệnh án theo bác sĩ.
-  medicalHistory.value = []
+async function loadMedicalHistory() {
+  try {
+    const userJson = localStorage.getItem('currentUser')
+    if (!userJson) return
+    const user = JSON.parse(userJson)
+    const userName = user.hoTen || user.fullName || user.name || ''
+
+    const resBS = await axios.get('/bac-si')
+    const doc = resBS.data.find(d => d.hoTen === userName || d.taiKhoan?.id === user.id || d.maTaiKhoan === user.id)
+    
+    let resRecords
+    if (doc && doc.id) {
+      resRecords = await axios.get(`/benh-an/doctor/${doc.id}`)
+    } else {
+      resRecords = await axios.get('/benh-an/all')
+    }
+
+    const records = resRecords.data || []
+
+    medicalHistory.value = records.map(ba => {
+      let dateStr = ''
+      if (ba.ngayTao) {
+        const d = new Date(ba.ngayTao)
+        if (!isNaN(d.getTime())) {
+          dateStr = d.toLocaleDateString('vi-VN', { 
+            year: 'numeric', 
+            month: '2-digit', 
+            day: '2-digit', 
+            hour: '2-digit', 
+            minute: '2-digit' 
+          })
+        }
+      }
+
+      return {
+        id: ba.id,
+        date: dateStr || 'Vừa xong',
+        patient: ba.benhNhan?.hoTen || 'Bệnh nhân',
+        patientId: ba.benhNhan?.id,
+        doctor: ba.bacSi?.hoTen || userName || 'Bác sĩ điều trị',
+        lane: (ba.trieuChung && ba.trieuChung.includes('Làn 2')) ? 'Làn 2' : 'Làn 1',
+        diagnose: ba.chanDoan || 'Chưa có chẩn đoán',
+        treatment: ba.ketLuan || 'Đã kê đơn thuốc & hướng dẫn điều trị'
+      }
+    })
+  } catch (err) {
+    console.error('Lỗi khi tải lịch sử bệnh án cho bác sĩ:', err)
+  }
 }
 
 function updateBookings(newBookings) {
   bookings.value = newBookings
+  loadMedicalHistory()
 }
+
+watch(activeMenu, (newVal) => {
+  if (newVal === 'history') {
+    loadMedicalHistory()
+  } else if (newVal === 'schedule') {
+    loadDoctorSchedule()
+  }
+})
 
 </script>
 
@@ -324,9 +390,12 @@ function updateBookings(newBookings) {
       <BacSiHistory 
         v-else-if="activeMenu === 'history'" 
         :medicalHistory="medicalHistory"
+        @reload="loadMedicalHistory"
       />
       <BacSiSchedule 
         v-else-if="activeMenu === 'schedule'" 
+        :shifts="doctorShiftsList" 
+        :currentDoctorName="currentDoctorName"
         :doctorSchedule="doctorSchedule" 
         :doctorRoom="doctorRoom" 
       />

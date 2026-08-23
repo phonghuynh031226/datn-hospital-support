@@ -93,10 +93,11 @@ public class DieuDuongController {
     public ResponseEntity<?> chuyenLanKham(
             @PathVariable Integer lichHenId,
             @RequestParam(required = false) String lanKham,
-            @RequestParam(required = false) String trangThai
+            @RequestParam(required = false) String trangThai,
+            @RequestParam(required = false) String danhSachDichVu
     ) {
         try {
-            service.chuyenLanKham(lichHenId, lanKham, trangThai);
+            service.chuyenLanKham(lichHenId, lanKham, trangThai, danhSachDichVu);
             return ResponseEntity.ok(Map.of("message", "Cập nhật làn khám thành công"));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));

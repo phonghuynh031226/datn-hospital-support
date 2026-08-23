@@ -95,10 +95,7 @@ CREATE TABLE yeu_cau_dich_vu (
     ma_benh_an INT NOT NULL,
     ma_bac_si INT NOT NULL,
     ten_dich_vu VARCHAR(200) NOT NULL,
-    ket_qua TEXT,
     trang_thai VARCHAR(30) DEFAULT 'CHO_THUC_HIEN',
-    phong_thuc_hien VARCHAR(100),
-    ghi_chu TEXT,
     CONSTRAINT chk_trang_thai_dv CHECK (trang_thai IN ('CHO_THUC_HIEN', 'DA_CO_KET_QUA')),
     FOREIGN KEY (ma_benh_an) REFERENCES benh_an(id) ON DELETE CASCADE,
     FOREIGN KEY (ma_bac_si) REFERENCES nhan_vien(id)
@@ -127,7 +124,10 @@ CREATE TABLE don_thuoc (
         'YEU_CAU_SUA_DON',
         'DA_PHAT_THUOC'
     )),
-    tong_tien DECIMAL(12,2) DEFAULT 0,  
+    tong_tien DECIMAL(12,2) DEFAULT 0,
+    phuong_thuc_thanh_toan VARCHAR(30) DEFAULT 'TIEN_MAT',
+    ma_giao_dich VARCHAR(100),
+    ngay_thanh_toan DATETIME,
     ngay_tao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (ma_benh_an) REFERENCES benh_an(id) ON DELETE CASCADE,
     FOREIGN KEY (ma_bac_si) REFERENCES nhan_vien(id),

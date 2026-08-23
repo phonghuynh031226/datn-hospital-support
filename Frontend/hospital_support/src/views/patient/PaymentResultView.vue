@@ -98,8 +98,18 @@ function formatCurrency(value) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value)
 }
 
+const isPharmacyPayment = computed(() => {
+  const info = (orderInfo.value || '').toLowerCase()
+  const id = (orderId.value || '').toLowerCase()
+  return info.includes('don thuoc') || info.includes('thuoc') || id.includes('dt')
+})
+
 function goBackToBooking() {
-  router.push('/ho-so?tab=bookings')
+  if (isPharmacyPayment.value) {
+    router.push('/duoc-si')
+  } else {
+    router.push('/ho-so?tab=bookings')
+  }
 }
 </script>
 
@@ -123,7 +133,7 @@ function goBackToBooking() {
           </div>
           <h2 class="text-3xl font-black text-emerald-600">Thanh Toán Thành Công</h2>
           <p class="text-gray-500 text-sm leading-relaxed">
-            Viện phí tạm ứng của bạn đã được ghi nhận. Số thứ tự phòng khám đã được tự động cấp kích hoạt!
+            {{ isPharmacyPayment ? 'Giao dịch thanh toán đơn thuốc đã hoàn tất. Dược sĩ có thể in hóa đơn và bàn giao thuốc cho người bệnh!' : 'Viện phí tạm ứng của bạn đã được ghi nhận. Số thứ tự phòng khám đã được tự động cấp kích hoạt!' }}
           </p>
 
           <!-- ASSIGNED QUEUE STT AND ROOM INFO -->
@@ -165,7 +175,7 @@ function goBackToBooking() {
             <strong class="text-gray-800 break-all">{{ orderId }}</strong>
           </div>
           <div class="flex justify-between border-b pb-1.5 border-gray-200/60">
-            <span class="text-gray-550 font-medium">Số tiền tạm ứng:</span>
+            <span class="text-gray-550 font-medium">{{ isPharmacyPayment ? 'Số tiền thanh toán:' : 'Số tiền tạm ứng:' }}</span>
             <strong class="text-primary-700 text-base font-extrabold">{{ formatCurrency(amount || 200000) }}</strong>
           </div>
           <div class="flex justify-between">
@@ -180,8 +190,8 @@ function goBackToBooking() {
             @click="goBackToBooking"
             class="w-full py-3.5 bg-primary-600 hover:bg-primary-700 text-white font-bold rounded-2xl text-base transition-colors shadow-md flex items-center justify-center gap-2"
           >
-            <i class="bi bi-calendar-event"></i>
-            Quay lại Lịch khám của tôi
+            <i :class="isPharmacyPayment ? 'bi bi-prescription2' : 'bi bi-calendar-event'"></i>
+            {{ isPharmacyPayment ? 'Quay lại Cổng Dược Sĩ' : 'Quay lại Lịch khám của tôi' }}
           </button>
           <RouterLink
             to="/"

@@ -61,7 +61,7 @@ async function loadProfile() {
       profileData.value = {
         name: d.hoTen || u.fullName || '',
         role: d.vaiTro === 'DIEU_DUONG' ? 'Điều dưỡng' : d.vaiTro,
-        employeeId: 'NV-' + d.id,
+        employeeId: d.id ? String(d.id) : '',
         department: d.tenKhoa || 'Quầy tiếp đón — Phân luồng',
         phone: d.soDienThoai || '',
         email: d.email || '',
@@ -114,6 +114,14 @@ async function loadBookings() {
         status = 'Đang khám';
       } else if (lh.soThuTuTrangThai === 'HOAN_THANH') {
         status = 'Đã khám';
+      } else if (
+        lh.soThuTuTrangThai === 'DANG_XET_NGHIEM' || 
+        lh.soThuTuTrangThai === 'CHO_XET_NGHIEM' || 
+        lh.lanKham === 'DANG_XET_NGHIEM' || 
+        lh.lanKham === 'XET_NGHIEM' ||
+        lh.lanKham === 'CHO_XET_NGHIEM'
+      ) {
+        status = 'Đi xét nghiệm';
       } else if (lh.soThuTuTrangThai === 'CHO_GOI' || (isPaid && lh.soThuTu != null && lh.soThuTu > 0)) {
         if (lh.lanKham === 'TAI_KHAM' || lh.lanKham === 'DOC_KQ' || lh.lanKham === 'LAN_2') {
           status = 'Làn 2';
@@ -213,7 +221,7 @@ function updateLastCalledLane(lane) {
     </aside>
 
     <!-- Main Content Area -->
-    <main class="flex-1 overflow-hidden flex flex-col bg-gray-50">
+    <main class="flex-1 overflow-y-auto flex flex-col bg-gray-50 pb-12">
       <DieuDuongCheckin 
         v-if="activeMenu === 'checkin'" 
         :bookings="bookings" 

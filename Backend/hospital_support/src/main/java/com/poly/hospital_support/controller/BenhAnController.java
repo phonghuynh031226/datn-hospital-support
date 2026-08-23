@@ -30,6 +30,21 @@ public class BenhAnController {
         return ResponseEntity.ok(benhAnService.getPatientMedicalHistory(patientId, search));
     }
 
+    @GetMapping("/doctor/{doctorId}")
+    public ResponseEntity<List<BenhAn>> getDoctorMedicalHistory(
+            @PathVariable Integer doctorId,
+            @RequestParam(required = false) String search
+    ) {
+        return ResponseEntity.ok(benhAnService.getDoctorMedicalHistory(doctorId, search));
+    }
+
+    @GetMapping("/all")
+    public ResponseEntity<List<BenhAn>> getAllMedicalRecords(
+            @RequestParam(required = false) String search
+    ) {
+        return ResponseEntity.ok(benhAnService.getDoctorMedicalHistory(null, search));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<?> getMedicalRecordById(@PathVariable Integer id) {
         try {

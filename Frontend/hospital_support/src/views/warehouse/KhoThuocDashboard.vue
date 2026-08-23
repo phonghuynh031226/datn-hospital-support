@@ -188,45 +188,64 @@ async function loadStock() {
 
   }
 }
-function calculateStats() {
+function getLotStatus(lot) {
+  if (Number(lot.soLuongConLai || 0) <= 0) {
+    return { text: 'HẾT HÀNG', class: 'bg-rose-100 text-rose-700' }
+  }
+  if (lot.hanSuDung) {
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const exp = new Date(lot.hanSuDung)
+    if (exp < today) {
+      return { text: 'HẾT HẠN', class: 'bg-red-100 text-red-700 font-bold' }
+    }
+    const sixMonthsLater = new Date()
+    sixMonthsLater.setMonth(sixMonthsLater.getMonth() + 6)
+    if (exp <= sixMonthsLater) {
+      return { text: 'CẬN HẠN', class: 'bg-amber-100 text-amber-700 font-bold' }
+    }
+  }
+  return { text: 'HOẠT ĐỘNG', class: 'bg-green-100 text-green-700' }
+}
 
+function calculateStats() {
   // Tổng số mặt hàng
   stats.value.totalItems = stock.value.length
 
-
   // Tổng số lượng tồn kho
   stats.value.totalQty = stock.value.reduce(
-    (sum, item) =>
-      sum + Number(item.soLuongTon || 0),
+    (sum, item) => sum + Number(item.soLuongTon || 0),
     0
   )
 
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const sixMonthsLater = new Date()
+  sixMonthsLater.setMonth(sixMonthsLater.getMonth() + 6)
 
-  // Hết hàng
-  stats.value.expiredCount = stock.value.filter(
-    item =>
-      Number(item.soLuongKhaDung || 0) <= 0
-  ).length
+  let expiredLotsCount = 0
+  let nearExpiryLotsCount = 0
 
-
-  // Sắp hết
-  stats.value.nearExpiry = stock.value.filter(
-    item => {
-
-      const khaDung =
-        Number(item.soLuongKhaDung || 0)
-
-      const toiThieu =
-        Number(item.soLuongToiThieu || 0)
-
-      return (
-        khaDung > 0 &&
-        khaDung <= toiThieu
-      )
-
+  stock.value.forEach(item => {
+    if (item.lots && Array.isArray(item.lots)) {
+      item.lots.forEach(lot => {
+        if (Number(lot.soLuongConLai || 0) > 0 && lot.hanSuDung) {
+          const exp = new Date(lot.hanSuDung)
+          if (exp < today) {
+            expiredLotsCount++
+          } else if (exp <= sixMonthsLater) {
+            nearExpiryLotsCount++
+          }
+        }
+      })
     }
-  ).length
+  })
 
+  // Đã hết hạn (số lô thuốc còn tồn nhưng đã qua HSD)
+  stats.value.expiredCount = expiredLotsCount
+
+  // Cận hạn (số lô thuốc còn tồn có HSD trong vòng 6 tháng tới)
+  stats.value.nearExpiry = nearExpiryLotsCount
 
   console.log("THỐNG KÊ =", stats.value)
 }
@@ -575,18 +594,12 @@ async function handleImportSubmit(f) {
 
 
               <td class="px-4 py-4 text-center whitespace-nowrap">
-
                 <span
                   class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap"
-                  :class="
-                    lot.trangThai === 'HOAT_DONG'
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-red-100 text-red-700'
-                  "
+                  :class="getLotStatus(lot).class"
                 >
-                  {{ lot.trangThai }}
+                  {{ getLotStatus(lot).text }}
                 </span>
-
               </td>
 
             </tr>

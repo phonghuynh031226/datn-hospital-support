@@ -85,7 +85,10 @@ const soDienThoai = computed({
   get: () => backendProfile.value?.soDienThoai || currentUser.value?.phone || currentUser.value?.soDienThoai || '',
   set: (val) => { backendProfile.value = { ...(backendProfile.value || {}), soDienThoai: val } }
 })
-const maNhanVien = computed(() => backendProfile.value?.id || backendProfile.value?.maNhanVien || currentUser.value?.staffId || currentUser.value?.maNhanVien || 'N/A')
+const maNhanVien = computed(() => {
+  const val = backendProfile.value?.id || backendProfile.value?.maNhanVien || currentUser.value?.staffId || currentUser.value?.maNhanVien || ''
+  return String(val).replace(/^(Mã nhân viên\s*|NV-)/i, '') || 'N/A'
+})
 const gioiTinh = computed({
   get: () => {
     const gender = backendProfile.value?.gioiTinh || currentUser.value?.gender || currentUser.value?.gioiTinh || ''
@@ -221,63 +224,6 @@ async function handleChangePassword() {
     loading.value = false
   }
 }
-
-async function saveProfile() {
-  const accountId = currentUser.value?.id
-  if (!accountId) return
-  const { values, payload } = prepareProfileSubmission({
-    fullName: hoTen.value,
-    phone: soDienThoai.value,
-    email: email.value,
-    gender: apiGender(gioiTinh.value),
-    address: diaChi.value,
-    ngaySinh: ngaySinh.value
-  })
-  profileErrors.value = validateFields(profileSchema, values)
-  if (Object.keys(profileErrors.value).length) {
-    focusFirstInvalid(profileErrors.value, profileInputIds)
-    return
-  }
-  try {
-    loadingProfile.value = true
-    const response = await axios.put(`/auth/update-profile/${accountId}`, payload)
-    const saved = response.data || payload
-    backendProfile.value = {
-      ...backendProfile.value,
-      hoTen: saved.fullName ?? values.fullName,
-      soDienThoai: saved.phone ?? values.phone,
-      email: saved.email ?? values.email,
-      gioiTinh: saved.gender ?? values.gender,
-      diaChi: saved.address ?? values.address,
-      ngaySinh: saved.ngaySinh ?? values.ngaySinh
-    }
-    currentUser.value = {
-      ...currentUser.value,
-      ...saved,
-      fullName: saved.fullName ?? values.fullName,
-      phone: saved.phone ?? values.phone,
-      gender: saved.gender ?? values.gender,
-      address: saved.address ?? values.address,
-      ngaySinh: saved.ngaySinh ?? values.ngaySinh
-    }
-    localStorage.setItem('currentUser', JSON.stringify(currentUser.value))
-    profileErrors.value = {}
-    isEditingProfile.value = false
-    alert('Đã lưu thông tin lên hệ thống')
-  } catch (error) {
-    console.error('Lỗi cập nhật hồ sơ:', error)
-    const fieldErrors = apiFieldErrors(error)
-    if (Object.keys(fieldErrors).length) {
-      loadingProfile.value = false
-      profileErrors.value = fieldErrors
-      focusFirstInvalid(profileErrors.value, profileInputIds)
-      return
-    }
-    alert(error.response?.data?.message || 'Không thể cập nhật hồ sơ')
-  } finally {
-    loadingProfile.value = false
-  }
-}
 </script>
 
 <template>
@@ -288,9 +234,6 @@ async function saveProfile() {
         <p class="text-sm text-gray-400 mt-0.5">Hồ sơ thủ kho và thông tin nghề nghiệp của bạn.</p>
       </div>
       <div class="flex gap-2">
-        <button v-if="!isEditingProfile" @click="startEditingProfile" class="py-2.5 px-5 border border-primary-200 text-primary-700 hover:bg-primary-50 text-sm font-bold rounded-xl transition-all flex items-center gap-2">
-          <i class="bi bi-pencil"></i> Chỉnh sửa hồ sơ
-        </button>
         <button @click="openChangePassword" class="py-2.5 px-5 bg-primary-700 hover:bg-primary-800 text-white text-sm font-bold rounded-xl shadow-sm transition-all flex items-center gap-2">
           <i class="bi bi-key"></i> Đổi mật khẩu
         </button>
@@ -325,38 +268,23 @@ async function saveProfile() {
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Họ và tên</label>
-            <input v-if="isEditingProfile" id="warehouse-fullName" v-model="hoTen" v-bind="inputErrorAttrs(profileErrors, 'fullName')" @input="clearProfileError('fullName')" :class="profileErrors.fullName ? 'border-red-500' : 'border-gray-200'" class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-sky-200" />
-            <p v-if="isEditingProfile && profileErrors.fullName" id="fullName-error" class="mt-1 text-xs text-red-600">{{ profileErrors.fullName }}</p>
-            <p v-else class="text-sm font-semibold text-gray-800 py-2.5">{{ hoTen || 'Chưa cập nhật' }}</p>
+            <p class="text-sm font-semibold text-gray-800 py-2.5">{{ hoTen || 'Chưa cập nhật' }}</p>
           </div>
           <div>
             <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Giới tính</label>
-            <select v-if="isEditingProfile" id="warehouse-gender" v-model="gioiTinh" v-bind="inputErrorAttrs(profileErrors, 'gender')" @input="clearProfileError('gender')" :class="profileErrors.gender ? 'border-red-500' : 'border-gray-200'" class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none">
-              <option value="">Chưa cập nhật</option>
-              <option value="Nam">Nam</option>
-              <option value="Nữ">Nữ</option>
-              <option value="Khác">Khác</option>
-            </select>
-            <p v-if="isEditingProfile && profileErrors.gender" id="gender-error" class="mt-1 text-xs text-red-600">{{ profileErrors.gender }}</p>
-            <p v-else class="text-sm font-semibold text-gray-800 py-2.5">{{ gioiTinh || 'Chưa cập nhật' }}</p>
+            <p class="text-sm font-semibold text-gray-800 py-2.5">{{ gioiTinh || 'Chưa cập nhật' }}</p>
           </div>
           <div>
             <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Ngày sinh</label>
-            <input v-if="isEditingProfile" id="warehouse-ngaySinh" v-model="ngaySinh" v-bind="inputErrorAttrs(profileErrors, 'ngaySinh')" @input="clearProfileError('ngaySinh')" :class="profileErrors.ngaySinh ? 'border-red-500' : 'border-gray-200'" type="date" class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-sky-200" />
-            <p v-if="isEditingProfile && profileErrors.ngaySinh" id="ngaySinh-error" class="mt-1 text-xs text-red-600">{{ profileErrors.ngaySinh }}</p>
-            <p v-else class="text-sm font-semibold text-gray-800 py-2.5">{{ formatDisplayDate(ngaySinh) }}</p>
+            <p class="text-sm font-semibold text-gray-800 py-2.5">{{ formatDisplayDate(ngaySinh) }}</p>
           </div>
           <div>
             <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Số điện thoại</label>
-            <input v-if="isEditingProfile" id="warehouse-phone" v-model="soDienThoai" v-bind="inputErrorAttrs(profileErrors, 'phone')" @input="clearProfileError('phone')" :class="profileErrors.phone ? 'border-red-500' : 'border-gray-200'" type="tel" class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-sky-200" />
-            <p v-if="isEditingProfile && profileErrors.phone" id="phone-error" class="mt-1 text-xs text-red-600">{{ profileErrors.phone }}</p>
-            <p v-else class="text-sm font-semibold text-gray-800 py-2.5">{{ soDienThoai || 'Chưa cập nhật' }}</p>
+            <p class="text-sm font-semibold text-gray-800 py-2.5">{{ soDienThoai || 'Chưa cập nhật' }}</p>
           </div>
           <div>
             <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Email</label>
-            <input v-if="isEditingProfile" id="warehouse-email" v-model="email" v-bind="inputErrorAttrs(profileErrors, 'email')" @input="clearProfileError('email')" :class="profileErrors.email ? 'border-red-500' : 'border-gray-200'" type="email" class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-sky-200" />
-            <p v-if="isEditingProfile && profileErrors.email" id="email-error" class="mt-1 text-xs text-red-600">{{ profileErrors.email }}</p>
-            <p v-else class="text-sm font-semibold text-gray-800 py-2.5">{{ email || 'Chưa cập nhật' }}</p>
+            <p class="text-sm font-semibold text-gray-800 py-2.5">{{ email || 'Chưa cập nhật' }}</p>
           </div>
           <div>
             <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Ngày vào làm</label>
@@ -364,14 +292,8 @@ async function saveProfile() {
           </div>
           <div class="md:col-span-2">
             <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Địa chỉ</label>
-            <input v-if="isEditingProfile" id="warehouse-address" v-model="diaChi" v-bind="inputErrorAttrs(profileErrors, 'address')" @input="clearProfileError('address')" :class="profileErrors.address ? 'border-red-500' : 'border-gray-200'" class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-sky-200" />
-            <p v-if="isEditingProfile && profileErrors.address" id="address-error" class="mt-1 text-xs text-red-600">{{ profileErrors.address }}</p>
-            <p v-else class="text-sm font-semibold text-gray-800 py-2.5">{{ diaChi || 'Chưa cập nhật' }}</p>
+            <p class="text-sm font-semibold text-gray-800 py-2.5">{{ diaChi || 'Chưa cập nhật' }}</p>
           </div>
-        </div>
-        <div v-if="isEditingProfile" class="flex gap-3 mt-6 pt-4 border-t border-gray-100">
-          <button @click="cancelProfileEdit" class="py-2.5 px-5 border border-gray-200 rounded-xl text-sm font-bold text-gray-600 hover:bg-gray-50">Hủy</button>
-          <button @click="saveProfile" class="py-2.5 px-5 bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold rounded-xl shadow">Lưu thay đổi</button>
         </div>
       </div>
     </div>

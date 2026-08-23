@@ -28,6 +28,7 @@ public class DieuDuongServiceImpl implements DieuDuongService {
     private final NhanVienRepository nhanVienRepository;
     private final TaiKhoanRepository taiKhoanRepository;
     private final BenhNhanRepository benhNhanRepository;
+    private final BenhAnRepository benhAnRepository;
     private final KhoaRepository khoaRepository;
 
     private String getCaLamFromKhungGio(String khungGio) {
@@ -69,97 +70,7 @@ public class DieuDuongServiceImpl implements DieuDuongService {
         return "Chưa phân phòng";
     }
 
-    private LichHenResponse mapToLichHenResponse(LichHen lh) {
-        if (lh == null) return null;
 
-        String phuongThuc = "TAI_QUAY";
-        String ttTrangThai = "CHO_THANH_TOAN";
-        try {
-            Optional<ThanhToanLichHen> ttOpt = thanhToanLichHenRepository.findByLichHen_Id(lh.getId());
-            if (ttOpt.isPresent()) {
-                phuongThuc = ttOpt.get().getPhuongThuc() != null ? ttOpt.get().getPhuongThuc() : "TAI_QUAY";
-                ttTrangThai = ttOpt.get().getTrangThai() != null ? ttOpt.get().getTrangThai() : "CHO_THANH_TOAN";
-            }
-        } catch (Exception e) {
-            log.warn("Lỗi lấy thông tin thanh toán cho lịch hẹn ID {}: {}", lh.getId(), e.getMessage());
-        }
-
-        Integer stt = null;
-        String sttTrangThai = null;
-        try {
-            Optional<SoThuTu> sttOpt = soThuTuRepository.findByLichHenId(lh.getId());
-            if (sttOpt.isPresent()) {
-                stt = sttOpt.get().getSoThuTu();
-                sttTrangThai = sttOpt.get().getTrangThai();
-            }
-        } catch (Exception e) {
-            log.warn("Lỗi lấy số thứ tự cho lịch hẹn ID {}: {}", lh.getId(), e.getMessage());
-        }
-
-        String phong = resolvePhongKham(lh);
-
-        String patientName = "N/A";
-        Integer patientId = null;
-        String gender = "Nam";
-        String address = "";
-        String phone = "";
-        String email = "";
-
-        if (lh.getBenhNhan() != null) {
-            patientId = lh.getBenhNhan().getId();
-            patientName = lh.getBenhNhan().getHoTen() != null ? lh.getBenhNhan().getHoTen() : "N/A";
-            gender = lh.getBenhNhan().getGioiTinh() != null ? lh.getBenhNhan().getGioiTinh() : "Nam";
-            address = lh.getBenhNhan().getDiaChi() != null ? lh.getBenhNhan().getDiaChi() : "";
-
-            if (lh.getBenhNhan().getTaiKhoan() != null) {
-                phone = lh.getBenhNhan().getTaiKhoan().getSoDienThoai() != null ? lh.getBenhNhan().getTaiKhoan().getSoDienThoai() : "";
-                email = lh.getBenhNhan().getTaiKhoan().getEmail() != null ? lh.getBenhNhan().getTaiKhoan().getEmail() : "";
-            }
-        }
-
-        Integer doctorId = null;
-        String doctorName = "Bác sĩ bất kỳ";
-        if (lh.getBacSi() != null) {
-            doctorId = lh.getBacSi().getId();
-            doctorName = lh.getBacSi().getHoTen() != null ? lh.getBacSi().getHoTen() : "Bác sĩ bất kỳ";
-        }
-
-        String deptName = "Chưa phân khoa";
-        if (doctorId != null) {
-            try {
-                List<BacSiKhoa> bsk = bacSiKhoaRepository.findByNhanVienId(doctorId);
-                if (bsk != null && !bsk.isEmpty() && bsk.get(0) != null && bsk.get(0).getKhoa() != null) {
-                    deptName = bsk.get(0).getKhoa().getTenKhoa();
-                }
-            } catch (Exception e) {
-                log.warn("Không lấy được chuyên khoa của bác sĩ ID {}: {}", doctorId, e.getMessage());
-            }
-        }
-
-        return LichHenResponse.builder()
-                .id(lh.getId())
-                .patientId(patientId)
-                .patientName(patientName)
-                .doctorId(doctorId)
-                .doctorName(doctorName)
-                .ngayHen(lh.getNgayHen())
-                .khungGio(lh.getKhungGio())
-                .trieuChung(lh.getTrieuChung())
-                .trangThai(lh.getTrangThai())
-                .nguonTao(lh.getNguonTao())
-                .ngayTao(lh.getNgayTao())
-                .phuongThucThanhToan(phuongThuc)
-                .soThuTu(stt)
-                .phongKham(phong)
-                .phone(phone)
-                .gender(gender)
-                .address(address)
-                .email(email)
-                .departmentName(deptName)
-                .soThuTuTrangThai(sttTrangThai)
-                .trangThaiThanhToan(ttTrangThai)
-                .build();
-    }
 
     private void allocateSoThuTuVaPhongKham(LichHen lh) {
         // Quy tắc phân bổ phòng:
@@ -241,12 +152,28 @@ public class DieuDuongServiceImpl implements DieuDuongService {
         }
     }
 
+    private LichHenResponse mapToLichHenResponse(LichHen lh) {
+        if (lh == null) return null;
+        return mapToLichHenResponseOptimized(lh, Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(), Collections.emptyList(), Collections.emptyMap());
+    }
+
     private LichHenResponse mapToLichHenResponseOptimized(
             LichHen lh, 
             Map<Integer, ThanhToanLichHen> ttMap, 
             Map<Integer, SoThuTu> sttMap, 
             Map<Integer, String> khoaMap,
             List<CaLamViec> allShifts
+    ) {
+        return mapToLichHenResponseOptimized(lh, ttMap, sttMap, khoaMap, allShifts, Collections.emptyMap());
+    }
+
+    private LichHenResponse mapToLichHenResponseOptimized(
+            LichHen lh, 
+            Map<Integer, ThanhToanLichHen> ttMap, 
+            Map<Integer, SoThuTu> sttMap, 
+            Map<Integer, String> khoaMap,
+            List<CaLamViec> allShifts,
+            Map<Integer, BenhAn> baMap
     ) {
         if (lh == null) return null;
 
@@ -266,6 +193,14 @@ public class DieuDuongServiceImpl implements DieuDuongService {
             stt = sttObj.getSoThuTu();
             sttTrangThai = sttObj.getTrangThai();
             lanKham = sttObj.getLanKham();
+        }
+
+        BenhAn baObj = baMap != null ? baMap.get(lh.getId()) : null;
+        if (baObj != null && "CHO_XET_NGHIEM".equals(baObj.getTrangThai())) {
+            lanKham = "DANG_XET_NGHIEM";
+            sttTrangThai = "DANG_XET_NGHIEM";
+        } else if (sttObj != null && "KHAM_LAI".equals(sttObj.getLanKham())) {
+            lanKham = "LAN_2";
         }
 
         String phong = resolvePhongKham(lh);
@@ -350,6 +285,10 @@ public class DieuDuongServiceImpl implements DieuDuongService {
                 .filter(bsk -> bsk.getNhanVien() != null && bsk.getNhanVien().getId() != null && bsk.getKhoa() != null)
                 .collect(Collectors.toMap(bsk -> bsk.getNhanVien().getId(), bsk -> bsk.getKhoa().getTenKhoa(), (a, b) -> a));
 
+        Map<Integer, BenhAn> baMap = benhAnRepository.findAll().stream()
+                .filter(ba -> ba.getLichHen() != null && ba.getLichHen().getId() != null)
+                .collect(Collectors.toMap(ba -> ba.getLichHen().getId(), ba -> ba, (a, b) -> a));
+
         List<CaLamViec> allShifts = caLamViecRepository.findAll();
 
         boolean hasKeyword = keyword != null && !keyword.trim().isEmpty();
@@ -359,9 +298,10 @@ public class DieuDuongServiceImpl implements DieuDuongService {
                 .filter(lh -> lh.getNgayHen() != null)
                 .filter(lh -> {
                     if (trangThaiLichHen != null && !trangThaiLichHen.trim().isEmpty()) {
-                        return lh.getTrangThai().equalsIgnoreCase(trangThaiLichHen.trim());
+                        return lh.getTrangThai() != null && lh.getTrangThai().equalsIgnoreCase(trangThaiLichHen.trim());
                     }
-                    return true;
+                    // Mặc định bàn tiếp đón điều dưỡng không hiển thị các lịch hẹn đã bị hủy
+                    return lh.getTrangThai() == null || !"DA_HUY".equalsIgnoreCase(lh.getTrangThai().trim());
                 })
                 .filter(lh -> {
                     ThanhToanLichHen tt = ttMap.get(lh.getId());
@@ -389,7 +329,7 @@ public class DieuDuongServiceImpl implements DieuDuongService {
                     }
                     return true;
                 })
-                .map(lh -> mapToLichHenResponseOptimized(lh, ttMap, sttMap, khoaMap, allShifts))
+                .map(lh -> mapToLichHenResponseOptimized(lh, ttMap, sttMap, khoaMap, allShifts, baMap))
                 .collect(Collectors.toList());
     }
 
@@ -569,28 +509,95 @@ public class DieuDuongServiceImpl implements DieuDuongService {
     @Override
     @Transactional
     public void chuyenLanKham(Integer lichHenId, String lanKham, String trangThai) {
+        chuyenLanKham(lichHenId, lanKham, trangThai, null);
+    }
+
+    @Override
+    @Transactional
+    public void chuyenLanKham(Integer lichHenId, String lanKham, String trangThai, String danhSachDichVu) {
+        LichHen lh = lichHenRepository.findById(lichHenId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy lịch hẹn ID: " + lichHenId));
+
         Optional<SoThuTu> sttOpt = soThuTuRepository.findByLichHenId(lichHenId);
+        SoThuTu stt;
         if (sttOpt.isPresent()) {
-            SoThuTu stt = sttOpt.get();
-            if (lanKham != null && !lanKham.isBlank()) {
-                stt.setLanKham(lanKham);
-            }
-            if (trangThai != null && !trangThai.isBlank()) {
-                stt.setTrangThai(trangThai);
-            }
-            soThuTuRepository.save(stt);
+            stt = sttOpt.get();
         } else {
-            LichHen lh = lichHenRepository.findById(lichHenId)
-                    .orElseThrow(() -> new RuntimeException("Không tìm thấy lịch hẹn ID: " + lichHenId));
             allocateSoThuTuVaPhongKham(lh);
-            SoThuTu stt = soThuTuRepository.findByLichHenId(lichHenId)
+            stt = soThuTuRepository.findByLichHenId(lichHenId)
                     .orElseThrow(() -> new RuntimeException("Lỗi cấp STT"));
-            if (lanKham != null && !lanKham.isBlank()) {
-                stt.setLanKham(lanKham);
+        }
+
+        // XỬ LÝ LƯU BẢNG YÊU CẦU DỊCH VỤ (CẬN LÂM SÀNG / XÉT NGHIỆM)
+        if ("DANG_XET_NGHIEM".equals(lanKham) || "DANG_XET_NGHIEM".equals(trangThai)) {
+            stt.setLanKham("KHAM_MOI");
+            stt.setTrangThai("CHO_GOI");
+            soThuTuRepository.save(stt);
+
+            // Tìm hoặc tạo BenhAn với trạng thái CHO_XET_NGHIEM
+            BenhAn benhAn = benhAnRepository.findByLichHenId(lichHenId).orElse(null);
+            if (benhAn == null) {
+                benhAn = BenhAn.builder()
+                        .lichHen(lh)
+                        .benhNhan(lh.getBenhNhan())
+                        .bacSi(lh.getBacSi())
+                        .trieuChung(lh.getTrieuChung())
+                        .trangThai("CHO_XET_NGHIEM")
+                        .build();
+                benhAn = benhAnRepository.save(benhAn);
+            } else if (!"HOAN_THANH".equals(benhAn.getTrangThai())) {
+                benhAn.setTrangThai("CHO_XET_NGHIEM");
+                benhAn = benhAnRepository.save(benhAn);
             }
-            if (trangThai != null && !trangThai.isBlank()) {
-                stt.setTrangThai(trangThai);
+
+            // Lưu danh sách dịch vụ xét nghiệm vào bảng yeu_cau_dich_vu
+            List<String> services = new ArrayList<>();
+            if (danhSachDichVu != null && !danhSachDichVu.isBlank()) {
+                String[] parts = danhSachDichVu.split(",");
+                for (String part : parts) {
+                    if (!part.trim().isEmpty()) {
+                        services.add(part.trim());
+                    }
+                }
             }
+            if (services.isEmpty()) {
+                services.add("Xét nghiệm máu");
+            }
+
+            for (String serviceName : services) {
+                YeuCauDichVu ycdv = YeuCauDichVu.builder()
+                        .benhAn(benhAn)
+                        .bacSi(lh.getBacSi())
+                        .tenDichVu(serviceName)
+                        .trangThai("CHO_THUC_HIEN")
+                        .build();
+                yeuCauDichVuRepository.save(ycdv);
+                log.info("Đã lưu YeuCauDichVu: {} cho Bệnh án ID {}", serviceName, benhAn.getId());
+            }
+        } else if ("LAN_2".equals(lanKham) || "DOC_KQ".equals(lanKham) || "KHAM_LAI".equals(lanKham)) {
+            stt.setLanKham("KHAM_LAI");
+            stt.setTrangThai("CHO_GOI");
+            soThuTuRepository.save(stt);
+
+            BenhAn benhAn = benhAnRepository.findByLichHenId(lichHenId).orElse(null);
+            if (benhAn != null && !"HOAN_THANH".equals(benhAn.getTrangThai())) {
+                benhAn.setTrangThai("CHO_KE_DON");
+                benhAnRepository.save(benhAn);
+            }
+
+            // Khi bệnh nhân chuyển sang Làn 2 (đã có kết quả) -> cập nhật YeuCauDichVu sang DA_CO_KET_QUA
+            List<YeuCauDichVu> dsYc = yeuCauDichVuRepository.findByBenhAnLichHenId(lichHenId);
+            for (YeuCauDichVu yc : dsYc) {
+                if ("CHO_THUC_HIEN".equals(yc.getTrangThai()) || yc.getTrangThai() == null) {
+                    yc.setTrangThai("DA_CO_KET_QUA");
+                    yeuCauDichVuRepository.save(yc);
+                }
+            }
+        } else {
+            String validLanKham = ("KHAM_LAI".equals(lanKham) || "LAN_2".equals(lanKham)) ? "KHAM_LAI" : "KHAM_MOI";
+            String validTrangThai = ("DANG_KHAM".equals(trangThai) || "HOAN_THANH".equals(trangThai)) ? trangThai : "CHO_GOI";
+            stt.setLanKham(validLanKham);
+            stt.setTrangThai(validTrangThai);
             soThuTuRepository.save(stt);
         }
     }

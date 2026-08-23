@@ -42,4 +42,6 @@ public interface DieuDuongService {
     LichHenResponse dangKyTruocTiep(DangKyTruocTiepRequest request);
 
     void chuyenLanKham(Integer lichHenId, String lanKham, String trangThai);
+
+    void chuyenLanKham(Integer lichHenId, String lanKham, String trangThai, String danhSachDichVu);
 }

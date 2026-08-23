@@ -26,12 +26,6 @@ const searchPrescriptionQuery = ref('')
 const selectedTimeRange = ref('all') // 'all', 'today', 'week', 'month', 'custom'
 const customFilterDate = ref('')
 
-const showReplaceModal = ref(false)
-const replaceTargetMed = ref(null)
-const selectedReplaceWith = ref('')
-const replaceQty = ref(1)
-const replaceNote = ref('')
-
 const showAddExtraForm = ref(false)
 const selectedExtraMed = ref('')
 const extraQty = ref(1)
@@ -41,7 +35,6 @@ const cashAmountGiven = ref(0)
 const onlinePaymentStatus = ref('waiting')
 
 const showVietQRModal = ref(false)
-const counterNumber = ref(1)
 const isEditingProfile = ref(false)
 const editForm = ref({
   fullName: '',
@@ -80,29 +73,42 @@ const pharmacistAvatarUrl = computed(() => {
 })
 
 
-// Hàm kiểm tra và xử lý kết quả trả về từ VNPay (gắn ở trang callback hoặc onMounted)
+// Hàm kiểm tra và xử lý kết quả trả về từ VNPay
 const handleVNPayCallback = async () => {
   const urlParams = new URLSearchParams(window.location.search)
   const vnp_ResponseCode = urlParams.get('vnp_ResponseCode')
-  const orderId = urlParams.get('vnp_TxnRef') // Hoặc lấy mã đơn hàng bạn truyền qua vnp_TxnRef
+  const pCode = urlParams.get('prescriptionCode') || urlParams.get('code')
   
   if (vnp_ResponseCode) {
     if (vnp_ResponseCode === '00') {
-      // Giao dịch thành công -> Gọi API cập nhật trạng thái đơn thuốc thành ĐÃ THANH TOÁN / ĐÃ PHÁT THUỐC
-      try {
-        // Tùy theo API backend của bạn, ví dụ gọi xác nhận thanh toán/phát thuốc:
-        await apiClient.post(`/don-thuoc/${orderId}/xac-nhan`, {
-          paymentMethod: 'vnpay'
-        })
-        currentDispenseStep.value = 'complete'
-        alert('Thanh toán VNPay thành công!')
-      } catch (error) {
-        console.error("Lỗi cập nhật trạng thái đơn sau khi thanh toán:", error)
+      const donThuocId = pCode ? pCode.replace('DT-', '').trim() : null
+      if (donThuocId) {
+        try {
+          await apiClient.post(`/don-thuoc/${donThuocId}/xac-nhan`, {
+            paymentMethod: 'VNPAY',
+            maGiaoDich: urlParams.get('vnp_TxnRef') || urlParams.get('vnp_TransactionNo') || '',
+            extraMedicines: []
+          })
+        } catch (err) {
+          console.error("Lỗi xác nhận phát thuốc qua VNPay:", err)
+        }
+      }
+      alert('Thanh toán đơn thuốc qua VNPay thành công!')
+      await loadStock()
+      await loadPrescriptions()
+      if (pCode && prescriptions.value && prescriptions.value.length > 0) {
+        const found = prescriptions.value.find(p => p.code === pCode || String(p.id) === String(donThuocId))
+        if (found) {
+          activePrescription.value = found
+          receiptPrescription.value = JSON.parse(JSON.stringify(found))
+          currentDispenseStep.value = 'complete'
+        }
       }
     } else {
-      alert('Thanh toán VNPay không thành công. Mã lỗi: ' + vnp_ResponseCode)
+      alert('Thanh toán VNPay không thành công hoặc đã bị hủy. Mã lỗi: ' + vnp_ResponseCode)
       currentDispenseStep.value = 'payment'
     }
+    window.history.replaceState({}, document.title, window.location.pathname)
   }
 }
 
@@ -111,7 +117,9 @@ const summaryStats = ref({
   pendingDispense: 0,
   todayRevenue: 0,
   replacedRequests: 0,
-  alertStockCount: 0
+  alertStockCount: 0,
+  totalDispensedValue: 0,
+  topMedicines: []
 })
 
 // ============ MAPPING TRẠNG THÁI: DB (enum) <-> UI (tiếng Việt) ============
@@ -126,40 +134,6 @@ const STATUS_UI_TO_DB = Object.fromEntries(
   Object.entries(STATUS_DB_TO_UI).map(([db, ui]) => [ui, db])
 )
 
-// hóa đơn
-// const printInvoice = () => {
-//   window.print();
-// };
-
-///VNpay nè
-// const confirmPaymentAndComplete = async () => {
-//   if (paymentMethod.value === 'online') {
-//     try {
-//       const payload = {
-//         prescriptionId: activePrescription.value.id,
-//         amount: activePrescriptionCosts.value.total, // sửa lại đúng biến tính tiền của bạn
-//         orderDescription: `Thanh toan don thuoc ${activePrescription.value.code}`
-//       };
-      
-//       const response = await axios.post('/payment/create-url', payload);
-//       if (response.data && response.data.payUrl) {
-//         window.location.href = response.data.payUrl;
-//       } else {
-//         alert('Không thể tạo liên kết thanh toán. Vui lòng thử lại.');
-//       }
-//     } catch (error) {
-//       console.error('Payment error:', error);
-//       alert('Đã xảy ra lỗi kết nối đến cổng thanh toán.');
-//     }
-//   } else {
-//     // Luồng thanh toán tiền mặt
-//     if (changeAmountDue.value < 0) {
-//       alert('Số tiền khách đưa chưa đủ.');
-//       return;
-//     }
-//     currentDispenseStep.value = 'complete';
-//   }
-// };
 const confirmPaymentAndComplete = async () => {
   // Kiểm tra nếu chọn thanh toán trực tuyến hoặc VNPay
   if (paymentMethod.value === 'online' || paymentMethod.value === 'vnpay') {
@@ -170,7 +144,26 @@ const confirmPaymentAndComplete = async () => {
       alert('Số tiền khách đưa chưa đủ.');
       return;
     }
-    currentDispenseStep.value = 'complete';
+    if (!activePrescription.value) return;
+    try {
+      await apiClient.post(`/don-thuoc/${activePrescription.value.id}/xac-nhan`, {
+        paymentMethod: 'TIEN_MAT',
+        extraMedicines: (activePrescription.value.extraMedicines || []).map(m => ({
+          name: m.name,
+          qty: m.qty
+        }))
+      });
+      alert('Cấp phát thuốc & thu tiền thành công!');
+      receiptPrescription.value = JSON.parse(JSON.stringify(activePrescription.value));
+      currentDispenseStep.value = 'complete';
+      await loadStock();
+      await loadPrescriptions();
+      const found = prescriptions.value.find(p => p.id === activePrescription.value.id);
+      if (found) activePrescription.value = found;
+    } catch (err) {
+      console.error('Lỗi khi xác nhận phát thuốc:', err);
+      alert('Lỗi xác nhận phát thuốc: ' + (err.response?.data || err.message));
+    }
   }
 };
 
@@ -249,26 +242,50 @@ const printPocketLabels = () => {
   }, 250);
 };
 
+function getMedicineUnitPrice(m) {
+  const nameToMatch = m.medicine?.tenThuoc || m.medicine?.name || m.name
+  if (!nameToMatch) return m.donGia || m.price || 0
+  const stockItem = stock.value.find(s => s.name?.toLowerCase() === nameToMatch.toLowerCase())
+  return stockItem ? stockItem.price : (m.donGia || m.price || 0)
+}
+
+function calculateReceiptTotal() {
+  if (!receiptPrescription.value) return 0
+  let total = 0
+  if (receiptPrescription.value.medicines) {
+    receiptPrescription.value.medicines.forEach(m => {
+      total += (m.soLuong || m.qty || 1) * getMedicineUnitPrice(m)
+    })
+  }
+  if (receiptPrescription.value.extraMedicines) {
+    receiptPrescription.value.extraMedicines.forEach(em => {
+      total += (em.qty || 0) * (em.price || 0)
+    })
+  }
+  return total || activePrescriptionCosts.value?.total || 0
+}
+
 const printInvoice = () => {
   const printContent = document.getElementById('printable-receipt');
   if (!printContent) {
-    alert("Không tìm thấy nội dung hóa đơn để in!");
+    alert("Không tìm thấy nội dung đơn thuốc để in!");
     return;
   }
   
-  // Mở một cửa sổ ẩn để in, giúp không bị vướng giao diện website chính
-  const winPrint = window.open('', '', 'width=900,height=650');
+  const winPrint = window.open('', '', 'width=950,height=750');
   winPrint.document.write(`
+    <!DOCTYPE html>
     <html>
       <head>
-        <title>Hóa đơn biên lai</title>
+        <meta charset="utf-8" />
+        <title>Đơn Thuốc - Bệnh Viện Đa Khoa FPOLY</title>
         <style>
-          body { font-family: Arial, sans-serif; padding: 20px; color: #333; }
-          table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-          th, td { border: 1px solid #ccc; padding: 8px 12px; text-align: left; font-size: 13px; }
-          th { background-color: #f8fafc; }
-          h2 { text-align: center; color: #1e3a8a; margin-bottom: 20px; }
-          .flex, button { display: none !important; } /* Ẩn nút Đóng và In trên bản giấy */
+          @page { size: A4; margin: 15mm; }
+          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; padding: 20px; color: #000; background: #fff; line-height: 1.5; }
+          table { width: 100%; border-collapse: collapse; margin-top: 12px; margin-bottom: 12px; }
+          th, td { border: 1px solid #000; padding: 6px 8px; text-align: left; font-size: 13px; }
+          th { background-color: #f3f4f6; }
+          .no-print, button { display: none !important; }
         </style>
       </head>
       <body>
@@ -280,7 +297,6 @@ const printInvoice = () => {
   winPrint.document.close();
   winPrint.focus();
   
-  // Đợi load xong thì gọi lệnh in và tự đóng cửa sổ tạm
   setTimeout(() => {
     winPrint.print();
     winPrint.close();
@@ -302,11 +318,12 @@ function mapStatusToDb(uiStatus) {
   return STATUS_UI_TO_DB[uiStatus] || uiStatus
 }
 
-onMounted(() => {
+onMounted(async () => {
   loadUser()
-  loadStock()
-  loadPrescriptions()
+  await loadStock()
+  await loadPrescriptions()
   syncQueueList()
+  await handleVNPayCallback()
 })
 
 async function loadUser() {
@@ -326,7 +343,7 @@ async function loadUser() {
         gender: d.gioiTinh === 'Nu' ? 'Nữ' : (d.gioiTinh === 'Nam' ? 'Nam' : (d.gioiTinh || 'Chưa cập nhật')),
         ngaySinh: d.ngaySinh || '',
         address: d.diaChi || 'Chưa cập nhật',
-        staffId: 'NV-' + d.id,
+        staffId: d.id ? String(d.id) : '',
         joinDate: d.ngayLam ? new Date(d.ngayLam).toLocaleDateString('vi-VN') : 'Chưa cập nhật'
       }
       
@@ -358,23 +375,19 @@ async function loadStock() {
 
 async function loadPrescriptions() {
   try {
+    if (stock.value.length === 0) {
+      await loadStock();
+    }
+
     const response = await apiClient.get('/don-thuoc/pending');
-
-
-    console.log("Response:", response);
-    console.log("Response Data:", response.data);
-    console.log("Type:", typeof response.data);
-    console.log("Is Array:", Array.isArray(response.data));
 
     let data = response.data;
 
-    // Nếu Backend trả về String thì thử parse
     if (typeof data === "string") {
       try {
         data = JSON.parse(data);
       } catch (e) {
         console.error("Không thể parse JSON:", e);
-        console.error("Chuỗi nhận được:", data);
         prescriptions.value = [];
         return;
       }
@@ -386,74 +399,113 @@ async function loadPrescriptions() {
       return;
     }
 
-    prescriptions.value = data.map(item => ({
+    const mapped = data.map(item => ({
       id: item.id,
       code: `DT-${item.id}`,
-
-      // Nếu có ngày tạo thì mới format
       date: item.ngayTao
         ? new Date(item.ngayTao).toLocaleDateString("vi-VN")
         : "",
-
-      // Ngày gốc để so sánh lọc
       rawDate: item.ngayTao ? new Date(item.ngayTao) : null,
-
-      doctor: item.nhanVien?.hoTen || "Chưa rõ",
-
+      doctor: item.bacSi?.hoTen || item.benhAn?.bacSi?.hoTen || item.nhanVien?.hoTen || "Chưa rõ",
       diagnose: item.benhAn?.chanDoan || "Chưa có chẩn đoán",
-
       status: mapStatusToUi(item.trangThai),
-
-      patientName: item.benhNhan?.hoTen || "Ẩn danh",
-
-      patientAge: item.benhNhan?.ngaySinh
+      stt: item.soThuTu || item.benhAn?.lichHen?.soThuTu || item.id,
+      patientName: item.benhNhan?.hoTen || item.benhNhan?.ten || item.benhAn?.benhNhan?.hoTen || "Ẩn danh",
+      patientAge: (item.benhNhan?.ngaySinh || item.benhAn?.benhNhan?.ngaySinh)
         ? new Date().getFullYear() -
-          new Date(item.benhNhan.ngaySinh).getFullYear()
-        : 0,
-
+          new Date(item.benhNhan?.ngaySinh || item.benhAn?.benhNhan?.ngaySinh).getFullYear()
+        : (item.benhNhan?.tuoi || 0),
       medicines: item.ctDonThuocList || [],
-
       extraMedicines: []
     }));
 
-    console.log("Đã tải", prescriptions.value.length, "đơn thuốc");
+    // Tải chi tiết các loại thuốc cho từng đơn để tính toán chính xác Báo Cáo Hiệu Suất
+    await Promise.all(mapped.map(async (p) => {
+      try {
+        const detailRes = await apiClient.get(`/don-thuoc/${p.id}/chi-tiet`);
+        if (detailRes.data && Array.isArray(detailRes.data)) {
+          p.medicines = detailRes.data.filter(item => item.loai !== 'MUA_THEM');
+          p.extraMedicines = detailRes.data.filter(item => item.loai === 'MUA_THEM').map(item => ({
+            name: item.medicine?.tenThuoc || item.medicine?.name || item.name,
+            qty: item.soLuong,
+            price: item.medicine?.donGia || item.medicine?.gia || 0,
+            unit: item.medicine?.donViTinh || 'Hộp',
+            huongDanSuDung: item.huongDanSuDung
+          }));
+        }
+      } catch (e) {
+        console.warn(`Không thể tải chi tiết đơn thuốc DT-${p.id}:`, e);
+      }
+    }));
 
+    prescriptions.value = mapped;
     calculateStats();
 
   } catch (error) {
     console.error("Lỗi khi gọi API /pending:", error);
-
-    if (error.response) {
-      console.error("Status:", error.response.status);
-      console.error("Data:", error.response.data);
-    }
-
     prescriptions.value = [];
   }
 }
 
 function calculateStats() {
   const list = prescriptions.value
-  summaryStats.value.totalDispensed = list.filter(p => p.status === 'Đã nhận thuốc').length
-  summaryStats.value.pendingDispense = list.filter(p => p.status === 'Chờ gọi tên' || p.status === 'Chờ lấy thuốc' || p.status === 'Đang soạn thuốc').length
-  summaryStats.value.alertStockCount = stock.value.filter(item => item.qty <= item.minStock).length
+  const completedList = list.filter(p => p.status === 'Đã nhận thuốc')
 
-  let revenue = 0
+  summaryStats.value.totalDispensed = completedList.length
+  summaryStats.value.pendingDispense = list.filter(p => p.status === 'Chờ gọi tên' || p.status === 'Chờ lấy thuốc' || p.status === 'Đang soạn thuốc').length
+  summaryStats.value.alertStockCount = stock.value.filter(item => item.qty <= (item.minStock || 10)).length
+
+  let extraRevenue = 0
+  let totalPrescriptionValue = 0
   let replacementCount = 0
-  list.forEach(p => {
-    if (p.status === 'Đã nhận thuốc') {
-      if (p.extraMedicines) {
-        p.extraMedicines.forEach(em => {
-          revenue += em.qty * em.price
-        })
-      }
+  const medCounts = {}
+
+  completedList.forEach(p => {
+    // Tiền thuốc gốc trong đơn đã phát hoàn thành
+    if (p.medicines && Array.isArray(p.medicines)) {
+      p.medicines.forEach(m => {
+        const nameToMatch = m.medicine?.tenThuoc || m.name || ''
+        const stockItem = stock.value.find(s => s.name?.toLowerCase() === nameToMatch.toLowerCase())
+        const price = stockItem ? stockItem.price : (m.donGia || m.price || 0)
+        const qty = m.soLuong || m.qty || 0
+        totalPrescriptionValue += qty * price
+
+        if (nameToMatch) {
+          medCounts[nameToMatch] = (medCounts[nameToMatch] || 0) + qty
+        }
+      })
     }
-    if (p.replacementRequests) {
-      replacementCount += p.replacementRequests.length
+
+    // Tiền thuốc mua thêm ngoài đơn đã phát hoàn thành
+    if (p.extraMedicines && Array.isArray(p.extraMedicines)) {
+      p.extraMedicines.forEach(em => {
+        const price = em.price || 0
+        const qty = em.qty || 0
+        extraRevenue += qty * price
+        totalPrescriptionValue += qty * price
+
+        const nameToMatch = em.name || ''
+        if (nameToMatch) {
+          medCounts[nameToMatch] = (medCounts[nameToMatch] || 0) + qty
+        }
+      })
     }
   })
-  summaryStats.value.todayRevenue = revenue
-  summaryStats.value.replacedRequests = replacementCount
+
+  summaryStats.value.todayRevenue = extraRevenue
+  summaryStats.value.totalDispensedValue = totalPrescriptionValue
+
+  const sortedMeds = Object.entries(medCounts)
+    .map(([name, qty]) => ({ name, qty }))
+    .sort((a, b) => b.qty - a.qty)
+    .slice(0, 4)
+
+  const maxQty = sortedMeds.length > 0 ? Math.max(...sortedMeds.map(m => m.qty)) : 1
+  summaryStats.value.topMedicines = sortedMeds.map(m => ({
+    name: m.name,
+    qty: m.qty,
+    percent: Math.round((m.qty / maxQty) * 100)
+  }))
 }
 
 
@@ -712,68 +764,6 @@ function handleSaveProfile(updatedProfile) {
   alert('✅ Đã lưu thông tin cá nhân thành công!')
 }
 
-function submitReplacementRequest() {
-  if (!selectedReplaceWith.value) {
-    alert('Vui lòng chọn thuốc thay thế tương đương!')
-    return
-  }
-
-  const request = {
-    id: Date.now(),
-    originalMed: replaceTargetMed.value.name,
-    replacementMed: selectedReplaceWith.value,
-    qty: replaceQty.value,
-    note: replaceNote.value,
-    status: 'Chờ duyệt'
-  }
-
-  if (!activePrescription.value.replacementRequests) {
-    activePrescription.value.replacementRequests = []
-  }
-
-  activePrescription.value.replacementRequests.push(request)
-  calculateStats()
-
-  showReplaceModal.value = false
-  alert('Đã gửi yêu cầu đổi thuốc lên Bác sĩ kê đơn! Vui lòng chờ phản hồi.')
-}
-
-function simulateDoctorApproval(reqId) {
-  const reqIdx = activePrescription.value.replacementRequests.findIndex(r => r.id === reqId)
-  if (reqIdx === -1) return
-
-  const req = activePrescription.value.replacementRequests[reqIdx]
-  req.status = 'Đã duyệt'
-
-  const medIdx = activePrescription.value.medicines.findIndex(m => (m.medicine?.tenThuoc || m.name) === req.originalMed)
-  if (medIdx !== -1) {
-    const replaceStock = stock.value.find(s => s.name === req.replacementMed)
-    activePrescription.value.medicines[medIdx] = {
-      ...activePrescription.value.medicines[medIdx],
-      medicine: { tenThuoc: req.replacementMed, donViTinh: replaceStock ? replaceStock.unit : 'Viên' },
-      soLuong: req.qty,
-      huongDanSuDung: `[ĐỔI THEO BÁC SĨ] ` + (activePrescription.value.medicines[medIdx].huongDanSuDung || '')
-    }
-  }
-
-  if (currentDispenseStep.value === 'verify') {
-    const verIdx = verifiedMedicines.value.findIndex(m => m.name === req.originalMed)
-    if (verIdx !== -1) {
-      const replaceStock = stock.value.find(s => s.name === req.replacementMed)
-      verifiedMedicines.value[verIdx] = {
-        name: req.replacementMed,
-        qty: req.qty,
-        verifiedQty: req.qty,
-        unit: replaceStock ? replaceStock.unit : 'Viên',
-        use: `[ĐỔI THEO BÁC SĨ] ` + verifiedMedicines.value[verIdx].use
-      }
-    }
-  }
-
-  calculateStats()
-  alert('📢 MÔ PHỎNG BÁC SĨ: Bác sĩ kê đơn đã PHÊ DUYỆT yêu cầu đổi thuốc thành công!')
-}
-
 function proceedToPaymentStep() {
   console.log("--- Bắt đầu quy trình kiểm tra ---");
 
@@ -946,9 +936,12 @@ async function handleVNPayPayment() {
   try {
     // Chuẩn bị payload khớp với VNPayRequest ở backend của bạn
     const payload = {
-      lichHenId: activePrescription.value?.id, // Hoặc mã đơn thuốc tương ứng
-      amount: activePrescriptionCosts.value.total, // Tổng tiền cần thanh toán
-      orderInfo: `Thanh toan don thuoc #${activePrescription.value?.code || activePrescription.value?.id}`
+      lichHenId: Number(activePrescription.value?.id), // Hoặc mã đơn thuốc tương ứng
+      amount: Number(activePrescriptionCosts.value.total), // Tổng tiền cần thanh toán
+      orderInfo: `Thanh toan don thuoc #${activePrescription.value?.code || activePrescription.value?.id}`,
+      bankCode: "",
+      language: "vn",
+      returnUrl: `${window.location.origin}/duoc-si?prescriptionCode=${encodeURIComponent(activePrescription.value?.code || '')}`
     };
 
     // Gọi API tạo URL thanh toán VNPay
@@ -999,7 +992,7 @@ function syncQueueList() {
       code: p.code,
       name: p.patientName,
       status: p.status,
-      stt: 100 + idx
+      stt: p.stt || p.id || (idx + 1)
     }))
 }
 
@@ -1010,7 +1003,7 @@ function callPatientName() {
   currentCallingPatient.value = {
     code: p.code,
     name: p.patientName,
-    counter: counterNumber.value
+    location: 'Nhà thuốc bệnh viện'
   }
 
   if (p.status === 'Chờ gọi tên') {
@@ -1020,7 +1013,7 @@ function callPatientName() {
 
   if ('speechSynthesis' in window) {
     window.speechSynthesis.cancel()
-    const speechText = `Xin mời bệnh nhân ${p.patientName}, sở hữu mã số đơn thuốc ${p.code.replace('DT-', 'Đê Tê ')}, đến quầy số ${counterNumber.value} để nhận thuốc.`
+    const speechText = `Xin mời bệnh nhân ${p.patientName}, sở hữu mã số đơn thuốc ${p.code.replace('DT-', 'Đê Tê ')}, đến Nhà thuốc bệnh viện để nhận thuốc.`
     const utterance = new SpeechSynthesisUtterance(speechText)
     utterance.lang = 'vi-VN'
     utterance.rate = 0.85
@@ -1033,19 +1026,6 @@ function callPatientName() {
     }
     window.speechSynthesis.speak(utterance)
   }
-}
-
-async function handleRequestEdit() {
-  const reason = await prompt('Nhập lý do thiếu thuốc / yêu cầu sửa đơn:', 'Thiếu thuốc thực tế tại quầy')
-  if (reason) requestPrescriptionEdit(reason)
-}
-
-function openReplaceModal(medicine) {
-  replaceTargetMed.value = medicine
-  selectedReplaceWith.value=''
-  replaceQty.value = medicine.verifiedQty || 1
-  replaceNote.value=''
-  showReplaceModal.value = true
 }
 
 function resetDispenseFlow() {
@@ -1219,12 +1199,14 @@ const totalAmount = computed(() => {
 })
 
 const createVNPayPayment = async () => {
+  if (!activePrescription.value) return;
   const payload = {
     lichHenId: Number(activePrescription.value.id), // Đảm bảo ép kiểu số nguyên
     amount: Number(totalAmount.value),             // Đảm bảo ép kiểu số
     orderInfo: `Thanh toan don thuoc ${activePrescription.value.code || ''}`,
     bankCode: "",
-    language: "vn"
+    language: "vn",
+    returnUrl: `${window.location.origin}/duoc-si?prescriptionCode=${encodeURIComponent(activePrescription.value.code || '')}`
   };
 
   console.log("Payload gửi lên VNPay:", payload); // Mở F12 xem dòng này log ra gì
@@ -1250,9 +1232,9 @@ const createVNPayPayment = async () => {
 
 
 <template>
-  <div class="min-h-[calc(100vh-112px)] bg-gray-50 flex">
+  <div class="h-full bg-gray-50 flex overflow-hidden">
     <!-- Left Navigation Sidebar -->
-    <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 flex-shrink-0">
+    <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 flex-shrink-0 h-full overflow-y-auto">
       <div class="space-y-6">
         <!-- Brand/User Header -->
         <div class="flex items-center gap-3 p-2 pb-4 border-b border-gray-100">
@@ -1310,8 +1292,8 @@ const createVNPayPayment = async () => {
     </aside>
 
     <!-- Main Content Area -->
-    <main class="flex-1 p-4 md:p-8 overflow-y-auto bg-blue-50/40">
-      <div v-if="activeMenu === 'prescriptions'" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 animate-fade-in">
+    <main class="flex-1 h-full overflow-y-auto p-4 md:p-8 pb-24 bg-blue-50/40">
+      <div v-if="activeMenu === 'prescriptions'" class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 gap-5 mb-8 animate-fade-in">
         <!-- Card 1 -->
         <div class="bg-gradient-to-br from-amber-50/40 to-white hover:from-amber-50 hover:to-white p-5 rounded-[24px] border border-amber-100 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex items-center justify-between">
           <div>
@@ -1342,22 +1324,6 @@ const createVNPayPayment = async () => {
           </div>
           <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-200/50 flex items-center justify-center">
             <i class="bi bi-wallet2 text-lg"></i>
-          </span>
-        </div>
-
-        <!-- Card 4 -->
-        <div class="p-5 rounded-[24px] border shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex items-center justify-between"
-             :class="summaryStats.alertStockCount > 0 ? 'bg-gradient-to-br from-rose-50 to-white border-rose-200' : 'bg-gradient-to-br from-slate-50/40 to-white border-slate-100 hover:from-slate-50'">
-          <div>
-            <span class="text-[11px] font-black uppercase tracking-wider"
-                  :class="summaryStats.alertStockCount > 0 ? 'text-rose-700' : 'text-slate-500'">Cảnh báo tồn quầy</span>
-            <h4 class="text-2xl font-black mt-1" :class="summaryStats.alertStockCount > 0 ? 'text-rose-800' : 'text-slate-700'">
-              {{ summaryStats.alertStockCount }} loại thuốc
-            </h4>
-          </div>
-          <span class="w-12 h-12 rounded-2xl flex items-center justify-center text-white"
-                :class="summaryStats.alertStockCount > 0 ? 'bg-gradient-to-br from-rose-500 to-red-500 shadow-lg shadow-rose-200/50' : 'bg-gradient-to-br from-slate-400 to-slate-500 shadow-sm'">
-            <i class="bi bi-exclamation-triangle text-lg"></i>
           </span>
         </div>
       </div>
@@ -1564,14 +1530,14 @@ const createVNPayPayment = async () => {
               </div>
 
               <!-- Dispensing detail bottom bar -->
-              <div class="border-t border-blue-50 pt-5 flex justify-end gap-3">
+              <div class="border-t border-blue-100 pt-5 mt-6 flex justify-end gap-3 flex-shrink-0">
 
 
                 <button 
                   v-if="activePrescription.status !== 'Đã nhận thuốc'"
                   @click="startDispenseFlow"
                   :disabled="activePrescription.status === 'Đã nhận thuốc'"
-                  class="py-3 px-6 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl text-xs shadow-md transition-all flex items-center gap-2"
+                  class="py-3 px-6 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold rounded-2xl text-xs shadow-md shadow-blue-200 transition-all flex items-center gap-2"
                 >
                   <i class="bi bi-play-fill text-sm"></i> Bắt đầu soạn & lấy thuốc
                 </button>
@@ -1644,54 +1610,12 @@ const createVNPayPayment = async () => {
                           </div>
                         </td>
                         <td class="py-3 px-4 text-center">
-                          <button 
-                            v-if="!checkStockSufficiency(m.name, m.verifiedQty).ok"
-                            @click="openReplaceModal(m)"
-                            class="py-1 px-2.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 font-bold rounded-lg text-[10px] transition-all"
-                          >
-                            Đổi thuốc thay thế
-                          </button>
+                          <span v-if="!checkStockSufficiency(m.name, m.verifiedQty).ok" class="text-[10px] text-rose-500 font-bold">Thiếu hàng</span>
                           <span v-else class="text-[10px] text-emerald-600 font-bold">✓ Đủ thuốc</span>
                         </td>
                       </tr>
                     </tbody>
                   </table>
-                </div>
-
-                <!-- Active drug replacement requests -->
-                <div v-if="activePrescription.replacementRequests && activePrescription.replacementRequests.length > 0" class="space-y-2">
-                  <h5 class="text-xs font-bold text-amber-600 flex items-center gap-1.5">
-                    <i class="bi bi-clock-history"></i> Trạng thái đổi thuốc với bác sĩ kê đơn:
-                  </h5>
-                  <div class="space-y-2">
-                    <div 
-                      v-for="req in activePrescription.replacementRequests" 
-                      :key="req.id"
-                      class="bg-amber-50/50 border border-amber-100 p-3 rounded-2xl text-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3"
-                    >
-                      <div>
-                        <div class="flex items-center gap-2 mb-1">
-                          <span class="font-bold text-slate-800">Đổi: {{ req.originalMed }}</span>
-                          <span class="text-slate-400 text-[10px]">⟶</span>
-                          <span class="font-bold text-blue-600">{{ req.replacementMed }} (SL: {{ req.qty }})</span>
-                        </div>
-                        <p class="text-[10px] text-slate-500">Lý do: <span class="italic">"{{ req.note }}"</span></p>
-                      </div>
-                      <div class="flex items-center gap-2">
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded"
-                              :class="req.status === 'Đã duyệt' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-amber-100 text-amber-800 border border-amber-200'">
-                          {{ req.status }}
-                        </span>
-                        <button 
-                          v-if="req.status === 'Chờ duyệt'"
-                          @click="simulateDoctorApproval(req.id)"
-                          class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-[10px] shadow transition-colors flex items-center gap-1"
-                        >
-                          ⚡ Mô phỏng Bác sĩ duyệt
-                        </button>
-                      </div>
-                    </div>
-                  </div>
                 </div>
 
                 <!-- Patient requests additional medicine (Mua thêm) -->
@@ -1771,19 +1695,12 @@ const createVNPayPayment = async () => {
               </div>
 
               <div class="border-t border-blue-50 pt-5 flex justify-between items-center mt-auto">
-                <div class="flex gap-3">
+                <div>
                   <button 
                     @click="currentDispenseStep = 'detail'"
                     class="py-2.5 px-5 border border-slate-200 hover:bg-slate-50 text-slate-600 font-bold rounded-xl text-xs transition-all duration-200"
                   >
                     Quay lại bước 1
-                  </button>
-
-                  <button 
-                    @click="handleRequestEdit"
-                    class="py-2.5 px-5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all duration-200"
-                  >
-                    <i class="bi bi-exclamation-triangle-fill text-rose-600"></i> Báo thiếu thuốc & Yêu cầu đổi đơn
                   </button>
                 </div>
 
@@ -2031,23 +1948,19 @@ const createVNPayPayment = async () => {
                   </p>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-md pt-2">
-                  <button 
-                    @click="printPocketLabels"
-                    class="p-4 bg-blue-550/5 hover:bg-blue-50 border border-blue-200 rounded-2xl flex flex-col items-center justify-center text-center space-y-2 group transition-all"
-                  >
-                    <span class="text-2xl group-hover:scale-110 transition-transform">🏷️</span>
-                    <span class="font-bold text-xs text-blue-700 block">In nhãn dán bao bì thuốc</span>
-                    <span class="text-[9px] text-slate-450 font-normal leading-normal">In nhãn liều dùng cụ thể dán lên túi đựng thuốc</span>
-                  </button>
-
+                <div class="w-full max-w-md pt-2">
                   <button 
                     @click="showReceiptModal = true"
-                    class="p-4 bg-teal-500/5 hover:bg-teal-50/50 border border-teal-200 rounded-2xl flex flex-col items-center justify-center text-center space-y-2 group transition-all"
+                    class="w-full p-4 bg-gradient-to-r from-blue-50 to-indigo-50/70 hover:from-blue-100 hover:to-indigo-100 border-2 border-blue-300 hover:border-blue-500 rounded-2xl flex items-center justify-between gap-4 text-left group transition-all shadow-xs hover:shadow-md"
                   >
-                    <span class="text-2xl group-hover:scale-110 transition-transform">🧾</span>
-                    <span class="font-bold text-xs text-teal-700 block">In hóa đơn thanh toán</span>
-                    <span class="text-[9px] text-slate-450 font-normal leading-normal">Hóa đơn giá trị thuốc, tiền BHYT & tiền bán thêm</span>
+                    <div class="flex items-center gap-3.5">
+                      <span class="text-3xl p-2.5 bg-white rounded-xl shadow-2xs border border-blue-200 group-hover:scale-110 transition-transform">🖨️</span>
+                      <div>
+                        <span class="font-black text-sm text-blue-800 block">In Đơn Thuốc & Hóa Đơn</span>
+                        <span class="text-[10px] text-slate-500 font-normal leading-normal">In phiếu đơn thuốc chuẩn y tế kèm tiền thuốc và hướng dẫn liều dùng</span>
+                      </div>
+                    </div>
+                    <i class="bi bi-chevron-right text-blue-600 font-black text-lg"></i>
                   </button>
                 </div> 
               </div>
@@ -2055,9 +1968,10 @@ const createVNPayPayment = async () => {
               <div class="border-t border-blue-50 pt-5 flex justify-end">
                 <button 
                   @click="resetDispenseFlow"
-                  class="py-3 px-8 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl text-xs shadow-md transition-colors"
+                  class="py-3 px-8 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl text-xs shadow-md transition-colors flex items-center gap-2"
                 >
-                  Hoàn tất & Về danh sách quầy
+                  <span>Hoàn tất & Cấp phát đơn tiếp theo</span>
+                  <i class="bi bi-arrow-right"></i>
                 </button>
               </div>
             </div>
@@ -2126,11 +2040,12 @@ const createVNPayPayment = async () => {
 
       <!-- ==================== TAB 2: PATIENT QUEUE BOARD VIEW ==================== -->
       <div v-else-if="activeMenu === 'queue'" class="space-y-6 animate-fade-in">
-        <div class="flex justify-between items-center">
-          <div>
-            <h2 class="text-xl font-extrabold text-slate-800">Màn Hình Thứ Tự Nhận Thuốc Ngoại Trú</h2>
-            <p class="text-xs text-slate-500">Màn hình giám sát và hiển thị tiến trình gọi tên phát thuốc tự động tại Nhà thuốc.</p>
-          </div>
+        <div class="bg-white p-4 rounded-2xl border border-blue-100 shadow-2xs">
+          <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
+            <i class="bi bi-megaphone-fill text-blue-600"></i>
+            Màn Hình Thứ Tự Nhận Thuốc Ngoại Trú
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">Màn hình giám sát và hiển thị tiến trình gọi tên phát thuốc tự động tại Nhà thuốc.</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
@@ -2159,8 +2074,8 @@ const createVNPayPayment = async () => {
                     </div>
                     <div class="w-px h-8 bg-slate-200"></div>
                     <div>
-                      <span class="text-[10px] text-slate-500 uppercase block font-bold">Vị Trí Nhận</span>
-                      <span class="text-lg font-black text-amber-600 uppercase">Quầy số {{ currentCallingPatient.counter }}</span>
+                      <span class="text-[10px] text-slate-500 uppercase block font-bold">Địa Điểm Nhận</span>
+                      <span class="text-base font-black text-blue-700 uppercase">Nhà thuốc bệnh viện</span>
                     </div>
                   </div>
                 </div>
@@ -2226,8 +2141,8 @@ const createVNPayPayment = async () => {
       <!-- ==================== TAB 5: REPORTS & CHARTS ==================== -->
       <div v-else-if="activeMenu === 'reports'" class="space-y-6 animate-fade-in">
         <div>
-          <h2 class="text-xl font-extrabold text-slate-800">Báo Cáo Hiệu Suất Quầy Dược</h2>
-          <p class="text-xs text-slate-550">Báo cáo số lượng thuốc phân phối, doanh thu ngoài dịch vụ kê đơn và yêu cầu đổi thuốc.</p>
+          <h2 class="text-xl font-extrabold text-slate-800">Báo Cáo Hiệu Suất Cấp Phát Thuốc</h2>
+          <p class="text-xs text-slate-500">Báo cáo số lượng thuốc phân phối, doanh thu bán kèm và tiến độ cấp phát thực tế.</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -2239,69 +2154,37 @@ const createVNPayPayment = async () => {
                 <span class="font-bold text-slate-900 font-mono">{{ summaryStats.totalDispensed }} đơn</span>
               </div>
               <div class="flex justify-between border-b border-blue-50 pb-2.5">
-                <span>Số yêu cầu đổi thuốc được duyệt:</span>
-                <span class="font-bold text-slate-900 font-mono">{{ summaryStats.replacedRequests }} yêu cầu</span>
-              </div>
-              <div class="flex justify-between border-b border-blue-50 pb-2.5">
                 <span>Doanh thu ngoài từ bán kèm thuốc:</span>
-                <span class="font-bold text-emerald-600 font-mono">{{ summaryStats.todayRevenue.toLocaleString('vi-VN') }}đ</span>
+                <span class="font-bold text-emerald-600 font-mono">{{ (summaryStats.todayRevenue || 0).toLocaleString('vi-VN') }}đ</span>
               </div>
 
-
-         <div class="flex justify-between items-center pt-2">
-  <span class="font-bold text-blue-700 uppercase tracking-wider text-xs">Tổng giá trị đơn thuốc hiện tại:</span>
-  <span class="font-black text-base text-blue-600 font-mono">
-    {{ activePrescriptionCosts.total.toLocaleString('vi-VN') }}đ
-  </span>
-</div>
-
-
+              <div class="flex justify-between items-center pt-2">
+                <span class="font-bold text-blue-700 uppercase tracking-wider text-xs">Tổng giá trị thuốc đã cấp phát:</span>
+                <span class="font-black text-base text-blue-600 font-mono">
+                  {{ (summaryStats.totalDispensedValue || 0).toLocaleString('vi-VN') }}đ
+                </span>
+              </div>
             </div>
           </div>
 
           <div class="bg-white p-6 rounded-3xl border border-blue-100 shadow-sm space-y-4">
-            <h3 class="text-sm font-bold text-slate-800 border-b border-blue-50 pb-2">Top 4 thuốc cấp phát chạy nhất ngày</h3>
+            <h3 class="text-sm font-bold text-slate-800 border-b border-blue-50 pb-2">Top 4 thuốc cấp phát nhiều nhất ngày</h3>
             
-            <div class="space-y-4.5 pt-2 text-xs">
-              <div class="space-y-1.5">
+            <div v-if="summaryStats.topMedicines && summaryStats.topMedicines.length > 0" class="space-y-4.5 pt-2 text-xs">
+              <div v-for="med in summaryStats.topMedicines" :key="med.name" class="space-y-1.5">
                 <div class="flex justify-between font-medium">
-                  <span class="text-slate-750">Panadol Extra 500mg</span>
-                  <span class="text-blue-600 font-bold font-mono">68 đơn vị (72%)</span>
+                  <span class="text-slate-750 font-semibold">{{ med.name }}</span>
+                  <span class="text-blue-600 font-bold font-mono">{{ med.qty }} đơn vị ({{ med.percent }}%)</span>
                 </div>
                 <div class="w-full h-3 bg-blue-50 border border-blue-100/50 rounded-full overflow-hidden">
-                  <div class="h-full bg-gradient-to-r from-blue-600 to-blue-400 rounded-full transition-all duration-500" style="width: 72%"></div>
+                  <div class="h-full bg-gradient-to-r from-blue-600 to-blue-400 rounded-full transition-all duration-500" :style="{ width: med.percent + '%' }"></div>
                 </div>
               </div>
+            </div>
 
-              <div class="space-y-1.5">
-                <div class="flex justify-between font-medium">
-                  <span class="text-slate-755">Concor 2.5mg (Bisoprolol fumarate)</span>
-                  <span class="text-blue-600 font-bold font-mono">42 đơn vị (45%)</span>
-                </div>
-                <div class="w-full h-3 bg-blue-50 border border-blue-100/50 rounded-full overflow-hidden">
-                  <div class="h-full bg-gradient-to-r from-blue-600 to-blue-400 rounded-full transition-all duration-500" style="width: 45%"></div>
-                </div>
-              </div>
-
-              <div class="space-y-1.5">
-                <div class="flex justify-between font-medium">
-                  <span class="text-slate-755">Nexium mups 20mg</span>
-                  <span class="text-blue-600 font-bold font-mono">31 đơn vị (33%)</span>
-                </div>
-                <div class="w-full h-3 bg-blue-50 border border-blue-100/50 rounded-full overflow-hidden">
-                  <div class="h-full bg-gradient-to-r from-blue-600 to-blue-400 rounded-full transition-all duration-500" style="width: 33%"></div>
-                </div>
-              </div>
-
-              <div class="space-y-1.5">
-                <div class="flex justify-between font-medium">
-                  <span class="text-slate-755">Phosphalugel (Thuốc chữ P)</span>
-                  <span class="text-blue-600 font-bold font-mono">20 đơn vị (21%)</span>
-                </div>
-                <div class="w-full h-3 bg-blue-50 border border-blue-100/50 rounded-full overflow-hidden">
-                  <div class="h-full bg-gradient-to-r from-blue-600 to-blue-400 rounded-full transition-all duration-500" style="width: 21%"></div>
-                </div>
-              </div>
+            <div v-else class="text-center py-10 text-slate-400 text-xs">
+              <i class="bi bi-inbox text-3xl block mb-2 opacity-50"></i>
+              Chưa có dữ liệu cấp phát thuốc hoàn thành trong ngày.
             </div>
           </div>
         </div>
@@ -2313,85 +2196,111 @@ const createVNPayPayment = async () => {
 
 
 
-<!-- Modal In Hóa Đơn đã khớp với dữ liệu thực tế -->
-<div v-if="showReceiptModal" class="fixed inset-0 bg-black/60 flex items-center justify-center z-[100]">
-  <div id="printable-receipt" class="bg-white p-6 rounded-2xl w-[500px] shadow-2xl">
-    <h2 class="text-xl font-bold mb-4 text-center text-slate-800">HÓA ĐƠN BIÊN LAI</h2>
-    
-    <table class="w-full text-left border-collapse mb-6">
-      <tbody>
-        <tr class="border-b">
-          <td class="py-2 font-semibold text-slate-600">Mã Đơn thuốc</td>
-          <td class="py-2 text-slate-900">{{ receiptPrescription?.code }}</td>
-        </tr>
-        <tr class="border-b">
-          <td class="py-2 font-semibold text-slate-600">Tên Bệnh nhân</td>
-          <td class="py-2 text-slate-900">{{ receiptPrescription?.patientName }}</td>
-        </tr>
-        <tr class="border-b">
-          <td class="py-2 font-semibold text-slate-600">Chuẩn đoán bác sĩ</td>
-          <td class="py-2 text-slate-900">{{ receiptPrescription?.diagnose }}</td>
-        </tr>
-        <tr class="border-b">
-          <td colspan="2" class="py-2 font-semibold text-slate-600">Loại thuốc:</td>
-        </tr>
-        <tr class="bg-slate-50">
-          <th class="py-2 px-2 border">Thuốc</th>
-          <th class="py-2 px-2 border">Số lượng</th>
-        </tr>
+<!-- Modal In Đơn Thuốc chuẩn gọn theo yêu cầu -->
+<div v-if="showReceiptModal" class="fixed inset-0 bg-black/60 flex items-center justify-center z-[100] p-4 overflow-y-auto" @click.self="showReceiptModal = false">
+  <div class="bg-white rounded-2xl w-full max-w-2xl shadow-2xl p-6 md:p-8 space-y-6 my-8">
+    <div id="printable-receipt" class="space-y-4 font-sans text-black">
+      <!-- Header bệnh viện -->
+      <div class="flex justify-between items-start border-b border-gray-300 pb-3">
+        <div class="text-xs leading-relaxed uppercase">
+          <strong class="font-bold text-base block text-slate-900">BỆNH VIỆN ĐA KHOA FPOLY</strong>
+        </div>
+        <div class="text-right text-xs">
+          <div>Mã đơn: <strong class="font-mono text-sm font-bold text-slate-900">{{ receiptPrescription?.code }}</strong></div>
+          <div class="text-gray-600">Ngày: {{ receiptPrescription?.date || new Date().toLocaleDateString('vi-VN') }}</div>
+        </div>
+      </div>
 
+      <!-- Tiêu đề -->
+      <div class="text-center py-1">
+        <h2 class="text-2xl font-black uppercase tracking-wider text-slate-900">ĐƠN THUỐC</h2>
+      </div>
 
-        <!-- Vòng lặp lấy từ danh sách 'medicines' -->
-        <!-- Vòng lặp lấy từ danh sách 'medicines' -->
-        <tr v-for="(item, index) in receiptPrescription?.medicines" :key="index" class="border-b">
-          <!-- Sửa 'item.medicine?.name' thành 'item.medicine?.tenThuoc' hoặc 'item.medicine?.name' -->
-          <!-- Kiểm tra trong console xem tên thuộc tính hiển thị tên thuốc là gì (ví dụ: name, tenThuoc, hay ten) -->
-          <td class="py-2 px-2 border">
-            {{ item.medicine?.name || item.medicine?.tenThuoc || 'Chưa có tên' }}
-          </td>
-          <td class="py-2 px-2 border text-center">{{ item.soLuong }}</td>
-        </tr>
+      <!-- Thông tin hành chính bệnh nhân -->
+      <div class="text-xs space-y-1.5 leading-normal">
+        <div>Họ tên người bệnh: <strong class="uppercase text-sm font-bold">{{ receiptPrescription?.patientName }}</strong></div>
+        <div>Chẩn đoán: <strong class="font-bold">{{ receiptPrescription?.diagnose || 'Không có' }}</strong></div>
+      </div>
 
+      <!-- Bảng danh sách thuốc -->
+      <table class="w-full text-xs border-collapse mt-2">
+        <thead>
+          <tr class="bg-gray-100 font-bold text-slate-900">
+            <th class="border border-black p-2 text-center w-10">STT</th>
+            <th class="border border-black p-2 text-left">Tên thuốc</th>
+            <th class="border border-black p-2 text-center w-14">ĐV</th>
+            <th class="border border-black p-2 text-center w-12">SL</th>
+            <th class="border border-black p-2 text-right w-24">Đơn giá</th>
+            <th class="border border-black p-2 text-right w-28">Thành tiền</th>
+            <th class="border border-black p-2 text-left">Cách dùng</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Thuốc trong đơn -->
+          <tr v-for="(item, index) in receiptPrescription?.medicines" :key="'med-' + index">
+            <td class="border border-black p-2 text-center">{{ index + 1 }}</td>
+            <td class="border border-black p-2 font-bold">
+              {{ item.medicine?.tenThuoc || item.medicine?.name || item.name || 'Thuốc' }}
+            </td>
+            <td class="border border-black p-2 text-center">{{ item.medicine?.donViTinh || item.donVi || item.unit || 'Viên' }}</td>
+            <td class="border border-black p-2 text-center font-bold">{{ item.soLuong || item.qty || 1 }}</td>
+            <td class="border border-black p-2 text-right font-mono">
+              {{ getMedicineUnitPrice(item).toLocaleString('vi-VN') }}đ
+            </td>
+            <td class="border border-black p-2 text-right font-bold font-mono">
+              {{ ((item.soLuong || item.qty || 1) * getMedicineUnitPrice(item)).toLocaleString('vi-VN') }}đ
+            </td>
+            <td class="border border-black p-2 font-medium">
+              {{ item.huongDanSuDung || item.cachDung || item.lieuDung || item.instruction || 'Uống theo chỉ định của bác sĩ' }}
+            </td>
+          </tr>
 
-        <tr class="border-t-2 border-slate-300">
-          <td class="py-2 font-bold text-slate-800">Tổng tiền</td>
-          <td class="py-2 font-bold text-red-600">
-            {{ activePrescriptionCosts.total.toLocaleString('vi-VN') }}đ
-          </td>
-        </tr>
-        <tr>
-          <td class="py-2 font-semibold text-slate-600">Ngày</td>
-          <td class="py-2 text-slate-900">{{ receiptPrescription?.date }}</td>
-        </tr>
-      </tbody>
-    </table>
+          <!-- Thuốc mua thêm ngoài đơn (nếu có) -->
+          <tr v-for="(em, index) in receiptPrescription?.extraMedicines" :key="'extra-' + index">
+            <td class="border border-black p-2 text-center">
+              {{ (receiptPrescription?.medicines?.length || 0) + index + 1 }}
+            </td>
+            <td class="border border-black p-2 font-bold">
+              {{ em.name }} <span class="text-[10px] font-normal italic text-gray-600">(Mua thêm)</span>
+            </td>
+            <td class="border border-black p-2 text-center">{{ em.unit || 'Hộp' }}</td>
+            <td class="border border-black p-2 text-center font-bold">{{ em.qty }}</td>
+            <td class="border border-black p-2 text-right font-mono">{{ (em.price || 0).toLocaleString('vi-VN') }}đ</td>
+            <td class="border border-black p-2 text-right font-bold font-mono">
+              {{ ((em.qty || 1) * (em.price || 0)).toLocaleString('vi-VN') }}đ
+            </td>
+            <td class="border border-black p-2">
+              {{ em.huongDanSuDung || em.instruction || em.cachDung || 'Sử dụng theo nhu cầu' }}
+            </td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr class="font-bold bg-gray-50">
+            <td colspan="5" class="border border-black p-2.5 text-right uppercase">Tổng tiền thanh toán:</td>
+            <td colspan="2" class="border border-black p-2.5 text-left text-red-700 text-sm font-mono font-black">
+              {{ calculateReceiptTotal().toLocaleString('vi-VN') }} VNĐ
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
 
+    <!-- Thanh nút hành động -->
+    <div class="flex justify-end gap-3 pt-4 border-t border-gray-100 no-print">
+      <button 
+        @click="showReceiptModal = false" 
+        class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl text-xs transition-colors"
+      >
+        Đóng
+      </button>
 
-    <!-- Thêm class="no-print" vào đây -->
-<div class="flex justify-end gap-3 no-print">
-  <button 
-    @click="showReceiptModal = false" 
-    class="px-5 py-2 bg-slate-200 rounded-lg hover:bg-slate-300 text-sm transition-colors"
-  >
-    Đóng
-  </button>
-
-<!-- <button 
-  @click="printReceipt" 
-  class="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm flex items-center gap-2 transition-colors"
->
-  <i class="bi bi-printer"></i> In hóa đơn
-</button> -->
-
-
-<button 
-  @click="printInvoice" 
-  class="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm flex items-center gap-2 transition-colors"
->
-  <i class="bi bi-printer"></i> In hóa đơn
-</button>
-
-</div>
+      <button 
+        @click="printInvoice" 
+        class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs flex items-center gap-2 shadow-md transition-colors"
+      >
+        <i class="bi bi-printer-fill"></i> In Đơn Thuốc
+      </button>
+    </div>
   </div>
 </div>
 

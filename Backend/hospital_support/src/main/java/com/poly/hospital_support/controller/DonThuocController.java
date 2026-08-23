@@ -260,8 +260,21 @@ public class DonThuocController {
             }
         }
 
-        // 3. Cập nhật trạng thái đơn
+        // 3. Tính tổng tiền toàn bộ đơn thuốc và cập nhật trạng thái đơn
+        java.math.BigDecimal total = java.math.BigDecimal.ZERO;
+        List<CTDonThuoc> allDetails = ctDonThuocRepository.findByDonThuocId(id);
+        for (CTDonThuoc ct : allDetails) {
+            if (ct.getMedicine() != null && ct.getMedicine().getDonGia() != null && ct.getSoLuong() != null) {
+                total = total.add(ct.getMedicine().getDonGia().multiply(java.math.BigDecimal.valueOf(ct.getSoLuong())));
+            }
+        }
+        donThuoc.setTongTien(total);
         donThuoc.setTrangThai("DA_PHAT_THUOC");
+        donThuoc.setPhuongThucThanhToan(request.getPaymentMethod() != null ? request.getPaymentMethod() : "TIEN_MAT");
+        if (request.getMaGiaoDich() != null) {
+            donThuoc.setMaGiaoDich(request.getMaGiaoDich());
+        }
+        donThuoc.setNgayThanhToan(java.time.LocalDateTime.now());
         donThuocRepository.save(donThuoc);
 
         return ResponseEntity.ok().body("Phát thuốc và cập nhật tồn kho thành công");
@@ -270,10 +283,14 @@ public class DonThuocController {
     // ============ DTO nội bộ cho request xác nhận ============
     public static class XacNhanRequest {
         private String paymentMethod;
+        private String maGiaoDich;
         private List<ExtraMedicineDTO> extraMedicines;
 
         public String getPaymentMethod() { return paymentMethod; }
         public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
+
+        public String getMaGiaoDich() { return maGiaoDich; }
+        public void setMaGiaoDich(String maGiaoDich) { this.maGiaoDich = maGiaoDich; }
 
         public List<ExtraMedicineDTO> getExtraMedicines() { return extraMedicines; }
         public void setExtraMedicines(List<ExtraMedicineDTO> extraMedicines) { this.extraMedicines = extraMedicines; }
