@@ -77,7 +77,46 @@ Nhóm endpoint này chưa được đề nghị xóa cùng frontend. Cần Phong
 
 ## Xác thực và hồ sơ
 
-Chưa kiểm kê.
+### Chuỗi phụ thuộc đang hoạt động
+
+| Chức năng | Frontend | Backend | Kết luận |
+|---|---|---|---|
+| Đăng nhập | `DangNhapView.vue` bọc `XacThucView.vue` | `POST /auth/login` -> `AuthController.login` -> `AuthService.login` | Giữ; wrapper chọn đúng tab và login còn tạo Spring Security session. |
+| Đăng ký | `DangKyView.vue` bọc `XacThucView.vue` | `POST /auth/register` -> service/repository tài khoản, bệnh nhân | Giữ; wrapper tránh nhân đôi form. |
+| Quên/đặt lại mật khẩu | `QuenMatKhauView.vue` có ba bước | `forgot-password`, `verify-otp`, `reset-password` -> auth/email/OTP | Giữ; cả ba endpoint được gọi và có test. |
+| Hồ sơ bệnh nhân | `HoSoBenhNhanView.vue` | `PUT /auth/update-profile/{id}` | Giữ; cập nhật và local storage dùng response. |
+| Đổi mật khẩu bệnh nhân/điều dưỡng | hai view hồ sơ | `POST /auth/change-password/{id}` | Giữ; endpoint còn dùng chung với bác sĩ, dược sĩ và kho. |
+| Đăng xuất | header công khai/nhân viên | Spring Security `logoutUrl("/api/auth/logout")` | Giữ; không có controller method vì framework xử lý. |
+
+### Ứng viên state không được sử dụng
+
+- Vị trí: `Frontend/hospital_support/src/views/patient/HoSoBenhNhanView.vue:198`, `selectedPrescriptionModal`.
+- Bằng chứng: chỉ xuất hiện tại chỗ khai báo; không được script hoặc template đọc/ghi.
+- Ảnh hưởng/rủi ro: thấp; dữ liệu đơn thuốc được ghép trực tiếp vào `medicalVisits` và hiển thị theo tab.
+- Đề xuất: xin phép xóa khai báo.
+
+- Vị trí: `Frontend/hospital_support/src/views/nurse/DieuDuongProfile.vue:24-31`, `isEditingProfile`, `profileErrors`, `profileInputIds`.
+- Bằng chứng: ba symbol chỉ xuất hiện tại chỗ khai báo. View hiện chỉ hiển thị hồ sơ và có modal đổi mật khẩu; không có form sửa hồ sơ sử dụng chúng.
+- Ảnh hưởng/rủi ro: thấp; không thay đổi phần hiển thị hoặc đổi mật khẩu.
+- Đề xuất: xin phép xóa ba khai báo.
+
+### Trang đặt lại mật khẩu độc lập bị trùng và không nối API
+
+- Vị trí: `Frontend/hospital_support/src/views/auth/DatLaiMatKhauView.vue` cùng route `/dat-lai-mat-khau` trong `router/index.js`.
+- Bằng chứng: không có link hoặc `router.push` nào tới route này; chỉ router và `authPaths` nhắc tới nó. View tự báo thành công rồi chuyển về đăng nhập nhưng không gọi `POST /auth/reset-password`. Luồng thật đã nằm trọn trong ba bước của `QuenMatKhauView.vue`.
+- Ảnh hưởng/rủi ro: vừa; giữ view có thể gây hiểu nhầm rằng mật khẩu đã đổi dù backend chưa đổi. Xóa thẳng route làm URL cũ không khớp route.
+- Đề xuất: xin phép xóa file view, đổi route `/dat-lai-mat-khau` thành redirect tới `/quen-mat-khau`, và giữ đường dẫn trong `authPaths` để người đã đăng nhập vẫn được điều hướng theo vai trò.
+
+### Backend auth
+
+Không có API auth thừa đủ bằng chứng để xóa. Tám hành vi login, register, logout, forgot, verify OTP, reset, update profile và change password đều có caller hoặc do Spring Security xử lý. Các khối `try/catch` lặp có thể gom bằng global handler nhưng sẽ làm thay đổi status/message ở phạm vi lớn; theo hướng an toàn, giữ nguyên.
+
+### Quyết định và kiểm chứng
+
+- Phong giao Codex xóa nếu hợp lý; bốn khai báo không được dùng đã được xóa.
+- `DatLaiMatKhauView.vue` giả lập thành công mà không gọi backend đã được xóa. Route cũ `/dat-lai-mat-khau` được giữ dưới dạng redirect tới `/quen-mat-khau`.
+- Sau thay đổi: frontend validation 34/34 test pass; Vite production build thành công và số module giảm từ 140 xuống 139.
+- Phát hiện bổ sung sau khi đọc import: `prepareProfileSubmission` và `profileSchema` trong `DieuDuongProfile.vue` mỗi tên chỉ xuất hiện tại dòng import. Đây là tàn dư của form sửa hồ sơ chưa tồn tại trong view hiện tại; Phong đã duyệt và hai import đã được xóa.
 
 ## Bệnh nhân và đặt lịch
 
@@ -99,3 +138,6 @@ Các module bác sĩ, dược sĩ, kho thuốc và giám đốc được giữ n
 
 1. Nhóm public không còn đề xuất chờ duyệt.
 2. Ba ứng viên frontend đã được duyệt và xóa; sáu mapping GET chi tiết được giữ vì rủi ro với Swagger/Postman hoặc client tương lai.
+3. Bốn state/khai báo đã được duyệt và xóa.
+4. View đặt lại mật khẩu giả đã được xóa; URL cũ redirect sang luồng thật.
+5. Hai import không được dùng `prepareProfileSubmission` và `profileSchema` trong hồ sơ điều dưỡng đã được duyệt và xóa.

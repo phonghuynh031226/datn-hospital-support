@@ -195,7 +195,6 @@ async function confirmCancelBooking() {
    TAB 3: LỊCH SỬ KHÁM & ĐƠN THUỐC
 ========================================== */
 const medicalVisits = ref([])
-const selectedPrescriptionModal = ref(null)
 
 async function loadMedicalHistoryAndPrescriptions() {
   if (!currentUser.value?.id) return

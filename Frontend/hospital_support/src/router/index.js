@@ -62,7 +62,7 @@ const routes = [
   {
     path: '/dat-lai-mat-khau',
     name: 'reset-password',
-    component: () => import('../views/auth/DatLaiMatKhauView.vue'),
+    redirect: '/quen-mat-khau',
   },
 
   /* ---------- Patient ---------- */
