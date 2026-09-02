@@ -120,7 +120,51 @@ Không có API auth thừa đủ bằng chứng để xóa. Tám hành vi login,
 
 ## Bệnh nhân và đặt lịch
 
-Chưa kiểm kê.
+### Chuỗi phụ thuộc đang hoạt động
+
+| Chức năng | Frontend/API | Backend | Kết luận |
+|---|---|---|---|
+| Tải lịch và giới hạn slot | `GET /lich-hen/patient/{id}`, `/booked-slots`, `/ca-lam-viec/doctor/{id}` | `LichHenService`, `CaLamViecService`, repository lịch/ca | Giữ; đang dùng khi tải form và lịch sử. |
+| Tạo/sửa/hủy lịch | `POST /lich-hen`, `PUT /lich-hen/{id}`, `PUT /lich-hen/{id}/cancel` | `LichHenServiceImpl` | Giữ; ba action chính của bệnh nhân. |
+| Bệnh án/đơn thuốc | `GET /benh-an/patient/{id}`, `/don-thuoc/patient/{id}` | service/repository bệnh án và đơn thuốc | Giữ; dùng ở đặt tái khám và tab hồ sơ. |
+| Thanh toán | `POST /vnpay/create-payment`, `GET /vnpay/return` | vùng VNPAY chỉ đọc | Giữ nguyên, không sửa. |
+| Kết quả thanh toán | `GET /lich-hen/{id}` | không có mapping tương ứng | Lỗi tích hợp; xem mục riêng. |
+
+Các API lịch hẹn `/pay`, `/checkin`, `/today`, `/status` không có client trực tiếp trong SPA hiện tại. `confirmPayment` còn được VNPAY gọi nội bộ; các endpoint còn lại có thể phục vụ Postman hoặc luồng nhân viên. Theo hướng an toàn, ghi `nghi ngờ nhưng giữ`.
+
+### Ứng viên code thừa
+
+- Vị trí: import `computed` trong `Frontend/hospital_support/src/views/patient/HoSoBenhNhanView.vue:2`.
+- Bằng chứng: `computed` chỉ xuất hiện ở dòng import; toàn bộ state của view dùng `ref`, `onMounted` và `watch`.
+- Ảnh hưởng/rủi ro: thấp; chỉ xóa import không dùng.
+- Đề xuất: xin phép xóa.
+
+- Vị trí: khối code đã comment trong `Frontend/hospital_support/src/views/patient/DatLichView.vue`, khoảng dòng 464-483.
+- Bằng chứng: toàn bộ khối không thể chạy. Ràng buộc ngày quá khứ đã có `:min="todayString"`; slot trong ngày đã được `availableTimeSlots` lọc qua `isSlotOpenAt` và có test utility.
+- Ảnh hưởng/rủi ro: thấp; xóa comment cũ, không đổi hành vi.
+- Đề xuất: xin phép xóa khối comment.
+
+- Vị trí: endpoint cũ đã comment trong `Backend/hospital_support/src/main/java/com/poly/hospital_support/controller/DonThuocController.java:78-97`.
+- Bằng chứng: ngay sau khối comment là endpoint `PUT /{id}/trang-thai` đang hoạt động, có validation trạng thái đầy đủ hơn. Khối cũ không biên dịch và trùng chức năng.
+- Ảnh hưởng/rủi ro: thấp; xóa 20 dòng comment, không đổi bytecode/API.
+- Đề xuất: xin phép xóa khối comment.
+
+### Lỗi tích hợp kết quả thanh toán
+
+- Triệu chứng: sau thanh toán thành công, `PaymentResultView.vue` gọi `GET /api/lich-hen/{id}` để hiển thị STT, bác sĩ và phòng. Request luôn nhận 404/405 vì `LichHenController` không có `@GetMapping("/{id}")`; lỗi bị `catch` và chỉ ghi warning nên thẻ `bookingDetail` không xuất hiện.
+- Nguồn gốc: lời gọi frontend đã tồn tại từ commit lịch sử `7d293fb`; phiên bản controller cùng thời điểm cũng không có endpoint tương ứng. Đây là hợp đồng tích hợp chưa từng được hoàn thành, không phải regression do cleanup.
+- Phụ thuộc: `LichHenServiceImpl.mapToResponse` đã tạo đủ `soThuTu`, `phongKham`, `doctorName`; chỉ thiếu method lấy một lịch theo id. Không cần sửa file VNPAY.
+- Rủi ro bảo mật: không nên gọi trực tiếp repository từ controller. Method service mới phải dùng `assertPatientOwns` để bệnh nhân không xem lịch của tài khoản khác; nhân viên hợp lệ vẫn dùng được theo session/role hiện tại.
+- Phương án đã được Phong giao Codex quyết định: thêm `getAppointmentById(Integer id)` vào service/implementation, thêm `GET /api/lich-hen/{id}` vào controller và kiểm tra quyền sở hữu trước khi trả response.
+
+### Quyết định và kiểm chứng
+
+- Phong giao Codex thực hiện nếu hợp lý; đã xóa import `computed`, khối validation ngày/giờ đã comment và khối endpoint đơn thuốc cũ đã comment.
+- Đã thêm endpoint lịch hẹn còn thiếu mà không sửa bất kỳ file VNPAY nào.
+- TDD RED: test mới không biên dịch với lỗi `cannot find symbol getAppointmentById(int)`.
+- TDD GREEN: hai test mới pass, gồm trả lịch thuộc tài khoản hiện tại và ném `AccessDeniedException` với lịch của bệnh nhân khác.
+- Backend sau thay đổi: 56/56 test pass, 0 failure/error.
+- Frontend sau thay đổi: 34/34 validation test pass; Vite production build thành công với 139 modules.
 
 ## Tiếp đón và điều dưỡng
 
@@ -141,3 +185,7 @@ Các module bác sĩ, dược sĩ, kho thuốc và giám đốc được giữ n
 3. Bốn state/khai báo đã được duyệt và xóa.
 4. View đặt lại mật khẩu giả đã được xóa; URL cũ redirect sang luồng thật.
 5. Hai import không được dùng `prepareProfileSubmission` và `profileSchema` trong hồ sơ điều dưỡng đã được duyệt và xóa.
+6. Nhóm bệnh nhân không còn đề xuất xóa chờ duyệt; ba phần thừa đã được Phong giao Codex quyết định và đã xóa.
+7. Endpoint `GET /api/lich-hen/{id}` đã được bổ sung bằng TDD để trang kết quả thanh toán tải được STT/phòng.
+6. Chờ duyệt ba nhóm xóa rủi ro thấp trong patient: một import và hai khối code comment.
+7. Chờ duyệt sửa lỗi thiếu `GET /api/lich-hen/{id}` để trang kết quả thanh toán hiển thị STT/phòng.

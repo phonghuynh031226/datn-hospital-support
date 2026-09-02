@@ -281,6 +281,14 @@ public class LichHenServiceImpl implements LichHenService {
     }
 
     @Override
+    public LichHenResponse getAppointmentById(Integer id) {
+        LichHen appointment = lichHenRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy lịch hẹn"));
+        assertPatientOwns(appointment);
+        return mapToResponse(appointment);
+    }
+
+    @Override
     public List<LichHenResponse> getAppointmentsByPatientId(Integer patientId) {
         AuthResponse account = currentAccount();
         if (isPatient(account)) patientId = account.getId();
