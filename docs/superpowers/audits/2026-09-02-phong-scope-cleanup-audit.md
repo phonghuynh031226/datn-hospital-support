@@ -168,7 +168,48 @@ Các API lịch hẹn `/pay`, `/checkin`, `/today`, `/status` không có client 
 
 ## Tiếp đón và điều dưỡng
 
-Chưa kiểm kê.
+### Chuỗi phụ thuộc đang hoạt động
+
+| Chức năng | Frontend/API | Backend | Kết luận |
+|---|---|---|---|
+| Tra cứu lịch | dashboard/check-in gọi `GET /dieu-duong/lich-hen` | `getLichHen` cùng map thanh toán, STT, bệnh án, khoa và ca | Giữ; đang dùng cho danh sách tiếp đón và hàng đợi. |
+| Thu phí tại quầy | `POST /dieu-duong/thu-phi/{id}` | `thuPhiTaiQuay`, cấp STT/phòng | Giữ; action đang dùng. |
+| Check-in online | `PUT /dieu-duong/xac-nhan-checkin/{id}` | `xacNhanCheckIn` | Giữ; action đang dùng. |
+| In phiếu | `GET /dieu-duong/in-phieu/{id}` | `getPhieuIn` | Giữ; action đang dùng và có test khi chưa có STT. |
+| Đăng ký tại chỗ | `POST /dieu-duong/dang-ky-truoc-tiep` rồi thu phí | `dangKyTruocTiep` | Giữ; đang tạo lịch tại quầy. |
+| Chuyển làn/trạng thái | `PUT /dieu-duong/chuyen-lan-kham/{id}` | overload bốn tham số; overload ba tham số được test và gọi delegate | Giữ; dùng cho gọi bệnh nhân và kết quả xét nghiệm. |
+
+Không có private method backend nào không có caller. Hai overload mapper phục vụ đường map đơn và đường map danh sách tối ưu; xóa/gộp vội sẽ làm code query phức tạp hơn. Theo hướng an toàn, giữ nguyên backend điều dưỡng.
+
+### Ứng viên code thừa trong hàng đợi
+
+- Vị trí: `Frontend/hospital_support/src/views/nurse/DieuDuongQueue.vue:98-108`, `donePatients` và `stats`.
+- Bằng chứng: `stats` chỉ xuất hiện tại khai báo, template không hiển thị nó. `donePatients` chỉ được `stats` không dùng đọc, nên cả hai không tạo hành vi.
+- Ảnh hưởng/rủi ro: thấp; các số lượng hiển thị hiện tại lấy trực tiếp từ `roomSummaryMap`, `lane1Queue`, `lane2Queue` và `atLabPatients`.
+- Đề xuất: xin phép xóa hai computed.
+
+- Vị trí: `DieuDuongQueue.vue:111-113`, function `getLaneLabel`.
+- Bằng chứng: chỉ xuất hiện tại khai báo; label trong template được viết trực tiếp.
+- Ảnh hưởng/rủi ro: thấp; không đổi chữ đang hiển thị.
+- Đề xuất: xin phép xóa.
+
+- Vị trí: `DieuDuongQueue.vue:115-152`, function `callNextPatient`.
+- Bằng chứng: không có button/event nào gọi function. Template dùng `callSpecificPatient` cho bệnh nhân đầu từng làn.
+- Ảnh hưởng/rủi ro: thấp với giao diện hiện tại; xóa logic gọi luân phiên tự động chưa được nối UI. `lastCalledLane` vẫn được `callSpecificPatient` cập nhật nên chưa xóa prop/state liên quan.
+- Đề xuất: xin phép xóa function không thể chạy.
+
+- Vị trí: `DieuDuongQueue.vue:180-202`, `classifyToLane1` và `classifyToLane2`.
+- Bằng chứng: cả hai không có caller. Template chỉ gọi `confirmLabResults`, dùng cùng endpoint để chuyển sang làn 2 sau xét nghiệm.
+- Ảnh hưởng/rủi ro: thấp với UI hiện tại; không xóa endpoint backend.
+- Đề xuất: xin phép xóa hai function.
+
+### Quyết định và kiểm chứng
+
+- Phong đã đồng ý xóa sáu phần frontend không có caller.
+- Đã xóa `donePatients`, `stats`, `getLaneLabel`, `callNextPatient`, `classifyToLane1` và `classifyToLane2`.
+- Không sửa controller, service, repository hoặc endpoint backend điều dưỡng.
+- `npm run test:validation`: đạt 34/34 test.
+- `npm run build`: thành công, Vite transform 139 modules.
 
 ## VNPAY chỉ đọc
 
@@ -187,5 +228,4 @@ Các module bác sĩ, dược sĩ, kho thuốc và giám đốc được giữ n
 5. Hai import không được dùng `prepareProfileSubmission` và `profileSchema` trong hồ sơ điều dưỡng đã được duyệt và xóa.
 6. Nhóm bệnh nhân không còn đề xuất xóa chờ duyệt; ba phần thừa đã được Phong giao Codex quyết định và đã xóa.
 7. Endpoint `GET /api/lich-hen/{id}` đã được bổ sung bằng TDD để trang kết quả thanh toán tải được STT/phòng.
-6. Chờ duyệt ba nhóm xóa rủi ro thấp trong patient: một import và hai khối code comment.
-7. Chờ duyệt sửa lỗi thiếu `GET /api/lich-hen/{id}` để trang kết quả thanh toán hiển thị STT/phòng.
+8. Sáu phần không có caller trong hàng đợi điều dưỡng đã được Phong duyệt và xóa.

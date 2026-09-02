@@ -95,62 +95,8 @@ const lane1Queue = computed(() => filteredBookings.value.filter(b => b.status ==
 const lane2Queue = computed(() => filteredBookings.value.filter(b => b.status === 'Làn 2').sort((a, b) => a.stt - b.stt))
 const waitingPatients = computed(() => filteredBookings.value.filter(b => b.status === 'Chờ khám').sort((a, b) => a.stt - b.stt))
 const atLabPatients = computed(() => filteredBookings.value.filter(b => b.status === 'Đi xét nghiệm'))
-const donePatients = computed(() => filteredBookings.value.filter(b => b.status === 'Đã khám'))
-
-const stats = computed(() => ({
-  total: filteredBookings.value.filter(b => b.status !== 'Đã hủy').length,
-  lane1: lane1Queue.value.length,
-  lane2: lane2Queue.value.length,
-  inRoom: patientInRoom.value ? 1 : 0,
-  done: donePatients.value.length,
-  waiting: waitingPatients.value.length,
-  atLab: atLabPatients.value.length
-}))
 
 /* ========== ACTIONS ========== */
-function getLaneLabel(lane) {
-  return lane === 'lane1' ? 'Làn 1 (Khám mới)' : 'Làn 2 (Có kết quả)'
-}
-
-function callNextPatient() {
-  if (selectedRoom.value === 'Tất cả') {
-    showToast('Vui lòng chọn 1 phòng khám cụ thể để gọi bệnh nhân vào phòng!', 'error')
-    return
-  }
-  if (patientInRoom.value) {
-    showToast(`⚠️ Bệnh nhân ${patientInRoom.value.fullName} vẫn đang trong ${patientInRoom.value.room}! Chờ bác sĩ hoàn thành.`, 'error')
-    return
-  }
-  const l1 = lane1Queue.value
-  const l2 = lane2Queue.value
-  if (l1.length === 0 && l2.length === 0) {
-    showToast(`Không còn bệnh nhân nào trong hàng đợi 2 làn của ${selectedRoom.value}!`, 'error')
-    return
-  }
-
-  let target = null
-  if (props.lastCalledLane === 'lane1') {
-    target = l2.length > 0 ? l2[0] : l1[0]
-  } else {
-    target = l1.length > 0 ? l1[0] : l2[0]
-  }
-
-  const isLane2 = target.status === 'Làn 2'
-  const nextLane = isLane2 ? 'lane2' : 'lane1'
-
-  axios.put(`/dieu-duong/chuyen-lan-kham/${target.id}?trangThai=DANG_KHAM`)
-    .then(() => {
-      emit('update-last-called-lane', nextLane)
-      emit('reload-bookings')
-      const laneLabel = isLane2 ? 'Làn 2 — Đọc kết quả' : 'Làn 1 — Khám mới'
-      showToast(`🔔 Mời bệnh nhân ${target.fullName} (STT: ${target.stt}) vào ${target.room}!\n[${laneLabel}]`, 'success')
-    })
-    .catch(err => {
-      console.error(err)
-      showToast('Lỗi hệ thống khi gọi bệnh nhân!', 'error')
-    })
-}
-
 function callSpecificPatient(id) {
   const targetBooking = props.bookings.find(b => b.id === id)
   if (targetBooking) {
@@ -175,30 +121,6 @@ function callSpecificPatient(id) {
         showToast('Lỗi hệ thống khi gọi bệnh nhân!', 'error')
       })
   }
-}
-
-function classifyToLane1(id) {
-  axios.put(`/dieu-duong/chuyen-lan-kham/${id}?lanKham=KHAM_MOI&trangThai=CHO_GOI`)
-    .then(() => {
-      showToast('✅ Đã chuyển BN vào Làn 1 (Khám mới).', 'success')
-      emit('reload-bookings')
-    })
-    .catch(err => {
-      console.error(err)
-      showToast('Lỗi khi phân làn khám!', 'error')
-    })
-}
-
-function classifyToLane2(id) {
-  axios.put(`/dieu-duong/chuyen-lan-kham/${id}?lanKham=LAN_2&trangThai=CHO_GOI`)
-    .then(() => {
-      showToast('✅ Đã chuyển BN vào Làn 2 (Có kết quả).', 'success')
-      emit('reload-bookings')
-    })
-    .catch(err => {
-      console.error(err)
-      showToast('Lỗi khi phân làn khám!', 'error')
-    })
 }
 
 function confirmLabResults(id) {
