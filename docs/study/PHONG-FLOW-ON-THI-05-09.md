@@ -118,7 +118,7 @@ File backend: `SoDoBenhVienController/Service/ServiceImpl/Repository/Entity` và
 
 ```text
 GET /api/khoa
--> KhoaController.getAllDepartments(...)
+-> KhoaController.getDepartments(...)
 -> KhoaServiceImpl
 -> KhoaRepository
 -> bảng khoa
@@ -203,6 +203,7 @@ LienHeView.vue onMounted
 -> YeuCauLienHeServiceImpl.submitInquiry(...)
 -> YeuCauLienHeRepository.save(inquiry)
 -> INSERT bảng yeu_cau_lien_he
+-> EmailService gửi nội dung đến email tiếp nhận của bệnh viện
 -> trả response thành công
 -> frontend reset form và hiện thông báo
 ```
@@ -246,7 +247,7 @@ Submit đăng ký
 -> AuthController.register(@Valid ...)
 -> AuthServiceImpl.register()
 -> kiểm tra trùng SĐT/email bằng TaiKhoanRepository
--> mã hóa mật khẩu bằng PasswordEncoder
+-> mã hóa mật khẩu bằng `BCrypt.hashpw(..., BCrypt.gensalt())`
 -> save TaiKhoan vào bảng tai_khoan
 -> save BenhNhan vào bảng benh_nhan, liên kết tài khoản
 -> trả AuthResponse
@@ -263,7 +264,7 @@ tk = taiKhoanRepository.save(tk);
 benhNhanRepository.save(bn);
 ```
 
-Không lưu mật khẩu thuần; phải qua `passwordEncoder.encode(...)`.
+Không lưu mật khẩu thuần; dự án dùng thư viện `org.mindrot.jbcrypt.BCrypt` để tạo chuỗi hash.
 
 ## 8. Đăng nhập, session và phân quyền
 
@@ -274,7 +275,7 @@ Submit đăng nhập
 -> AuthController.login()
 -> AuthServiceImpl.login()
 -> TaiKhoanRepository.findBySoDienThoaiOrEmail(...)
--> PasswordEncoder.matches(mật khẩu nhập, mật khẩu đã mã hóa)
+-> `BCrypt.checkpw(mật khẩu nhập, chuỗi hash trong database)`
 -> lấy hồ sơ BenhNhan hoặc NhanVien
 -> trả AuthResponse gồm id, role, thông tin người dùng
 -> Controller tạo Authentication với ROLE_...
@@ -332,7 +333,7 @@ POST /api/auth/reset-password {username, otp, newPassword}
 -> AuthServiceImpl.resetPassword()
 -> kiểm tra OTP lần cuối
 -> tìm TaiKhoan
--> passwordEncoder.encode(newPassword)
+-> `BCrypt.hashpw(newPassword, BCrypt.gensalt())`
 -> TaiKhoanRepository.save(tk)
 -> xóa OTP đã dùng
 -> frontend chuyển /dang-nhap
@@ -406,7 +407,7 @@ Các file VNPAY được lấy theo tài liệu nhà cung cấp; khi thi nên gi
 ```text
 Sau khi POST /lich-hen thành công và chọn VNPAY
 -> DatLichView POST /api/vnpay/create-payment
-   body: appointmentId, amount, orderInfo...
+   body: lichHenId, orderInfo
 -> VNPayController.createPayment()
 -> VNPayServiceImpl.createPayment()
 -> tìm lịch hẹn/thanh toán
@@ -479,8 +480,8 @@ handleChangePassword()
 -> POST /api/auth/change-password/{id}
 -> requireOwnerOrDirector
 -> AuthServiceImpl.changePassword()
--> PasswordEncoder.matches(oldPassword, hash hiện tại)
--> encode(newPassword)
+-> `BCrypt.checkpw(oldPassword, hash hiện tại)`
+-> `BCrypt.hashpw(newPassword, BCrypt.gensalt())`
 -> TaiKhoanRepository.save(tk)
 -> view đóng modal/form và báo thành công
 ```
@@ -744,3 +745,531 @@ Frontend có thể bị sửa bằng DevTools/Postman. Backend phải lấy user
 “Ví dụ nút Thu phí tại quầy nằm trong `DieuDuongCheckin.vue`. Sự kiện click gọi `collectPaymentAtCounter(id)`, Axios POST đến `/api/dieu-duong/thu-phi/{id}`. Do `api.js` đã có base URL `/api` và gửi session cookie nên Spring Security kiểm tra role điều dưỡng. `DieuDuongController` nhận ID rồi gọi `DieuDuongServiceImpl.thuPhiTaiQuay`. Service tìm lịch bằng `LichHenRepository`, cập nhật bảng thanh toán, cấp phòng và số thứ tự, sau đó lưu database. Backend trả `LichHenResponse`; frontend tải lại danh sách và Vue tự render trạng thái mới.”
 
 Nếu quên chi tiết, vẫn giữ đúng trục: **View → Axios → Security → Controller → Service → Repository → Database → JSON → View**.
+
+## 19. Bảng file CHÍNH XÁC theo từng chức năng
+
+Phần này dùng khi thầy yêu cầu mở code. Không nói “file tương ứng”; hãy mở lần lượt đúng các file trong mỗi dòng.
+
+### 19.1 Public, đăng nhập và tài khoản
+
+| Chức năng | File frontend | Controller | Service interface | Service xử lý | Repository | Entity/bảng |
+|---|---|---|---|---|---|---|
+| Trang chủ - cấu hình | `Frontend/hospital_support/src/views/public/TrangChuView.vue` | `Backend/hospital_support/src/main/java/com/poly/hospital_support/controller/CaiDatHeThongController.java` | `service/CaiDatHeThongService.java` | `impl/CaiDatHeThongServiceImpl.java` | `repository/CaiDatHeThongRepository.java` | `entity/CaiDatHeThong.java` → `cai_dat_he_thong` |
+| Trang chủ - bác sĩ | `views/public/TrangChuView.vue` | `controller/NhanVienController.java` | `service/NhanVienService.java` | `impl/NhanVienServiceImpl.java` | `repository/NhanVienRepository.java` | `entity/NhanVien.java` → `nhan_vien` |
+| Trang chủ - khoa | `views/public/TrangChuView.vue` | `controller/KhoaController.java` | `service/KhoaService.java` | `impl/KhoaServiceImpl.java` | `repository/KhoaRepository.java` | `entity/Khoa.java` → `khoa` |
+| Trang chủ - tin | `views/public/TrangChuView.vue` | `controller/TinTucController.java` | `service/TinTucService.java` | `impl/TinTucServiceImpl.java` | `repository/TinTucRepository.java` | `entity/TinTuc.java` → `tin_tuc` |
+| Giới thiệu | `views/public/GioiThieuView.vue` | `controller/GioiThieuController.java` | `service/GioiThieuService.java` | `impl/GioiThieuServiceImpl.java` | `repository/GioiThieuRepository.java` | `entity/GioiThieu.java` → `gioi_thieu` |
+| Sơ đồ tầng | `views/public/GioiThieuView.vue` | `controller/SoDoBenhVienController.java` | `service/SoDoBenhVienService.java` | `impl/SoDoBenhVienServiceImpl.java` | `repository/SoDoBenhVienRepository.java` | `entity/SoDoBenhVien.java` → `so_do_benh_vien` |
+| Vị trí phòng | `views/public/GioiThieuView.vue` | `controller/ViTriPhongController.java` | `service/ViTriPhongService.java` | `impl/ViTriPhongServiceImpl.java` | `repository/ViTriPhongRepository.java` | `entity/ViTriPhong.java` → `vi_tri_phong` |
+| Danh sách tin | `views/public/DanhSachTinTucView.vue` | `controller/TinTucController.java` | `service/TinTucService.java` | `impl/TinTucServiceImpl.java` | `repository/TinTucRepository.java` | `entity/TinTuc.java` → `tin_tuc` |
+| Danh mục tin | `views/public/DanhSachTinTucView.vue` | `controller/DanhMucTinTucController.java` | `service/DanhMucTinTucService.java` | `impl/DanhMucTinTucServiceImpl.java` | `repository/DanhMucTinTucRepository.java` | `entity/DanhMucTinTuc.java` → `danh_muc_tin_tuc` |
+| Chi tiết tin | `views/public/ChiTietTinTucView.vue` | `controller/TinTucController.java` | `service/TinTucService.java` | `impl/TinTucServiceImpl.java` | `repository/TinTucRepository.java` | `entity/TinTuc.java` |
+| Thông tin liên hệ | `views/public/LienHeView.vue` | `controller/ThongTinLienHeController.java` | `service/ThongTinLienHeService.java` | `impl/ThongTinLienHeServiceImpl.java` | `repository/ThongTinLienHeRepository.java` | `entity/ThongTinLienHe.java` → `thong_tin_lien_he` |
+| Gửi liên hệ | `views/public/LienHeView.vue` | `controller/YeuCauLienHeController.java` | `service/YeuCauLienHeService.java` | `impl/YeuCauLienHeServiceImpl.java` | `repository/YeuCauLienHeRepository.java` | `entity/YeuCauLienHe.java` → `yeu_cau_lien_he` |
+| Hướng dẫn | `views/public/HuongDanView.vue` | `controller/HuongDanController.java` | `service/HuongDanService.java` | `impl/HuongDanServiceImpl.java` | `repository/HuongDanRepository.java` | `entity/HuongDan.java` → `huong_dan` |
+| Đăng nhập/đăng ký | `views/auth/DangNhapView.vue`, `DangKyView.vue`, logic tại `XacThucView.vue` | `controller/AuthController.java` | `service/AuthService.java` | `impl/AuthServiceImpl.java` | `repository/TaiKhoanRepository.java`, `BenhNhanRepository.java`, `NhanVienRepository.java` | `TaiKhoan.java`, `BenhNhan.java`, `NhanVien.java` |
+| Quên/reset mật khẩu | `views/auth/QuenMatKhauView.vue` | `controller/AuthController.java` | `service/AuthService.java`, `EmailService.java` | `impl/AuthServiceImpl.java`, `EmailServiceImpl.java` | `repository/TaiKhoanRepository.java` | `entity/TaiKhoan.java` → `tai_khoan` |
+
+Tất cả đường dẫn backend trong bảng tính từ thư mục `Backend/hospital_support/src/main/java/com/poly/hospital_support/` nếu ô đã viết ngắn dạng `controller/...`, `service/...`.
+
+### 19.2 Bệnh nhân, lịch hẹn và thanh toán
+
+| Chức năng | File frontend | Controller | Service interface | Service xử lý | Repository | DTO/entity |
+|---|---|---|---|---|---|---|
+| Load/tạo/sửa/hủy lịch | `Frontend/hospital_support/src/views/patient/DatLichView.vue`, `HoSoBenhNhanView.vue` | `controller/LichHenController.java` | `service/LichHenService.java` | `impl/LichHenServiceImpl.java` | `LichHenRepository`, `BenhNhanRepository`, `NhanVienRepository`, `KhoaRepository`, `ThanhToanLichHenRepository`, `SoThuTuRepository` | `LichHenRequest`, `LichHenResponse`, `LichHen`, `ThanhToanLichHen`, `SoThuTu` |
+| Ca bác sĩ | `views/patient/DatLichView.vue` | `controller/CaLamViecController.java` | `service/CaLamViecService.java` | `impl/CaLamViecServiceImpl.java` | `repository/CaLamViecRepository.java` | `CaLamViecResponse`, `CaLamViec` |
+| VNPAY | `views/patient/DatLichView.vue`, `PaymentResultView.vue` | `controller/VNPayController.java` | `service/VNPayService.java` | `impl/VNPayServiceImpl.java` | `ThanhToanLichHenRepository`, `LichHenRepository` | `VNPayRequest`, `VNPayResponse`, `ThanhToanLichHen` |
+| Hồ sơ/đổi mật khẩu | `views/patient/HoSoBenhNhanView.vue` | `controller/AuthController.java` | `service/AuthService.java` | `impl/AuthServiceImpl.java` | `TaiKhoanRepository`, `BenhNhanRepository` | `UpdateProfileRequest`, `ChangePasswordRequest`, `AuthResponse` |
+| Bệnh án | `views/patient/HoSoBenhNhanView.vue` | `controller/BenhAnController.java` | `service/BenhAnService.java` | `impl/BenhAnServiceImpl.java` | `repository/BenhAnRepository.java` | `entity/BenhAn.java` → `benh_an` |
+| Đơn thuốc bệnh nhân | `views/patient/HoSoBenhNhanView.vue` | `controller/DonThuocController.java` | `service/DonThuocService.java` | `impl/DonThuocServiceImpl.java` | `DonThuocRepository`, `CTDonThuocRepository` | `DonThuocResponse`, `DonThuoc`, `CTDonThuoc` |
+
+### 19.3 Điều dưỡng
+
+| Chức năng | File frontend | Controller | Service interface | Service xử lý | Repository/entity |
+|---|---|---|---|---|---|
+| Dashboard/load lịch | `Frontend/hospital_support/src/views/nurse/DieuDuongDashboard.vue` | `controller/DieuDuongController.java` | `service/DieuDuongService.java` | `impl/DieuDuongServiceImpl.java` | `LichHenRepository`, `ThanhToanLichHenRepository`, `SoThuTuRepository` |
+| Tra cứu/thu phí/check-in/in phiếu/đăng ký tại chỗ | `views/nurse/DieuDuongCheckin.vue` | `controller/DieuDuongController.java` | `service/DieuDuongService.java` | `impl/DieuDuongServiceImpl.java` | `LichHen`, `ThanhToanLichHen`, `SoThuTu`, `TaiKhoan`, `BenhNhan` và repository cùng tên |
+| Hàng đợi/chuyển làn | `views/nurse/DieuDuongQueue.vue` (nhận dữ liệu từ `DieuDuongDashboard.vue`) | `controller/DieuDuongController.java` | `service/DieuDuongService.java` | `impl/DieuDuongServiceImpl.java` | `LichHenRepository`, `SoThuTuRepository`, `YeuCauDichVuRepository` |
+| Cấp số | Không gọi trực tiếp từ view | Không có controller riêng trong flow này | `service/SoThuTuAllocator.java` | chính file `SoThuTuAllocator.java`, được service lịch hẹn/điều dưỡng gọi | `SoThuTuRepository`, entity `SoThuTu` |
+| Hồ sơ điều dưỡng | `views/nurse/DieuDuongDashboard.vue`, `DieuDuongProfile.vue` | `controller/NhanVienController.java`, `AuthController.java` | `NhanVienService`, `AuthService` | `NhanVienServiceImpl`, `AuthServiceImpl` | `NhanVienRepository`, `TaiKhoanRepository` |
+
+## 20. Code thực tế phải biết chỉ vào
+
+### 20.1 Axios đi qua đâu?
+
+File `Frontend/hospital_support/src/services/api.js`:
+
+```javascript
+const apiClient = axios.create({
+  baseURL: `${BACKEND_URL}/api`,
+  withCredentials: true,
+  headers: { 'Content-Type': 'application/json' },
+})
+```
+
+Do đó code view chỉ ghi `axios.get('/khoa')` nhưng request thật là `http://localhost:8080/api/khoa`. `withCredentials` gửi cookie session.
+
+### 20.2 Trang chủ - từ frontend đến repository
+
+File `Frontend/hospital_support/src/views/public/TrangChuView.vue`:
+
+```javascript
+const response = await axios.get('/khoa')
+departments.value = response.data
+```
+
+File `Backend/hospital_support/src/main/java/com/poly/hospital_support/controller/KhoaController.java`:
+
+```java
+@RestController
+@RequestMapping("/api/khoa")
+public class KhoaController {
+    @GetMapping
+public ResponseEntity<List<KhoaResponse>> getDepartments(...) {
+        return ResponseEntity.ok(khoaService.getDepartments(...));
+    }
+}
+```
+
+File `Backend/hospital_support/src/main/java/com/poly/hospital_support/impl/KhoaServiceImpl.java` gọi `KhoaRepository`; file `repository/KhoaRepository.java`:
+
+```java
+public interface KhoaRepository extends JpaRepository<Khoa, Integer> {
+    List<Khoa> findByTenKhoaContainingIgnoreCase(String tenKhoa);
+}
+```
+
+`JpaRepository` cung cấp sẵn `findAll`, `findById`, `save`, `deleteById`; không cần tự viết SQL cho CRUD cơ bản.
+
+### 20.3 Tin tức - method đầy đủ
+
+```text
+DanhSachTinTucView.loadNews()
+-> GET /tin-tuc
+-> TinTucController.getNews(categoryId, search, pageable)
+-> TinTucService.getNews(...)
+-> TinTucServiceImpl.getNews(...)
+-> TinTucRepository.findByDanhMucIdAndTieuDeContainingIgnoreCase(...)
+   hoặc findByTieuDeContainingIgnoreCase(...)
+-> Page<TinTuc>
+```
+
+File `Frontend/hospital_support/src/views/public/ChiTietTinTucView.vue`:
+
+```javascript
+const currentId = computed(() => route.params.id)
+const res = await axios.get(`/tin-tuc/${currentId.value}`)
+news.value = res.data
+```
+
+File `controller/TinTucController.java`:
+
+```java
+@GetMapping("/{id}")
+public ResponseEntity<?> getNewsById(@PathVariable Integer id) {
+    return ResponseEntity.ok(tinTucService.getNewsById(id));
+}
+```
+
+File `impl/TinTucServiceImpl.java`:
+
+```java
+public TinTuc getNewsById(Integer id) {
+    return repository.findById(id)
+            .orElseThrow(() -> new RuntimeException("Không tìm thấy tin tức"));
+}
+```
+
+### 20.4 Gửi liên hệ - code ghi database
+
+File `Frontend/hospital_support/src/views/public/LienHeView.vue`:
+
+```javascript
+async function submitContact() {
+  await axios.post('/lien-he', {
+    hoTen: form.value.fullName,
+    email: form.value.email || null,
+    soDienThoai: form.value.phone,
+    chuDe: form.value.title || 'Không có chủ đề',
+    noiDung: form.value.message,
+  })
+}
+```
+
+File `controller/YeuCauLienHeController.java`:
+
+```java
+@PostMapping
+public ResponseEntity<?> submitInquiry(@Valid @RequestBody YeuCauLienHe inquiry) {
+    return ResponseEntity.ok(service.submitInquiry(inquiry));
+}
+```
+
+File `impl/YeuCauLienHeServiceImpl.java`:
+
+```java
+public YeuCauLienHe submitInquiry(YeuCauLienHe inquiry) {
+    String hospitalEmail = thongTinLienHeRepository.findAll().stream()
+            .map(contact -> contact.getEmail())
+            .filter(email -> email != null && !email.isBlank())
+            .findFirst()
+            .orElseThrow();
+    YeuCauLienHe saved = yeuCauLienHeRepository.save(inquiry);
+    emailService.sendSimpleEmail(hospitalEmail, subject, body);
+    return saved;
+}
+```
+
+File `repository/YeuCauLienHeRepository.java`:
+
+```java
+public interface YeuCauLienHeRepository
+        extends JpaRepository<YeuCauLienHe, Integer> {
+}
+```
+
+### 20.5 Đăng ký - code từ DTO đến hai bảng
+
+File `views/auth/XacThucView.vue`:
+
+```javascript
+await axios.post('/auth/register', submission.payload)
+```
+
+File `controller/AuthController.java`:
+
+```java
+@PostMapping("/register")
+public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
+    AuthResponse response = authService.register(request);
+    return ResponseEntity.ok(response);
+}
+```
+
+File `impl/AuthServiceImpl.java`, method `register`:
+
+```java
+if (taiKhoanRepository.findBySoDienThoai(request.getPhone()).isPresent()) {
+    throw new RuntimeException("Số điện thoại đã tồn tại");
+}
+String hashedPw = BCrypt.hashpw(request.getPassword(), BCrypt.gensalt());
+tk.setMatKhau(hashedPw);
+tk = taiKhoanRepository.save(tk);
+bn.setTaiKhoan(tk);
+benhNhanRepository.save(bn);
+```
+
+Repository thật: `repository/TaiKhoanRepository.java` và `repository/BenhNhanRepository.java`; bảng thật: `tai_khoan` và `benh_nhan`.
+
+### 20.6 Đăng nhập - code tạo session
+
+File `impl/AuthServiceImpl.java`, method `login`:
+
+```java
+TaiKhoan tk = taiKhoanRepository
+    .findBySoDienThoaiOrEmail(request.getUsername(), request.getUsername())
+    .orElseThrow(() -> new RuntimeException("Tài khoản không tồn tại"));
+
+if (!BCrypt.checkpw(request.getPassword(), tk.getMatKhau())) {
+    throw new RuntimeException("Mật khẩu không đúng");
+}
+```
+
+File `controller/AuthController.java`, method `login`:
+
+```java
+var authentication = new UsernamePasswordAuthenticationToken(
+    response,
+    null,
+    List.of(new SimpleGrantedAuthority("ROLE_" + normalizeRole(response.getRole())))
+);
+var context = SecurityContextHolder.createEmptyContext();
+context.setAuthentication(authentication);
+securityContextRepository.saveContext(context, httpRequest, httpResponse);
+```
+
+Service kiểm tra tài khoản/mật khẩu; Controller tạo session sau khi xác thực thành công.
+
+### 20.7 Quên mật khẩu - đúng ba method
+
+```text
+QuenMatKhauView.handleSendOTP()
+-> AuthController.forgotPassword()
+-> AuthServiceImpl.forgotPassword()
+-> TaiKhoanRepository.findBySoDienThoaiOrEmail()
+-> EmailService.sendSimpleEmail(email, subject, body)
+
+QuenMatKhauView.handleVerifyOTP()
+-> AuthController.verifyOtp()
+-> AuthServiceImpl.verifyOtp()
+
+QuenMatKhauView.handleResetPassword()
+-> AuthController.resetPassword()
+-> AuthServiceImpl.resetPassword()
+-> BCrypt.hashpw(newPassword, BCrypt.gensalt())
+-> TaiKhoanRepository.save()
+```
+
+Frontend thật:
+
+```javascript
+await axios.post('/auth/forgot-password', submission.payload)
+await axios.post('/auth/verify-otp', { username, otp })
+await axios.post('/auth/reset-password', submission.payload)
+```
+
+### 20.8 Đặt lịch - code ghi lịch và giao dịch chờ
+
+File `views/patient/DatLichView.vue`, method `confirmBooking`:
+
+```javascript
+const res = await axios.post('/lich-hen', requestBody)
+const appointment = res.data
+```
+
+File `controller/LichHenController.java`:
+
+```java
+@PostMapping
+public ResponseEntity<?> createAppointment(@RequestBody LichHenRequest request) {
+    return ResponseEntity.ok(lichHenService.createAppointment(request));
+}
+```
+
+File `impl/LichHenServiceImpl.java`, method `createAppointment` thực hiện:
+
+```java
+BenhNhan bn = benhNhanRepository.findById(request.getPatientId())
+    .orElseGet(() -> benhNhanRepository
+        .findByTaiKhoanId(request.getPatientId())
+        .orElseThrow(() -> new RuntimeException("Không tìm thấy bệnh nhân")));
+
+lh.setTrangThai("CHO_XAC_NHAN");
+lh = lichHenRepository.save(lh);
+
+ThanhToanLichHen tt = ThanhToanLichHen.builder()
+    .lichHen(lh)
+    .trangThai("CHO_THANH_TOAN")
+    .build();
+thanhToanLichHenRepository.save(tt);
+```
+
+File repository được gọi trực tiếp: `LichHenRepository.java`, `BenhNhanRepository.java`, `NhanVienRepository.java`, `KhoaRepository.java`, `BacSiKhoaRepository.java`, `ThanhToanLichHenRepository.java`.
+
+### 20.9 VNPAY - code frontend cần chỉ
+
+File `views/patient/DatLichView.vue`:
+
+```javascript
+const vnpayRes = await axios.post('/vnpay/create-payment', {
+  lichHenId: newBooking.id,
+  orderInfo: `Thanh toan tam ung kham benh - ${doctorName} - Ngay ${form.value.date}`,
+})
+window.location.href = vnpayRes.data.paymentUrl
+```
+
+File `controller/VNPayController.java`:
+
+```java
+@PostMapping("/create-payment")
+public ResponseEntity<?> createPayment(
+        @RequestBody VNPayRequest request,
+        HttpServletRequest servletRequest) {
+    return ResponseEntity.ok(vnPayService.createPayment(request, servletRequest));
+}
+
+@GetMapping("/return")
+public ResponseEntity<?> handleReturn(@RequestParam Map<String, String> params) {
+    return ResponseEntity.ok(vnPayService.handleReturnCallback(params));
+}
+```
+
+File `impl/VNPayServiceImpl.java`, flow thành công có các lệnh chính:
+
+```java
+thanhToan.setTrangThai("DA_THANH_TOAN");
+thanhToan.setMaGiaoDich(vnp_TxnRef);
+thanhToanLichHenRepository.save(thanhToan);
+lichHenService.confirmPayment(thanhToan.getLichHen().getId());
+```
+
+File `impl/LichHenServiceImpl.java`, method `confirmPayment`:
+
+```java
+lh.setTrangThai("DA_XAC_NHAN");
+lichHenRepository.save(lh);
+soThuTuAllocator.allocate(lh, "CHO_XAC_NHAN");
+```
+
+### 20.10 Hồ sơ - code kiểm tra chính chủ
+
+File `views/patient/HoSoBenhNhanView.vue`:
+
+```javascript
+const res = await axios.put(
+  `/auth/update-profile/${currentUser.value.id}`,
+  profilePayload
+)
+await axios.post(`/auth/change-password/${currentUser.value.id}`, passwordPayload)
+```
+
+File `controller/AuthController.java`:
+
+```java
+@PutMapping("/update-profile/{id}")
+public ResponseEntity<?> updateProfile(
+        @PathVariable Integer id,
+        @Valid @RequestBody UpdateProfileRequest request,
+        Authentication authentication) {
+    requireOwnerOrDirector(id, authentication);
+    return ResponseEntity.ok(authService.updateProfile(id, request));
+}
+```
+
+```java
+private void requireOwnerOrDirector(Integer requestedId, Authentication authentication) {
+    if (authentication == null
+            || !(authentication.getPrincipal() instanceof AuthResponse account)) {
+        throw new AccessDeniedException("Unauthenticated");
+    }
+    boolean director = authentication.getAuthorities().stream()
+        .anyMatch(a -> "ROLE_GIAM_DOC".equals(a.getAuthority()));
+    if (!director && !account.getId().equals(requestedId)) {
+        throw new AccessDeniedException("Cannot modify another account");
+    }
+}
+```
+
+### 20.11 Bệnh án và đơn thuốc - method thật
+
+```text
+HoSoBenhNhanView.loadMedicalHistory()
+-> GET /benh-an/patient/{id}
+-> BenhAnController.getPatientMedicalHistory(patientId, search)
+-> BenhAnServiceImpl.getPatientMedicalHistory(patientId, search)
+-> BenhAnRepository.findByPatientIdAndSearch(...)
+
+HoSoBenhNhanView.loadMedicalHistory()
+-> GET /don-thuoc/patient/{id}
+-> DonThuocController.getPrescriptionsByPatient(patientId)
+-> DonThuocServiceImpl.getDonThuocResponseByPatientId(patientId)
+-> DonThuocRepository.findByBenhNhanId(...) hoặc findByBenhNhanTaiKhoanId(...)
+```
+
+### 20.12 Tiếp đón - đúng code của từng nút
+
+File `views/nurse/DieuDuongCheckin.vue`:
+
+```javascript
+// Tra cứu
+await axios.get('/dieu-duong/lich-hen', { params: filters })
+
+// Thu phí
+await axios.post(`/dieu-duong/thu-phi/${id}`)
+
+// Check-in
+await axios.put(`/dieu-duong/xac-nhan-checkin/${id}`)
+
+// Lấy dữ liệu in phiếu
+await axios.get(`/dieu-duong/in-phieu/${id}`)
+
+// Tạo lịch tại chỗ rồi thu phí lịch mới
+const createRes = await axios.post('/dieu-duong/dang-ky-truoc-tiep', payload)
+const newAppointmentId = createRes.data.id
+await axios.post(`/dieu-duong/thu-phi/${newAppointmentId}`)
+```
+
+File `controller/DieuDuongController.java` ánh xạ lần lượt vào:
+
+```java
+service.getLichHen(...);
+service.thuPhiTaiQuay(lichHenId);
+service.xacNhanCheckIn(lichHenId);
+service.getPhieuIn(lichHenId);
+service.dangKyTruocTiep(request);
+```
+
+File `impl/DieuDuongServiceImpl.java` chứa đúng các method cùng tên tại khoảng dòng 245, 321, 355, 391 và 440. Các repository chính là `LichHenRepository`, `ThanhToanLichHenRepository`, `SoThuTuRepository`, `TaiKhoanRepository`, `BenhNhanRepository`.
+
+### 20.13 Hàng đợi - code cha/con và API
+
+File `views/nurse/DieuDuongDashboard.vue` tải dữ liệu:
+
+```javascript
+const res = await axios.get('/dieu-duong/lich-hen', {
+  params: { ngayHen: today }
+})
+bookings.value = res.data
+```
+
+File `views/nurse/DieuDuongQueue.vue` nhận và chia dữ liệu:
+
+```javascript
+const props = defineProps({ bookings: Array })
+const emit = defineEmits(['reload-bookings', 'update-last-called-lane'])
+
+const lane1Queue = computed(() =>
+  filteredBookings.value
+    .filter(b => b.status === 'Làn 1')
+    .sort((a, b) => a.stt - b.stt)
+)
+```
+
+Nút gọi:
+
+```javascript
+function callSpecificPatient(id) {
+  axios.put(`/dieu-duong/chuyen-lan-kham/${id}?trangThai=DANG_KHAM`)
+    .then(() => emit('reload-bookings'))
+}
+```
+
+File `controller/DieuDuongController.java`:
+
+```java
+@PutMapping("/chuyen-lan-kham/{lichHenId}")
+public ResponseEntity<?> chuyenLanKham(
+        @PathVariable Integer lichHenId,
+        @RequestParam(required = false) String lanKham,
+        @RequestParam(required = false) String trangThai,
+        @RequestParam(required = false) String danhSachDichVu) {
+    service.chuyenLanKham(lichHenId, lanKham, trangThai, danhSachDichVu);
+    return ResponseEntity.ok(Map.of("message", "Cập nhật làn khám thành công"));
+}
+```
+
+File `impl/DieuDuongServiceImpl.java`, method `chuyenLanKham` tìm lịch/STT, cập nhật `lanKham`, `trangThai`, lưu repository và phát thông báo cần thiết.
+
+### 20.14 Hồ sơ điều dưỡng - code frontend/backend
+
+File `views/nurse/DieuDuongDashboard.vue`:
+
+```javascript
+const res = await axios.get(`/bac-si/profile/${u.id}`)
+```
+
+File `controller/NhanVienController.java`:
+
+```java
+@GetMapping("/profile/{taiKhoanId}")
+public ResponseEntity<?> getProfileByTaiKhoanId(@PathVariable Integer taiKhoanId) {
+    // Controller gọi service lấy nhân viên theo mã tài khoản.
+}
+```
+
+File `repository/NhanVienRepository.java`:
+
+```java
+Optional<NhanVien> findByTaiKhoanId(Integer taiKhoanId);
+```
+
+File `views/nurse/DieuDuongProfile.vue`, method đổi mật khẩu:
+
+```javascript
+await axios.post(`/auth/change-password/${user.id}`, {
+  oldPassword: passwordForm.value.oldPassword,
+  newPassword: passwordForm.value.newPassword,
+})
+```
+
+Backend tiếp tục đi qua `AuthController.changePassword` → `AuthServiceImpl.changePassword` → `TaiKhoanRepository.save`.
