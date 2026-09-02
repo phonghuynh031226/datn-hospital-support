@@ -1,20 +1,18 @@
 <script setup>
 
-import { notify as alert } from '../../services/notification'
 import { ref, onMounted, onUnmounted, computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import axios from '../../services/api'
-
-// Import components
-import DieuDuongCheckin from './DieuDuongCheckin.vue'
-import DieuDuongQueue from './DieuDuongQueue.vue'
-import DieuDuongProfile from './DieuDuongProfile.vue'
 
 import wsService from '../../services/websocket'
 
 const router = useRouter()
-
-const activeMenu = ref('checkin') // checkin (tra cứu & tiếp đón), queue (phân luồng), profile
+const route = useRoute()
+const activeMenu = computed(() => {
+  if (route.name === 'nurse-queue') return 'queue'
+  if (route.name === 'nurse-profile') return 'profile'
+  return 'checkin'
+})
 
 /* ========== PROFILE STATE ========== */
 const profileData = ref({
@@ -85,29 +83,15 @@ async function loadProfile() {
   }
 }
 
-async function handleSaveProfile(updatedProfile) {
-  try {
-    const user = JSON.parse(localStorage.getItem('currentUser') || '{}')
-    const payload = {
-      fullName: updatedProfile.name,
-      phone: updatedProfile.phone,
-      email: updatedProfile.email,
-      address: updatedProfile.address,
-      gender: updatedProfile.gender,
-      ngaySinh: updatedProfile.dob
-    }
-    await axios.put(`/auth/update-profile/${user.id}`, payload)
-    profileData.value = updatedProfile
-    alert('✅ Đã lưu thông tin cá nhân lên hệ thống thành công!')
-  } catch (err) {
-    console.error(err)
-    alert('Không thể cập nhật thông tin cá nhân lên hệ thống!')
-  }
-}
-
 async function loadBookings() {
   try {
-    const res = await axios.get('/dieu-duong/lich-hen')
+    const now = new Date()
+    const today = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0')
+    ].join('-')
+    const res = await axios.get('/dieu-duong/lich-hen', { params: { ngayHen: today } })
     const mapped = res.data.map(lh => {
       const isPaid = lh.soThuTu != null || lh.trangThai === 'DA_XAC_NHAN';
       const paymentStatus = isPaid ? 'Đã thanh toán' : 'Chưa thanh toán';
@@ -162,10 +146,6 @@ async function loadBookings() {
   }
 }
 
-function updateBookings(newBookings) {
-  bookings.value = newBookings
-}
-
 function updateLastCalledLane(lane) {
   lastCalledLane.value = lane
   localStorage.setItem('lastCalledLane', lane)
@@ -194,7 +174,7 @@ function updateLastCalledLane(lane) {
         <!-- Sidebar Navigation Menu (Khớp 4 thẻ trong ảnh) -->
         <nav class="space-y-1.5">
           <button 
-            @click="activeMenu = 'checkin'"
+            @click="router.push('/dieu-duong/tiep-don')"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition-all text-left"
             :class="activeMenu === 'checkin' ? 'bg-indigo-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100'"
           >
@@ -203,7 +183,7 @@ function updateLastCalledLane(lane) {
           </button>
 
           <button 
-            @click="activeMenu = 'queue'"
+            @click="router.push('/dieu-duong/hang-doi')"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition-all text-left"
             :class="activeMenu === 'queue' ? 'bg-indigo-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100'"
           >
@@ -212,7 +192,7 @@ function updateLastCalledLane(lane) {
           </button>
 
           <button 
-            @click="activeMenu = 'profile'"
+            @click="router.push('/dieu-duong/ho-so')"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition-all text-left"
             :class="activeMenu === 'profile' ? 'bg-indigo-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100'"
           >
@@ -227,24 +207,22 @@ function updateLastCalledLane(lane) {
 
     <!-- Main Content Area -->
     <main class="flex-1 overflow-y-auto flex flex-col bg-gray-50 pb-12">
-      <DieuDuongCheckin 
-        v-if="activeMenu === 'checkin'" 
-        :bookings="bookings" 
-        @update-bookings="updateBookings"
-      />
-      <DieuDuongQueue 
-        v-else-if="activeMenu === 'queue'" 
-        :bookings="bookings" 
-        :lastCalledLane="lastCalledLane"
-        @update-bookings="updateBookings"
-        @update-last-called-lane="updateLastCalledLane"
-        @reload-bookings="loadBookings"
-      />
-      <DieuDuongProfile 
-        v-else-if="activeMenu === 'profile'" 
-        :profileData="profileData" 
-        @save-profile="handleSaveProfile" 
-      />
+      <RouterView v-slot="{ Component }">
+        <component
+          :is="Component"
+          v-if="route.name === 'nurse-queue'"
+          :bookings="bookings"
+          :lastCalledLane="lastCalledLane"
+          @update-last-called-lane="updateLastCalledLane"
+          @reload-bookings="loadBookings"
+        />
+        <component
+          :is="Component"
+          v-else-if="route.name === 'nurse-profile'"
+          :profileData="profileData"
+        />
+        <component :is="Component" v-else />
+      </RouterView>
     </main>
   </div>
 </template>

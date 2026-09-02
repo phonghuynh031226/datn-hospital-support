@@ -1,16 +1,8 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import axios from '../../services/api'
 import wsService from '../../services/websocket'
-
-const props = defineProps({
-  bookings: {
-    type: Array,
-    default: () => []
-  }
-})
-
-const emit = defineEmits(['update-bookings'])
+import { formatVietnameseDate as formatDate } from '../../utils/dateFormat'
 
 const localBookings = ref([])
 const activeFilter = ref('Tất cả')
@@ -19,6 +11,7 @@ const selectedDate = ref(new Date().toISOString().split('T')[0])
 const loading = ref(false)
 let checkinPollTimer = null
 let wsUnsubs = []
+let bookingRequestSequence = 0
 
 // Toast notification state
 const toast = ref({
@@ -104,12 +97,19 @@ onUnmounted(() => {
 
 // Tra cứu và kiểm tra lịch hẹn đặt trước từ API backend
 async function loadDieuDuongBookings(showLoadingIndicator = false) {
-  if (showLoadingIndicator) loading.value = true
+  const requestId = ++bookingRequestSequence
+  if (showLoadingIndicator) {
+    loading.value = true
+  }
   try {
     const params = {
-      keyword: searchPhone.value.trim() || null
+      keyword: searchPhone.value.trim() || null,
+      ngayHen: selectedDate.value || null
     }
-    const res = await axios.get('/dieu-duong/lich-hen', { params })
+    const res = await axios.get('/dieu-duong/lich-hen', {
+      params,
+      timeout: 10000
+    })
     const mapped = res.data.map(lh => {
       const isPaid = lh.trangThaiThanhToan ? lh.trangThaiThanhToan === 'DA_THANH_TOAN' : (lh.soThuTu != null || lh.trangThai === 'DA_XAC_NHAN');
       const paymentStatus = isPaid ? 'Đã thanh toán' : 'Chưa thanh toán';
@@ -158,32 +158,43 @@ async function loadDieuDuongBookings(showLoadingIndicator = false) {
         room: lh.phongKham || 'Chờ xếp phòng'
       }
     })
-    localBookings.value = mapped
-    emit('update-bookings', mapped)
+    if (requestId === bookingRequestSequence) {
+      localBookings.value = mapped
+    }
   } catch (err) {
     console.error('Lỗi khi tra cứu danh sách lịch hẹn:', err)
+    if (err.response?.status === 401) {
+      showToast('Phiên đăng nhập đã hết sau khi backend khởi động lại. Vui lòng đăng nhập lại.', 'error')
+    } else if (err.code === 'ECONNABORTED') {
+      showToast('Backend phản hồi quá lâu. Vui lòng kiểm tra lại cổng 8080.', 'error')
+    } else {
+      showToast(err.response?.data?.message || 'Không thể tải lịch hẹn từ backend.', 'error')
+    }
   } finally {
-    if (showLoadingIndicator) loading.value = false
+    // Polling và WebSocket có thể chạy xen kẽ với thao tác tải tay.
+    // Bất kỳ request nào hoàn tất cũng phải giải phóng spinner.
+    loading.value = false
   }
 }
+
+watch(selectedDate, () => {
+  loadDieuDuongBookings(true)
+})
 
 const filteredCheckinList = computed(() => {
   return localBookings.value.filter(item => {
     // 0. Bỏ qua các lịch hẹn đã bị hủy
     if (item.status === 'Đã hủy') return false
 
-    // 1. Lọc theo ngày được chọn (Đã tạm thời bỏ để phục vụ test chức năng)
-    // if (selectedDate.value && item.date !== selectedDate.value) return false
+    // 1. Chỉ hiển thị lịch đúng ngày đang tra cứu
+    if (selectedDate.value && item.date !== selectedDate.value) return false
 
     // 2. Lọc theo trạng thái thanh toán
     if (activeFilter.value === 'Đã thanh toán' && item.paymentStatus !== 'Đã thanh toán') return false
     if (activeFilter.value === 'Chưa thanh toán' && item.paymentStatus !== 'Chưa thanh toán') return false
 
-    // 3. Ẩn bệnh nhân đã vào hàng đợi (chờ gọi/đang khám/đã khám) khỏi danh sách tiếp đón (chỉ hiện khi gõ từ khóa tìm kiếm)
-    const inQueue = item.status === 'Làn 1' || item.status === 'Làn 2' || item.status === 'Đang khám' || item.status === 'Đã khám'
-    if (inQueue && !searchPhone.value.trim()) return false
-
-    // 4. Lọc theo từ khóa tìm kiếm
+    // 3. Lọc theo từ khóa tìm kiếm. Tab "Tất cả" vẫn phải hiển thị
+    // các lịch đã vào hàng đợi/đang khám/đã khám của ngày được chọn.
     if (searchPhone.value.trim()) {
       const kw = searchPhone.value.trim().toLowerCase()
       const matchesPhone = item.phone.includes(kw)
@@ -410,7 +421,7 @@ async function registerWalkInAtCounter() {
           <div class="flex items-center gap-2 flex-wrap">
             <!-- 1. BN Đã thanh toán -> In phiếu số đã cấp từ trước -->
             <button 
-              v-if="b.paymentStatus === 'Đã thanh toán'"
+              v-if="b.paymentStatus === 'Đã thanh toán' && b.stt > 0"
               @click="openPrintTicket(b.id)"
               class="py-2 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 border border-indigo-200"
             >
@@ -566,10 +577,10 @@ async function registerWalkInAtCounter() {
           </div>
 
           <div class="space-y-1.5 text-gray-600 font-semibold border-b border-dashed border-gray-200 pb-3">
-            <div class="flex justify-between"><span>Họ và tên:</span><strong class="text-gray-800">{{ printData.patientName }}</strong></div>
-            <div class="flex justify-between"><span>Mã BN:</span><strong class="text-gray-800">BV-{{ printData.patientId }}</strong></div>
-            <div class="flex justify-between"><span>Bác sĩ khám:</span><strong class="text-gray-800">{{ printData.doctorName }}</strong></div>
-            <div class="flex justify-between"><span>Chuyên khoa:</span><strong class="text-gray-800">{{ printData.departmentName }}</strong></div>
+            <div class="flex justify-between"><span>Họ và tên:</span><strong class="text-gray-800">{{ printData.hoTenBenhNhan }}</strong></div>
+            <div class="flex justify-between"><span>Mã phiếu:</span><strong class="text-gray-800">{{ printData.maPhieu }}</strong></div>
+            <div class="flex justify-between"><span>Bác sĩ khám:</span><strong class="text-gray-800">{{ printData.tenBacSi }}</strong></div>
+            <div class="flex justify-between"><span>Chuyên khoa:</span><strong class="text-gray-800">{{ printData.tenKhoa }}</strong></div>
             <div class="flex justify-between"><span>Ngày khám:</span><strong class="text-gray-800">{{ printData.ngayHen }}</strong></div>
           </div>
         </div>

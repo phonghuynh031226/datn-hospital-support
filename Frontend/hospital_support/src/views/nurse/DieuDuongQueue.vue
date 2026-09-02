@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import axios from '../../services/api'
 
 const props = defineProps({
@@ -52,6 +52,12 @@ const selectedRoom = ref('')
 onMounted(() => {
   if (roomList.value.length > 0) {
     selectedRoom.value = roomList.value[0]
+  }
+})
+
+watch(roomList, rooms => {
+  if (rooms.length > 0 && !rooms.includes(selectedRoom.value)) {
+    selectedRoom.value = rooms[0]
   }
 })
 

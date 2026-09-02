@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from '../../services/api'
 
@@ -27,7 +27,7 @@ onMounted(async () => {
   } else if (query.amount) {
     amount.value = parseInt(query.amount)
   } else {
-    amount.value = 200000
+    amount.value = 0
   }
 
   orderInfo.value = query.vnp_OrderInfo || query.orderInfo || 'Thanh toán viện phí tạm ứng'
@@ -176,7 +176,7 @@ function goBackToBooking() {
           </div>
           <div class="flex justify-between border-b pb-1.5 border-gray-200/60">
             <span class="text-gray-550 font-medium">{{ isPharmacyPayment ? 'Số tiền thanh toán:' : 'Số tiền tạm ứng:' }}</span>
-            <strong class="text-primary-700 text-base font-extrabold">{{ formatCurrency(amount || 200000) }}</strong>
+            <strong class="text-primary-700 text-base font-extrabold">{{ formatCurrency(amount) }}</strong>
           </div>
           <div class="flex justify-between">
             <span class="text-gray-550 font-medium">Nội dung:</span>

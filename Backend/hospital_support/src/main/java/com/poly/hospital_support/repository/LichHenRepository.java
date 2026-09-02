@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Collection;
 
 @Repository
 public interface LichHenRepository
@@ -21,11 +22,20 @@ public interface LichHenRepository
             Integer taiKhoanId
     );
 
+    List<LichHen> findByNgayHenLessThanEqualAndTrangThaiIn(
+            LocalDate ngayHen,
+            Collection<String> trangThai
+    );
+
     boolean existsByBenhNhanIdAndTrangThai(
             Integer benhNhanId, String trangThai
     );
 
     long countByNgayHen(
+            LocalDate ngayHen
+    );
+
+    List<LichHen> findByNgayHenOrderByIdDesc(
             LocalDate ngayHen
     );
 

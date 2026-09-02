@@ -109,4 +109,24 @@ class CaLamViecServiceImplTest {
         assertEquals("Không tìm thấy phòng khám có ID: 999", exception.getMessage());
         verify(caLamViecRepository, never()).save(any());
     }
+
+    @Test
+    void getAllEndsUnconfirmedShiftAfterItsTimeHasPassed() {
+        CaLamViec expiredShift = CaLamViec.builder()
+                .id(25)
+                .ngayLam(LocalDate.now().minusDays(1))
+                .caLam("CHIEU")
+                .trangThai("CHO_BAT_DAU")
+                .build();
+
+        when(caLamViecRepository.findAllByOrderByNgayLamDescIdDesc())
+                .thenReturn(List.of(expiredShift));
+        when(caLamViecRepository.save(any(CaLamViec.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        List<CaLamViecResponse> result = service.getAll(null, null);
+
+        assertEquals("KET_THUC", result.get(0).getTrangThai());
+        assertEquals("KET_THUC", expiredShift.getTrangThai());
+    }
 }

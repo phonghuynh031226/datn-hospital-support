@@ -15,10 +15,13 @@ import com.poly.hospital_support.service.CaLamViecService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
 
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -56,7 +59,7 @@ public class CaLamViecServiceImpl
     // =====================================================
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public List<CaLamViecResponse> getAll(
             Integer maBacSi,
             LocalDate ngayLam
@@ -88,6 +91,8 @@ public class CaLamViecServiceImpl
                             .findAllByOrderByNgayLamDescIdDesc();
         }
 
+        endExpiredShifts(danhSach, LocalDateTime.now());
+
         return danhSach
                 .stream()
                 .map(this::convertToResponse)
@@ -99,12 +104,21 @@ public class CaLamViecServiceImpl
     // =====================================================
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public CaLamViecResponse getById(
             Integer id
     ) {
-        return convertToResponse(
-                findCaLamViecById(id)
+        CaLamViec caLamViec = findCaLamViecById(id);
+        endExpiredShifts(List.of(caLamViec), LocalDateTime.now());
+        return convertToResponse(caLamViec);
+    }
+
+    @Scheduled(fixedDelay = 60_000)
+    @Transactional
+    public void endExpiredShifts() {
+        endExpiredShifts(
+                caLamViecRepository.findAllByOrderByNgayLamDescIdDesc(),
+                LocalDateTime.now()
         );
     }
 
@@ -193,6 +207,16 @@ public class CaLamViecServiceImpl
                 normalizeTrangThai(
                         request.getTrangThai()
                 );
+
+        if (isExpired(request.getNgayLam(), caLam, LocalDateTime.now())) {
+            caLamViec.setTrangThai("KET_THUC");
+            caLamViecRepository.save(caLamViec);
+            if (!"KET_THUC".equals(trangThaiMoi)) {
+                throw new RuntimeException(
+                        "Ca làm đã quá giờ kết thúc và không thể xác nhận lại"
+                );
+            }
+        }
 
         validateStatusTransition(
                 caLamViec,
@@ -516,6 +540,44 @@ public class CaLamViecServiceImpl
         return trangThai
                 .trim()
                 .toUpperCase(Locale.ROOT);
+    }
+
+    private void endExpiredShifts(
+            List<CaLamViec> shifts,
+            LocalDateTime now
+    ) {
+        shifts.stream()
+                .filter(shift -> !"KET_THUC".equals(normalizeTrangThai(shift.getTrangThai())))
+                .filter(shift -> isExpired(shift.getNgayLam(), shift.getCaLam(), now))
+                .forEach(shift -> {
+                    shift.setTrangThai("KET_THUC");
+                    caLamViecRepository.save(shift);
+                });
+    }
+
+    private boolean isExpired(
+            LocalDate date,
+            String shift,
+            LocalDateTime now
+    ) {
+        if (date == null || shift == null) {
+            return false;
+        }
+
+        LocalTime endTime = switch (normalizeCaLam(shift)) {
+            case "SANG" -> LocalTime.of(11, 30);
+            case "CHIEU", "CA_NGAY" -> LocalTime.of(17, 0);
+            default -> null;
+        };
+
+        if (endTime == null) {
+            return false;
+        }
+        if (date.isBefore(now.toLocalDate())) {
+            return true;
+        }
+        return date.isEqual(now.toLocalDate())
+                && !now.toLocalTime().isBefore(endTime);
     }
 
     // =====================================================

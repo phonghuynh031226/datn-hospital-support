@@ -102,6 +102,12 @@ const routes = [
     path: '/dieu-duong',
     name: 'nurse-dashboard',
     component: () => import('../views/nurse/DieuDuongDashboard.vue'),
+    redirect: '/dieu-duong/tiep-don',
+    children: [
+      { path: 'tiep-don', name: 'nurse-checkin', component: () => import('../views/nurse/DieuDuongCheckin.vue') },
+      { path: 'hang-doi', name: 'nurse-queue', component: () => import('../views/nurse/DieuDuongQueue.vue') },
+      { path: 'ho-so', name: 'nurse-profile', component: () => import('../views/nurse/DieuDuongProfile.vue') },
+    ],
   },
 
   /* ---------- Doctor ---------- */
@@ -174,7 +180,7 @@ router.beforeEach((to, from) => {
 
   // 1. Danh sách đường dẫn cho từng vai trò
   const patientPaths = ['/dat-lich', '/ho-so', '/lich-su-kham', '/don-thuoc', '/so-do', '/payment/result']
-  const nursePaths = ['/dieu-duong']
+  const isNursePath = to.path === '/dieu-duong' || to.path.startsWith('/dieu-duong/')
   const doctorPaths = ['/bac-si-dashboard', '/ho-so-nhan-vien']
   const pharmacistPaths = ['/duoc-si', '/duoc-si/vnpay-callback']
 
@@ -185,7 +191,7 @@ router.beforeEach((to, from) => {
   // Nếu người dùng đã đăng nhập mà cố truy cập các trang đăng nhập/đăng ký/quên mật khẩu
   if (currentUser && authPaths.includes(to.path)) {
     if (userRole === 'patient') return '/dat-lich'
-    if (userRole === 'nurse') return '/dieu-duong'
+    if (userRole === 'nurse') return '/dieu-duong/tiep-don'
     if (userRole === 'doctor') return '/bac-si-dashboard'
     if (userRole === 'pharmacist') return '/duoc-si'
     if (userRole === 'warehouse') return '/kho-thuoc'
@@ -198,7 +204,7 @@ router.beforeEach((to, from) => {
     if (userRole !== 'patient') return '/'
   }
 
-  if (nursePaths.includes(to.path)) {
+  if (isNursePath) {
     if (!currentUser) return '/dang-nhap'
     if (userRole !== 'nurse') return '/'
   }
