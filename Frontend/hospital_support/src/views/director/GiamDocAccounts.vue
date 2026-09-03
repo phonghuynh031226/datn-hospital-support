@@ -100,7 +100,7 @@ async function toggleAccountStatus(account) {
     <!-- Thông báo -->
     <div
       v-if="toast.show"
-      class="fixed top-24 right-6 z-[99999] flex items-center gap-3 px-5 py-4 rounded-2xl shadow-2xl text-white font-semibold"
+      class="fixed top-24 right-6 z-99999 flex items-center gap-3 px-5 py-4 rounded-2xl shadow-2xl text-white font-semibold"
       :class="
         toast.type === 'success'
           ? 'bg-emerald-600'
@@ -128,7 +128,7 @@ async function toggleAccountStatus(account) {
 
     <!-- Bảng tài khoản -->
     <div
-      class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden"
+      class="bg-white rounded-3xl border border-gray-100 shadow-xs overflow-hidden"
     >
       <div class="overflow-x-auto">
         <table

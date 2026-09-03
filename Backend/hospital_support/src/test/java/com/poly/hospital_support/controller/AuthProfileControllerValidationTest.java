@@ -1,7 +1,7 @@
 package com.poly.hospital_support.controller;
 
 import com.poly.hospital_support.dto.AuthResponse;
-import com.poly.hospital_support.exception.GlobalExceptionHandler;
+import com.poly.hospital_support.config.GlobalExceptionHandler;
 import com.poly.hospital_support.service.AuthService;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;

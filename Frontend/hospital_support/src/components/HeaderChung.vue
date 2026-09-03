@@ -8,6 +8,9 @@ const route = useRoute()
 const isScrolled = ref(false)
 const isMobileMenuOpen = ref(false)
 const isDropdownOpen = ref(false)
+const headerContent = ref(null)
+const spacerHeight = ref(null)
+let headerContentObserver
 
 const isLoggedIn = ref(false)
 const currentUser = ref(null)
@@ -88,12 +91,21 @@ async function loadConfig() {
 }
 
 onMounted(() => {
+  // Reserve the expanded header height, including its py-3 padding.
+  // Measuring the content also handles different guest/patient button heights.
+  const updateSpacer = () => {
+    spacerHeight.value = headerContent.value.getBoundingClientRect().height + 24
+  }
+  updateSpacer()
+  headerContentObserver = new ResizeObserver(updateSpacer)
+  headerContentObserver.observe(headerContent.value)
   checkUser()
   loadConfig()
   window.addEventListener('scroll', handleScroll)
 })
 
 onUnmounted(() => {
+  headerContentObserver?.disconnect()
   window.removeEventListener('scroll', handleScroll)
 })
 </script>
@@ -106,7 +118,7 @@ onUnmounted(() => {
       ? 'bg-white/95 backdrop-blur-md shadow-lg py-2'
       : 'bg-white py-3'"
   >
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div ref="headerContent" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between">
         <!-- Logo -->
         <RouterLink to="/" class="flex items-center gap-2.5 sm:gap-3 group min-w-0" @click="closeMobileMenu">
@@ -114,10 +126,10 @@ onUnmounted(() => {
             v-if="logoUrl"
             :src="logoUrl" 
             alt="Logo" 
-            class="w-9 h-9 sm:w-11 sm:h-11 object-contain rounded-xl shadow-sm sm:shadow-md group-hover:shadow-lg transition-shadow duration-300 bg-white p-0.5 flex-shrink-0" 
+            class="w-9 h-9 sm:w-11 sm:h-11 object-contain rounded-xl shadow-xs sm:shadow-md group-hover:shadow-lg transition-shadow duration-300 bg-white p-0.5 shrink-0"
           />
           <div class="min-w-0">
-            <h1 class="text-sm sm:text-base md:text-lg font-bold text-primary-800 leading-tight truncate max-w-[200px] xs:max-w-[240px] sm:max-w-none">{{ hospitalName }}</h1>
+            <h1 class="text-sm sm:text-base/6 md:text-lg/7 font-bold text-primary-800 leading-tight truncate max-w-[200px] xs:max-w-[240px] sm:max-w-none">{{ hospitalName }}</h1>
           </div>
         </RouterLink>
 
@@ -128,7 +140,7 @@ onUnmounted(() => {
             :key="link.to"
             :to="link.to"
             class="px-4 py-2 rounded-lg text-[15px] font-medium text-gray-600 hover:text-primary-700 hover:bg-primary-50 transition-all duration-200 relative"
-            active-class="!text-primary-700 !bg-primary-50"
+            active-class="text-primary-700! bg-primary-50!"
             @click="closeMobileMenu"
           >
             {{ link.name }}
@@ -142,14 +154,14 @@ onUnmounted(() => {
           <template v-if="!isLoggedIn">
             <RouterLink
               to="/dat-lich"
-              class="btn-primary !py-2.5 !px-5 !text-sm !rounded-lg"
+              class="btn-primary py-2.5! px-5! text-sm! rounded-lg!"
             >
               <i class="bi bi-calendar-check"></i>
               Đặt lịch khám
             </RouterLink>
             <RouterLink
               to="/dang-nhap"
-              class="btn-outline !py-2.5 !px-5 !text-sm !rounded-lg"
+              class="btn-outline py-2.5! px-5! text-sm! rounded-lg!"
             >
               <i class="bi bi-person"></i>
               Đăng nhập
@@ -161,7 +173,7 @@ onUnmounted(() => {
             <RouterLink
               v-if="currentUser.role === 'patient'"
               to="/dat-lich"
-              class="btn-primary !py-2.5 !px-5 !text-sm !rounded-lg bg-emerald-600 hover:bg-emerald-700"
+              class="btn-primary py-2.5! px-5! text-sm! rounded-lg! bg-emerald-600 hover:bg-emerald-700"
             >
               <i class="bi bi-calendar2-check"></i> Đặt khám ngay
             </RouterLink>
@@ -169,7 +181,7 @@ onUnmounted(() => {
             <RouterLink
               v-else-if="currentUser.role === 'nurse'"
               to="/dieu-duong"
-              class="btn-primary !py-2.5 !px-5 !text-sm !rounded-lg bg-indigo-600 hover:bg-indigo-700"
+              class="btn-primary py-2.5! px-5! text-sm! rounded-lg! bg-indigo-600 hover:bg-indigo-700"
             >
               <i class="bi bi-speedometer2"></i> Đội ngũ Điều dưỡng
             </RouterLink>
@@ -177,7 +189,7 @@ onUnmounted(() => {
             <RouterLink
               v-else-if="currentUser.role === 'doctor'"
               to="/bac-si-dashboard"
-              class="btn-primary !py-2.5 !px-5 !text-sm !rounded-lg bg-sky-600 hover:bg-sky-700"
+              class="btn-primary py-2.5! px-5! text-sm! rounded-lg! bg-sky-600 hover:bg-sky-700"
             >
               <i class="bi bi-heart-pulse"></i> Phòng Khám Bác sĩ
             </RouterLink>
@@ -185,7 +197,7 @@ onUnmounted(() => {
             <RouterLink
               v-else-if="currentUser.role === 'pharmacist'"
               to="/duoc-si"
-              class="btn-primary !py-2.5 !px-5 !text-sm !rounded-lg bg-teal-600 hover:bg-teal-700"
+              class="btn-primary py-2.5! px-5! text-sm! rounded-lg! bg-teal-600 hover:bg-teal-700"
             >
               <i class="bi bi-capsule"></i> Quầy Dược sĩ
             </RouterLink>
@@ -193,7 +205,7 @@ onUnmounted(() => {
             <RouterLink
               v-else-if="currentUser.role === 'warehouse'"
               to="/kho-thuoc"
-              class="btn-primary !py-2.5 !px-5 !text-sm !rounded-lg bg-amber-600 hover:bg-amber-700"
+              class="btn-primary py-2.5! px-5! text-sm! rounded-lg! bg-amber-600 hover:bg-amber-700"
             >
               <i class="bi bi-box-seam"></i> Kho Dược phẩm
             </RouterLink>
@@ -201,7 +213,7 @@ onUnmounted(() => {
             <RouterLink
               v-else-if="currentUser.role === 'director'"
               to="/giam-doc"
-              class="btn-primary !py-2.5 !px-5 !text-sm !rounded-lg bg-purple-600 hover:bg-purple-700"
+              class="btn-primary py-2.5! px-5! text-sm! rounded-lg! bg-purple-600 hover:bg-purple-700"
             >
               <i class="bi bi-buildings"></i> Giám đốc Bệnh viện
             </RouterLink>
@@ -218,7 +230,7 @@ onUnmounted(() => {
               <div class="relative z-50 flex items-center gap-2 border-l pl-3 border-gray-200">
                 <button 
                   @click="toggleDropdown"
-                  class="flex items-center gap-1.5 py-1 px-2.5 rounded-xl hover:bg-gray-50 transition-colors text-gray-700 focus:outline-none"
+                  class="flex items-center gap-1.5 py-1 px-2.5 rounded-xl hover:bg-gray-50 transition-colors text-gray-700 focus:outline-hidden"
                 >
                   <div class="w-8 h-8 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-sm">
                     {{ currentUser.fullName ? currentUser.fullName.charAt(0).toUpperCase() : 'U' }}
@@ -349,7 +361,7 @@ onUnmounted(() => {
             :key="link.to"
             :to="link.to"
             class="flex items-center px-4 py-3 rounded-xl text-base font-medium text-gray-700 hover:text-primary-700 hover:bg-primary-50 transition-all min-h-[44px]"
-            active-class="!text-primary-700 !bg-primary-50 !font-bold"
+            active-class="text-primary-700! bg-primary-50! font-bold!"
             @click="closeMobileMenu"
           >
             {{ link.name }}
@@ -359,7 +371,7 @@ onUnmounted(() => {
             <RouterLink
               to="/ho-so"
               class="flex items-center px-4 py-3 rounded-xl text-base font-medium text-gray-700 hover:text-primary-700 hover:bg-primary-50 transition-all min-h-[44px]"
-              active-class="!text-primary-700 !bg-primary-50 !font-bold"
+              active-class="text-primary-700! bg-primary-50! font-bold!"
               @click="closeMobileMenu"
             >
               <i class="bi bi-person-badge text-primary-600 mr-2.5 text-lg"></i> Trang cá nhân & Y bạ
@@ -370,7 +382,7 @@ onUnmounted(() => {
             <template v-if="!isLoggedIn">
               <RouterLink
                 to="/dat-lich"
-                class="btn-primary w-full !text-base !py-3 !rounded-xl"
+                class="btn-primary w-full text-base! py-3! rounded-xl!"
                 @click="closeMobileMenu"
               >
                 <i class="bi bi-calendar-check mr-1.5"></i>
@@ -378,7 +390,7 @@ onUnmounted(() => {
               </RouterLink>
               <RouterLink
                 to="/dang-nhap"
-                class="btn-outline w-full !text-base !py-3 !rounded-xl"
+                class="btn-outline w-full text-base! py-3! rounded-xl!"
                 @click="closeMobileMenu"
               >
                 <i class="bi bi-person mr-1.5"></i>
@@ -391,7 +403,7 @@ onUnmounted(() => {
               <RouterLink
                 v-if="currentUser.role === 'patient'"
                 to="/dat-lich"
-                class="btn-primary w-full !text-base !py-3 !rounded-xl bg-emerald-600 hover:bg-emerald-700"
+                class="btn-primary w-full text-base! py-3! rounded-xl! bg-emerald-600 hover:bg-emerald-700"
                 @click="closeMobileMenu"
               >
                 <i class="bi bi-calendar2-check mr-1.5"></i> Đặt khám ngay
@@ -400,7 +412,7 @@ onUnmounted(() => {
               <RouterLink
                 v-else-if="currentUser.role === 'nurse'"
                 to="/dieu-duong"
-                class="btn-primary w-full !text-base !py-3 !rounded-xl bg-indigo-600 hover:bg-indigo-700"
+                class="btn-primary w-full text-base! py-3! rounded-xl! bg-indigo-600 hover:bg-indigo-700"
                 @click="closeMobileMenu"
               >
                 <i class="bi bi-speedometer2 mr-1.5"></i> Đội ngũ Điều dưỡng
@@ -409,7 +421,7 @@ onUnmounted(() => {
               <RouterLink
                 v-else-if="currentUser.role === 'doctor'"
                 to="/bac-si-dashboard"
-                class="btn-primary w-full !text-base !py-3 !rounded-xl bg-sky-600 hover:bg-sky-700"
+                class="btn-primary w-full text-base! py-3! rounded-xl! bg-sky-600 hover:bg-sky-700"
                 @click="closeMobileMenu"
               >
                 <i class="bi bi-heart-pulse mr-1.5"></i> Phòng Khám Bác sĩ
@@ -418,7 +430,7 @@ onUnmounted(() => {
               <RouterLink
                 v-else-if="currentUser.role === 'pharmacist'"
                 to="/duoc-si"
-                class="btn-primary w-full !text-base !py-3 !rounded-xl bg-teal-600 hover:bg-teal-700"
+                class="btn-primary w-full text-base! py-3! rounded-xl! bg-teal-600 hover:bg-teal-700"
                 @click="closeMobileMenu"
               >
                 <i class="bi bi-capsule mr-1.5"></i> Quầy Dược sĩ
@@ -427,7 +439,7 @@ onUnmounted(() => {
               <RouterLink
                 v-else-if="currentUser.role === 'warehouse'"
                 to="/kho-thuoc"
-                class="btn-primary w-full !text-base !py-3 !rounded-xl bg-amber-600 hover:bg-amber-700"
+                class="btn-primary w-full text-base! py-3! rounded-xl! bg-amber-600 hover:bg-amber-700"
                 @click="closeMobileMenu"
               >
                 <i class="bi bi-box-seam mr-1.5"></i> Kho Dược phẩm
@@ -436,7 +448,7 @@ onUnmounted(() => {
               <RouterLink
                 v-else-if="currentUser.role === 'director'"
                 to="/giam-doc"
-                class="btn-primary w-full !text-base !py-3 !rounded-xl bg-purple-600 hover:bg-purple-700"
+                class="btn-primary w-full text-base! py-3! rounded-xl! bg-purple-600 hover:bg-purple-700"
                 @click="closeMobileMenu"
               >
                 <i class="bi bi-buildings mr-1.5"></i> Giám đốc Bệnh viện
@@ -461,5 +473,5 @@ onUnmounted(() => {
   </header>
 
   <!-- Spacer to prevent content from hiding under fixed header -->
-  <div class="h-[68px] sm:h-[72px]"></div>
+  <div class="h-[68px] sm:h-[72px]" :style="spacerHeight !== null ? { height: `${spacerHeight}px` } : undefined"></div>
 </template>

@@ -94,7 +94,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <header class="h-16 bg-white border-b border-blue-100 text-gray-800 flex items-center justify-between px-6 z-40 relative shadow-sm">
+  <header class="h-16 bg-white border-b border-blue-100 text-gray-800 flex items-center justify-between px-6 z-40 relative shadow-xs">
     <button
       type="button"
       @click="goToHome"
@@ -135,7 +135,7 @@ onUnmounted(() => {
       <div class="flex items-center gap-2">
         <button 
           @click="handleLogout" 
-          class="text-xs font-bold px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 transition-colors flex items-center gap-1.5 shadow-sm"
+          class="text-xs font-bold px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 transition-colors flex items-center gap-1.5 shadow-xs"
           title="Đăng xuất khỏi hệ thống"
         >
           <i class="bi bi-box-arrow-right"></i>

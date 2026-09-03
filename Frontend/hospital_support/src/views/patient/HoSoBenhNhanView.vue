@@ -290,7 +290,7 @@ onMounted(async () => {
     >
       <div class="flex items-center gap-3">
         <div 
-          class="w-8 h-8 rounded-xl flex items-center justify-center text-base flex-shrink-0"
+          class="w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0"
           :class="[
             alertState.type === 'error' ? 'bg-red-100 text-red-600' :
             alertState.type === 'success' ? 'bg-emerald-100 text-emerald-600' :
@@ -308,15 +308,15 @@ onMounted(async () => {
             ]"
           ></i>
         </div>
-        <p class="text-xs md:text-sm font-bold leading-tight">{{ alertState.message }}</p>
+        <p class="text-xs md:text-sm/5 font-bold leading-tight">{{ alertState.message }}</p>
       </div>
-      <button type="button" @click="hideAlert" class="text-slate-400 hover:text-slate-600 p-1 flex-shrink-0 ml-2">
+      <button type="button" @click="hideAlert" class="text-slate-400 hover:text-slate-600 p-1 shrink-0 ml-2">
         <i class="bi bi-x-lg text-xs"></i>
       </button>
     </div>
     
     <!-- ==================== BANNER HEADER ==================== -->
-    <div class="relative bg-gradient-to-r from-primary-900 via-primary-800 to-primary-700 text-white py-10 md:py-12 overflow-hidden shadow-md">
+    <div class="relative bg-linear-to-r/srgb from-primary-900 via-primary-800 to-primary-700 text-white py-10 md:py-12 overflow-hidden shadow-md">
       <div class="absolute -right-10 -bottom-10 w-72 h-72 bg-white/5 rounded-full blur-2xl pointer-events-none"></div>
       <div class="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -337,25 +337,19 @@ onMounted(async () => {
             </div>
           </div>
 
-          <RouterLink 
-            to="/dat-lich" 
-            class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white font-bold text-xs md:text-sm rounded-xl shadow-md transition-all inline-flex items-center gap-2 self-start md:self-auto"
-          >
-            <i class="bi bi-calendar2-check-fill text-base"></i> Đặt Lịch Khám Mới
-          </RouterLink>
         </div>
       </div>
     </div>
 
     <!-- LOGIN REQUIRED CHECK -->
     <div v-if="!isLoggedIn" class="max-w-md mx-auto px-4 mt-16 text-center animate-fade-in space-y-6">
-      <div class="bg-white p-8 rounded-3xl border border-slate-200/80 shadow-sm">
+      <div class="bg-white p-8 rounded-3xl border border-slate-200/80 shadow-xs">
         <div class="w-16 h-16 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-3xl">
           <i class="bi bi-lock-fill"></i>
         </div>
         <h3 class="text-xl font-bold text-slate-800">Yêu cầu đăng nhập</h3>
         <p class="text-slate-500 text-sm mt-1">Bạn cần đăng nhập tài khoản bệnh nhân để quản lý hồ sơ và lịch sử y tế.</p>
-        <RouterLink to="/dang-nhap" class="w-full btn-primary !py-3.5 !text-sm !rounded-xl shadow-md mt-6 inline-flex items-center justify-center gap-2">
+        <RouterLink to="/dang-nhap" class="w-full btn-primary py-3.5! text-sm! rounded-xl! shadow-md mt-6 inline-flex items-center justify-center gap-2">
           <i class="bi bi-box-arrow-in-right"></i> Đăng nhập ngay
         </RouterLink>
       </div>
@@ -365,7 +359,7 @@ onMounted(async () => {
     <div v-else class="max-w-7xl mx-auto px-4 sm:px-6 mt-6">
 
       <!-- MAIN TAB NAVIGATION BAR -->
-      <div class="bg-white rounded-2xl p-1.5 border border-slate-200/80 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-1.5 mb-8">
+      <div class="bg-white rounded-2xl p-1.5 border border-slate-200/80 shadow-xs grid grid-cols-1 sm:grid-cols-3 gap-1.5 mb-8">
         
         <button
           @click="switchTab('profile')"
@@ -413,7 +407,7 @@ onMounted(async () => {
       <!-- TAB 1: HỒ SƠ & BẢO MẬT -->
       <div v-if="activeTab === 'profile'" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-fade-in">
         
-        <div class="lg:col-span-7 bg-white p-6 md:p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-6">
+        <div class="lg:col-span-7 bg-white p-6 md:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
           <div class="flex justify-between items-center border-b border-slate-100 pb-4">
             <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
               <div class="w-8 h-8 rounded-lg bg-primary-50 text-primary-700 flex items-center justify-center text-base">
@@ -432,7 +426,7 @@ onMounted(async () => {
                   v-model="profileForm.fullName"
                   type="text"
                   required
-                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 font-bold text-slate-900"
+                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 font-bold text-slate-900"
                 />
               </div>
 
@@ -461,7 +455,7 @@ onMounted(async () => {
                   v-model="profileForm.phone"
                   type="tel"
                   required
-                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
+                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
                 />
               </div>
 
@@ -471,7 +465,7 @@ onMounted(async () => {
                   id="profile-email"
                   v-model="profileForm.email"
                   type="email"
-                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
+                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
                 />
               </div>
             </div>
@@ -483,7 +477,7 @@ onMounted(async () => {
                   id="profile-dob"
                   v-model="profileForm.ngaySinh"
                   type="date"
-                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
+                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
                 />
               </div>
 
@@ -494,21 +488,21 @@ onMounted(async () => {
                   v-model="profileForm.address"
                   type="text"
                   placeholder="Nhập địa chỉ nhà..."
-                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
+                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
                 />
               </div>
             </div>
 
             <button
               type="submit"
-              class="w-full btn-primary !py-3 !text-sm !rounded-xl shadow-md mt-2 inline-flex items-center justify-center gap-2"
+              class="w-full btn-primary py-3! text-sm! rounded-xl! shadow-md inline-flex items-center justify-center gap-2"
             >
               <i class="bi bi-floppy-fill"></i> Lưu Thay Đổi Thông Tin
             </button>
           </form>
         </div>
 
-        <div class="lg:col-span-5 bg-white p-6 md:p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-6">
+        <div class="lg:col-span-5 bg-white p-6 md:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
           <div class="flex justify-between items-center border-b border-slate-100 pb-4">
             <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
               <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center text-base">
@@ -528,7 +522,7 @@ onMounted(async () => {
                   :type="showOldPassword ? 'text' : 'password'"
                   required
                   placeholder="Nhập mật khẩu đang dùng"
-                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
+                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
                 />
                 <button
                   type="button"
@@ -549,7 +543,7 @@ onMounted(async () => {
                   :type="showNewPassword ? 'text' : 'password'"
                   required
                   placeholder="Nhập mật khẩu mới"
-                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
+                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
                 />
                 <button
                   type="button"
@@ -570,7 +564,7 @@ onMounted(async () => {
                   :type="showConfirmPassword ? 'text' : 'password'"
                   required
                   placeholder="Nhập lại mật khẩu mới"
-                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
+                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
                 />
                 <button
                   type="button"
@@ -584,7 +578,7 @@ onMounted(async () => {
 
             <button
               type="submit"
-              class="w-full btn-primary !py-3 !text-sm !rounded-xl shadow-md mt-2 inline-flex items-center justify-center gap-2"
+              class="w-full btn-primary py-3! text-sm! rounded-xl! shadow-md inline-flex items-center justify-center gap-2"
             >
               <i class="bi bi-key-fill"></i> Đổi Mật Khẩu
             </button>
@@ -594,7 +588,7 @@ onMounted(async () => {
       </div>
 
       <!-- TAB 2: LỊCH ĐĂNG KÝ KHÁM -->
-      <div v-else-if="activeTab === 'bookings'" class="bg-white p-6 md:p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-4 animate-fade-in">
+      <div v-else-if="activeTab === 'bookings'" class="bg-white p-6 md:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-4 animate-fade-in">
         <div class="flex justify-between items-center border-b border-slate-100 pb-3">
           <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
             <div class="w-8 h-8 rounded-lg bg-primary-50 text-primary-700 flex items-center justify-center text-base">
@@ -658,7 +652,7 @@ onMounted(async () => {
       </div>
 
       <!-- TAB 3: LỊCH SỬ KHÁM & ĐƠN THUỐC -->
-      <div v-else-if="activeTab === 'history'" class="bg-white p-6 md:p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-6 animate-fade-in">
+      <div v-else-if="activeTab === 'history'" class="bg-white p-6 md:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6 animate-fade-in">
         <div class="flex justify-between items-center border-b border-slate-100 pb-3">
           <div>
             <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
@@ -678,7 +672,7 @@ onMounted(async () => {
           <div
             v-for="visit in medicalVisits"
             :key="visit.id"
-            class="p-6 border border-slate-200/80 rounded-3xl bg-white shadow-xs hover:shadow-md transition-all space-y-4"
+            class="p-6 border border-slate-200/80 rounded-3xl bg-white hover:shadow-md transition-all space-y-4"
           >
             <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-2">
               <div class="flex items-center gap-3">
@@ -706,7 +700,7 @@ onMounted(async () => {
                 <h4 class="font-bold text-slate-700 text-xs mb-1 flex items-center gap-1.5">
                   <i class="bi bi-clipboard2-pulse-fill text-primary-600"></i> Ghi chú triệu chứng / Kết luận:
                 </h4>
-                <p class="text-slate-600 leading-relaxed text-xs md:text-sm">{{ visit.diagnosis }}</p>
+                <p class="text-slate-600 leading-relaxed text-xs md:text-sm/5">{{ visit.diagnosis }}</p>
               </div>
             </div>
 
@@ -727,7 +721,7 @@ onMounted(async () => {
 
                 <button 
                   @click="downloadPrescriptionPdfById(visit.prescription.id)"
-                  class="px-3 py-1.5 bg-primary-700 hover:bg-primary-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center gap-1.5"
+                  class="px-3 py-1.5 bg-primary-700 hover:bg-primary-800 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5"
                 >
                   <i class="bi bi-file-earmark-pdf-fill"></i> Tải PDF Đơn Thuốc
                 </button>
@@ -749,7 +743,7 @@ onMounted(async () => {
                       <td class="py-2 px-3 text-center font-bold text-slate-400">{{ idx + 1 }}</td>
                       <td class="py-2 px-3 font-bold text-slate-900">{{ m.name }}</td>
                       <td class="py-2 px-3 text-center">
-                        <span class="inline-block px-2 py-0.5 bg-primary-50 text-primary-700 font-bold rounded border border-primary-200/50">
+                        <span class="inline-block px-2 py-0.5 bg-primary-50 text-primary-700 font-bold rounded-sm border border-primary-200/50">
                           {{ m.qty }}
                         </span>
                       </td>
@@ -776,7 +770,7 @@ onMounted(async () => {
     </div>
 
     <!-- ==================== CANCEL BOOKING CUSTOM CONFIRM MODAL ==================== -->
-    <div v-if="showCancelModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+    <div v-if="showCancelModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in">
       <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center space-y-5 animate-fade-in-up">
         <div class="w-14 h-14 bg-red-50 text-red-600 rounded-2xl flex items-center justify-center mx-auto text-2xl">
           <i class="bi bi-exclamation-triangle-fill"></i>

@@ -505,7 +505,7 @@ function getStatusClass(status) {
     <!-- Thông báo -->
     <div
       v-if="toast.show"
-      class="fixed top-5 right-5 z-[9999] px-5 py-4 rounded-2xl shadow-2xl text-white font-semibold"
+      class="fixed top-5 right-5 z-9999 px-5 py-4 rounded-2xl shadow-2xl text-white font-semibold"
       :class="
         toast.type === 'success'
           ? 'bg-emerald-600'
@@ -542,7 +542,7 @@ function getStatusClass(status) {
     <!-- Thống kê -->
     <div class="grid md:grid-cols-3 gap-4">
       <div
-        class="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm"
+        class="bg-white border border-gray-100 rounded-2xl p-5 shadow-xs"
       >
         <p class="text-sm text-gray-400">
           Tổng chuyên khoa
@@ -554,7 +554,7 @@ function getStatusClass(status) {
       </div>
 
       <div
-        class="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm"
+        class="bg-white border border-gray-100 rounded-2xl p-5 shadow-xs"
       >
         <p class="text-sm text-gray-400">
           Đang hoạt động
@@ -570,7 +570,7 @@ function getStatusClass(status) {
       </div>
 
       <div
-        class="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm"
+        class="bg-white border border-gray-100 rounded-2xl p-5 shadow-xs"
       >
         <p class="text-sm text-gray-400">
           Tạm ngừng
@@ -588,7 +588,7 @@ function getStatusClass(status) {
 
     <!-- Tìm kiếm -->
     <div
-      class="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm"
+      class="bg-white border border-gray-100 rounded-2xl p-4 shadow-xs"
     >
       <div class="relative">
         <i
@@ -599,14 +599,14 @@ function getStatusClass(status) {
           v-model="searchText"
           type="text"
           placeholder="Tìm theo tên chuyên khoa hoặc trưởng khoa..."
-          class="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+          class="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
         />
       </div>
     </div>
 
     <!-- Danh sách chuyên khoa -->
     <div
-      class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden"
+      class="bg-white rounded-3xl border border-gray-100 shadow-xs overflow-hidden"
     >
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
@@ -640,7 +640,7 @@ function getStatusClass(status) {
               <td class="py-3.5 px-3.5 whitespace-nowrap">
                 <div class="flex items-center gap-2.5">
                   <div
-                    class="w-9 h-9 rounded-xl bg-primary-100 text-primary-700 flex items-center justify-center flex-shrink-0"
+                    class="w-9 h-9 rounded-xl bg-primary-100 text-primary-700 flex items-center justify-center shrink-0"
                   >
                     <i class="bi bi-hospital"></i>
                   </div>
@@ -784,7 +784,7 @@ function getStatusClass(status) {
               v-model="form.name"
               type="text"
               placeholder="Ví dụ: Tim mạch"
-              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
             />
           </div>
 
@@ -798,7 +798,7 @@ function getStatusClass(status) {
               <select
                 v-model="form.headDoctorId"
                 :disabled="isLoadingEmployees"
-                class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100 disabled:bg-gray-100 disabled:cursor-not-allowed"
               >
                 <option value="" disabled>
                   {{
@@ -838,7 +838,7 @@ function getStatusClass(status) {
                 min="0"
                 step="1000"
                 placeholder="Ví dụ: 150000"
-                class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
               />
             </div>
           </div>
@@ -899,7 +899,7 @@ function getStatusClass(status) {
 
             <select
               v-model="form.status"
-              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
             >
               <option value="HOAT_DONG">
                 Hoạt động
@@ -920,7 +920,7 @@ function getStatusClass(status) {
               v-model="form.description"
               rows="4"
               placeholder="Nhập mô tả chuyên khoa..."
-              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 resize-none"
+              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100 resize-none"
             ></textarea>
           </div>
 
@@ -933,7 +933,7 @@ function getStatusClass(status) {
               v-model="form.introduction"
               rows="5"
               placeholder="Nhập nội dung giới thiệu chi tiết về chuyên khoa..."
-              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 resize-y"
+              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100 resize-y"
             ></textarea>
           </div>
 <div

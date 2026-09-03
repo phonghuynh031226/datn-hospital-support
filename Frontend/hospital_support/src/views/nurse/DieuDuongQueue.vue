@@ -148,7 +148,7 @@ function confirmLabResults(id) {
         :class="toast.type === 'error' ? 'border-rose-200 border-l-rose-500' : 'border-emerald-200 border-l-emerald-500'"
       >
         <div 
-          class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-lg flex-shrink-0"
+          class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-lg shrink-0"
           :class="toast.type === 'error' ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-700'"
         >
           <i class="bi" :class="toast.type === 'error' ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill'"></i>
@@ -166,7 +166,7 @@ function confirmLabResults(id) {
     </transition>
 
     <!-- 1. ROOM FILTER TABS BAR -->
-    <div class="bg-white rounded-3xl border border-gray-200 p-5 shadow-sm space-y-4">
+    <div class="bg-white rounded-3xl border border-gray-200 p-5 shadow-xs space-y-4">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-100 pb-3">
         <div>
           <h3 class="text-base font-black text-gray-800 flex items-center">
@@ -188,7 +188,7 @@ function confirmLabResults(id) {
           v-for="room in roomList"
           :key="room"
           @click="selectedRoom = room"
-          class="px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 flex-shrink-0 border"
+          class="px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 border"
           :class="selectedRoom === room 
             ? 'bg-indigo-700 text-white border-indigo-700 shadow-md scale-105' 
             : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50 hover:border-indigo-300'"
@@ -207,7 +207,7 @@ function confirmLabResults(id) {
 
         <button
           @click="selectedRoom = 'Tất cả'"
-          class="px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 flex-shrink-0 border"
+          class="px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 border"
           :class="selectedRoom === 'Tất cả' 
             ? 'bg-indigo-700 text-white border-indigo-700 shadow-md' 
             : 'bg-gray-100 text-gray-600 hover:bg-gray-200 border-gray-200'"
@@ -230,7 +230,7 @@ function confirmLabResults(id) {
           v-for="room in roomList" 
           :key="room"
           @click="selectedRoom = room"
-          class="bg-white rounded-3xl border border-gray-200 p-5 shadow-sm hover:shadow-md hover:border-indigo-400 transition-all cursor-pointer space-y-3 group"
+          class="bg-white rounded-3xl border border-gray-200 p-5 shadow-xs hover:shadow-md hover:border-indigo-400 transition-all cursor-pointer space-y-3 group"
         >
           <div class="flex items-center justify-between border-b border-gray-100 pb-2">
             <div class="flex items-center gap-2">
@@ -252,7 +252,7 @@ function confirmLabResults(id) {
             <span class="font-bold block text-[10px] uppercase text-gray-400 mb-0.5">Đang khám trong phòng:</span>
             <div v-if="roomSummaryMap[room]?.inRoom" class="font-bold flex items-center justify-between">
               <span>🩺 {{ roomSummaryMap[room].inRoom.fullName }} (STT: {{ roomSummaryMap[room].inRoom.stt }})</span>
-              <span class="text-[10px] bg-purple-200 text-purple-800 px-1.5 py-0.5 rounded font-bold">Đang khám</span>
+              <span class="text-[10px] bg-purple-200 text-purple-800 px-1.5 py-0.5 rounded-sm font-bold">Đang khám</span>
             </div>
             <div v-else class="italic">Phòng trống — Sẵn sàng</div>
           </div>
@@ -283,7 +283,7 @@ function confirmLabResults(id) {
       <!-- TWO LANES SIDE BY SIDE FOR SELECTED ROOM -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- LANE 1: KHÁM MỚI -->
-        <div class="bg-white rounded-3xl border-2 border-blue-200 shadow-sm overflow-hidden">
+        <div class="bg-white rounded-3xl border-2 border-blue-200 shadow-xs overflow-hidden">
           <div class="bg-blue-50 px-6 py-4 border-b border-blue-100 flex items-center justify-between">
             <div class="flex items-center gap-2">
               <span class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black text-sm">1</span>
@@ -295,19 +295,19 @@ function confirmLabResults(id) {
             <span class="text-2xl font-black text-blue-700">{{ lane1Queue.length }}</span>
           </div>
           <div class="p-4 space-y-3 max-h-80 overflow-y-auto">
-            <div v-for="(p, i) in lane1Queue" :key="p.id" class="p-4 bg-white rounded-2xl border border-blue-100 flex items-center justify-between gap-3 hover:border-blue-300 hover:shadow-sm transition-all">
+            <div v-for="(p, i) in lane1Queue" :key="p.id" class="p-4 bg-white rounded-2xl border border-blue-100 flex items-center justify-between gap-3 hover:border-blue-300 hover:shadow-xs transition-all">
               <div class="flex items-center gap-3">
-                <span class="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-black text-lg flex-shrink-0">{{ p.stt }}</span>
+                <span class="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-black text-lg shrink-0">{{ p.stt }}</span>
                 <div>
                   <h4 class="text-sm font-bold text-gray-800">{{ p.fullName }}</h4>
                   <p class="text-[11px] text-gray-500">{{ p.department }} • Phòng: <strong>{{ p.room }}</strong></p>
                   <p class="text-[10px] text-gray-400 italic mt-0.5 line-clamp-1">"{{ p.symptoms }}"</p>
                 </div>
               </div>
-              <button v-if="i === 0" @click="callSpecificPatient(p.id)" class="py-1.5 px-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm transition-all flex items-center gap-1.5 flex-shrink-0 hover:scale-105 active:scale-95">
+              <button v-if="i === 0" @click="callSpecificPatient(p.id)" class="py-1.5 px-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-xs transition-all flex items-center gap-1.5 shrink-0 hover:scale-105 active:scale-95">
                 <i class="bi bi-megaphone-fill"></i> Gọi khám
               </button>
-              <span v-else class="text-xs bg-blue-50 text-blue-600 font-semibold px-2.5 py-1 rounded-lg flex-shrink-0">Chờ gọi</span>
+              <span v-else class="text-xs bg-blue-50 text-blue-600 font-semibold px-2.5 py-1 rounded-lg shrink-0">Chờ gọi</span>
             </div>
             <div v-if="lane1Queue.length === 0" class="text-center py-8 text-gray-300 text-sm">
               <i class="bi bi-inbox text-3xl block mb-2"></i>
@@ -317,7 +317,7 @@ function confirmLabResults(id) {
         </div>
 
         <!-- LANE 2: CÓ KẾT QUẢ -->
-        <div class="bg-white rounded-3xl border-2 border-emerald-200 shadow-sm overflow-hidden">
+        <div class="bg-white rounded-3xl border-2 border-emerald-200 shadow-xs overflow-hidden">
           <div class="bg-emerald-50 px-6 py-4 border-b border-emerald-100 flex items-center justify-between">
             <div class="flex items-center gap-2">
               <span class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black text-sm">2</span>
@@ -329,19 +329,19 @@ function confirmLabResults(id) {
             <span class="text-2xl font-black text-emerald-700">{{ lane2Queue.length }}</span>
           </div>
           <div class="p-4 space-y-3 max-h-80 overflow-y-auto">
-            <div v-for="(p, i) in lane2Queue" :key="p.id" class="p-4 bg-white rounded-2xl border border-emerald-100 flex items-center justify-between gap-3 hover:border-emerald-300 hover:shadow-sm transition-all">
+            <div v-for="(p, i) in lane2Queue" :key="p.id" class="p-4 bg-white rounded-2xl border border-emerald-100 flex items-center justify-between gap-3 hover:border-emerald-300 hover:shadow-xs transition-all">
               <div class="flex items-center gap-3">
-                <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-black text-lg flex-shrink-0">{{ p.stt }}</span>
+                <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-black text-lg shrink-0">{{ p.stt }}</span>
                 <div>
                   <h4 class="text-sm font-bold text-gray-800">{{ p.fullName }}</h4>
                   <p class="text-[11px] text-gray-500">{{ p.department }} • Phòng: <strong>{{ p.room }}</strong></p>
                   <p class="text-[10px] text-emerald-600 font-semibold mt-0.5"><i class="bi bi-file-earmark-medical mr-1"></i>Đã có kết quả XN</p>
                 </div>
               </div>
-              <button v-if="i === 0" @click="callSpecificPatient(p.id)" class="py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition-all flex items-center gap-1.5 flex-shrink-0 hover:scale-105 active:scale-95">
+              <button v-if="i === 0" @click="callSpecificPatient(p.id)" class="py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-xs transition-all flex items-center gap-1.5 shrink-0 hover:scale-105 active:scale-95">
                 <i class="bi bi-megaphone-fill"></i> Gọi đọc KQ
               </button>
-              <span v-else class="text-xs bg-emerald-50 text-emerald-600 font-semibold px-2.5 py-1 rounded-lg flex-shrink-0">Ưu tiên</span>
+              <span v-else class="text-xs bg-emerald-50 text-emerald-600 font-semibold px-2.5 py-1 rounded-lg shrink-0">Ưu tiên</span>
             </div>
             <div v-if="lane2Queue.length === 0" class="text-center py-8 text-gray-300 text-sm">
               <i class="bi bi-inbox text-3xl block mb-2"></i>
@@ -352,7 +352,7 @@ function confirmLabResults(id) {
       </div>
 
       <!-- AT LAB SECTION FOR SELECTED ROOM -->
-      <div class="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
+      <div class="bg-white rounded-3xl border border-gray-200 shadow-xs overflow-hidden">
         <div class="bg-gray-50 px-6 py-3.5 border-b border-gray-100 flex items-center justify-between">
           <h3 class="text-sm font-bold text-gray-700">
             <i class="bi bi-droplet-half text-purple-500 mr-1.5"></i>Bệnh nhân đang đi xét nghiệm ({{ selectedRoom }})
@@ -365,7 +365,7 @@ function confirmLabResults(id) {
               <h4 class="text-xs font-bold text-gray-800">{{ p.fullName }} <span class="text-gray-400 font-normal">— STT {{ p.stt }}</span></h4>
               <p class="text-[10px] text-gray-400">{{ p.department }} • Phòng: <strong>{{ p.room }}</strong></p>
             </div>
-            <button @click="confirmLabResults(p.id)" class="py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-xl transition-all flex-shrink-0 flex items-center gap-1 shadow-sm">
+            <button @click="confirmLabResults(p.id)" class="py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-xl transition-all shrink-0 flex items-center gap-1 shadow-xs">
               <i class="bi bi-check-circle-fill"></i> Có KQ → Làn 2 (Đọc KQ)
             </button>
           </div>

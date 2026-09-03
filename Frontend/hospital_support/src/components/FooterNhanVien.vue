@@ -17,7 +17,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <footer class="h-12 bg-blue-50/40 border-t border-blue-100 text-blue-700/80 flex items-center justify-between px-6 text-[11px] z-40 relative shadow-sm">
+  <footer class="h-12 bg-blue-50/40 border-t border-blue-100 text-blue-700/80 flex items-center justify-between px-6 text-[11px] z-40 relative shadow-xs">
     <div>
       © 2026 {{ hospitalName }} - Cổng Thông Tin Nghiệp Vụ Nội Bộ
     </div>

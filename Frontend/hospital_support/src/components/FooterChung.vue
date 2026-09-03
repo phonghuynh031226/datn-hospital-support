@@ -128,7 +128,7 @@ onMounted(() => {
           </h4>
           <ul class="space-y-3.5 sm:space-y-4">
             <li v-if="diaChi" class="flex items-start gap-3">
-              <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0 mt-0.5">
                 <i class="bi bi-geo-alt text-primary-400 text-sm"></i>
               </div>
               <span class="text-sm text-gray-400 leading-relaxed">
@@ -136,7 +136,7 @@ onMounted(() => {
               </span>
             </li>
             <li v-if="soDienThoai" class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center flex-shrink-0">
+              <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0">
                 <i class="bi bi-telephone text-primary-400 text-sm"></i>
               </div>
               <div>
@@ -146,7 +146,7 @@ onMounted(() => {
               </div>
             </li>
             <li v-if="email" class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center flex-shrink-0">
+              <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0">
                 <i class="bi bi-envelope text-primary-400 text-sm"></i>
               </div>
               <a :href="`mailto:${email}`" class="text-sm text-gray-400 hover:text-primary-400 transition-colors break-all">
@@ -154,7 +154,7 @@ onMounted(() => {
               </a>
             </li>
             <li v-if="gioLamViec" class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center flex-shrink-0">
+              <div class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0">
                 <i class="bi bi-clock text-primary-400 text-sm"></i>
               </div>
               <span class="text-sm text-gray-400">{{ gioLamViec }}</span>

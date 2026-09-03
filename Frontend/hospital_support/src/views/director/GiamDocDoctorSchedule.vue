@@ -540,7 +540,7 @@ onMounted(async () => {
   <div class="space-y-6 animate-fade-in">
     <div
       v-if="toast.show"
-      class="fixed top-[90px] right-6 z-[99999] flex items-center gap-3 rounded-2xl px-5 py-4 font-semibold text-white shadow-2xl"
+      class="fixed top-[90px] right-6 z-99999 flex items-center gap-3 rounded-2xl px-5 py-4 font-semibold text-white shadow-2xl"
       :class="
         toast.type === 'success'
           ? 'bg-emerald-600'
@@ -589,7 +589,7 @@ onMounted(async () => {
       class="grid grid-cols-1 gap-4 md:grid-cols-4"
     >
       <div
-        class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm"
+        class="rounded-2xl border border-gray-100 bg-white p-5 shadow-xs"
       >
         <p class="text-sm text-gray-400">
           Tổng lịch làm việc
@@ -603,7 +603,7 @@ onMounted(async () => {
       </div>
 
       <div
-        class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm"
+        class="rounded-2xl border border-gray-100 bg-white p-5 shadow-xs"
       >
         <p class="text-sm text-gray-400">
           Ca sáng
@@ -621,7 +621,7 @@ onMounted(async () => {
       </div>
 
       <div
-        class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm"
+        class="rounded-2xl border border-gray-100 bg-white p-5 shadow-xs"
       >
         <p class="text-sm text-gray-400">
           Ca chiều
@@ -639,7 +639,7 @@ onMounted(async () => {
       </div>
 
       <div
-        class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm"
+        class="rounded-2xl border border-gray-100 bg-white p-5 shadow-xs"
       >
         <p class="text-sm text-gray-400">
           Ca nguyên ngày
@@ -658,7 +658,7 @@ onMounted(async () => {
     </div>
 
     <div
-      class="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
+      class="rounded-2xl border border-gray-100 bg-white p-4 shadow-xs"
     >
       <div class="relative">
         <span
@@ -671,13 +671,13 @@ onMounted(async () => {
           v-model="searchKeyword"
           type="text"
           placeholder="Tìm theo tên bác sĩ, ngày làm, ca làm hoặc phòng khám..."
-          class="w-full rounded-xl border border-gray-200 py-3 pl-12 pr-4 text-sm outline-none transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
+          class="w-full rounded-xl border border-gray-200 py-3 pl-12 pr-4 text-sm outline-hidden transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
         />
       </div>
     </div>
 
     <div
-      class="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm"
+      class="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-xs"
     >
       <div class="overflow-x-auto">
         <table
@@ -792,7 +792,7 @@ onMounted(async () => {
                   <button
                     type="button"
                     title="Sửa lịch làm việc"
-                    class="w-7 h-7 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 flex items-center justify-center text-xs transition shadow-sm"
+                    class="w-7 h-7 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 flex items-center justify-center text-xs transition shadow-xs"
                     @click="openEditModal(schedule)"
                   >
                     ✏️
@@ -802,7 +802,7 @@ onMounted(async () => {
                     type="button"
                     title="Xóa lịch làm việc"
                     :disabled="deletingId === schedule.id"
-                    class="w-7 h-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center text-xs transition shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+                    class="w-7 h-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center text-xs transition shadow-xs disabled:cursor-not-allowed disabled:opacity-50"
                     @click="deleteSchedule(schedule)"
                   >
                     {{ deletingId === schedule.id ? '...' : '🗑️' }}
@@ -831,7 +831,7 @@ onMounted(async () => {
 
     <div
       v-if="showModal"
-      class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4"
+      class="fixed inset-0 z-9999 flex items-center justify-center bg-black/50 p-4"
       @click.self="closeModal"
     >
       <div
@@ -879,7 +879,7 @@ onMounted(async () => {
 
             <select
               v-model="form.maBacSi"
-              class="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
+              class="w-full rounded-xl border px-4 py-3 text-sm outline-hidden transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
               :class="
                 formErrors.maBacSi
                   ? 'border-red-400'
@@ -923,7 +923,7 @@ onMounted(async () => {
                 v-model="form.ngayLam"
                 type="date"
                 :min="today"
-                class="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
+                class="w-full rounded-xl border px-4 py-3 text-sm outline-hidden transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
                 :class="
                   formErrors.ngayLam
                     ? 'border-red-400'
@@ -949,7 +949,7 @@ onMounted(async () => {
 
               <select
                 v-model="form.caLam"
-                class="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
+                class="w-full rounded-xl border px-4 py-3 text-sm outline-hidden transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
                 :class="
                   formErrors.caLam
                     ? 'border-red-400'
@@ -1033,7 +1033,7 @@ onMounted(async () => {
 
             <select
               v-model="form.maPhong"
-              class="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
+              class="w-full rounded-xl border px-4 py-3 text-sm outline-hidden transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
               :class="
                 formErrors.maPhong
                   ? 'border-red-400'
@@ -1069,7 +1069,7 @@ onMounted(async () => {
             <select
               v-model="form.trangThai"
               :disabled="!isEditing"
-              class="w-full rounded-xl border px-4 py-3 text-sm outline-none transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
+              class="w-full rounded-xl border px-4 py-3 text-sm outline-hidden transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
               :class="
                 formErrors.trangThai
                   ? 'border-red-400'

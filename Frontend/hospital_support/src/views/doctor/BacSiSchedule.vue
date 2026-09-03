@@ -160,7 +160,7 @@ function mapStatusBadge(status) {
       <button 
         @click="loadDoctorShifts" 
         :disabled="loading"
-        class="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 active:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl shadow-xs transition-all inline-flex items-center gap-1.5 self-start sm:self-auto disabled:opacity-50"
+        class="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 active:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl transition-all inline-flex items-center gap-1.5 self-start sm:self-auto disabled:opacity-50"
       >
         <i class="bi bi-arrow-clockwise" :class="{ 'animate-spin': loading }"></i>
         <span>Làm mới lịch</span>
@@ -171,7 +171,7 @@ function mapStatusBadge(status) {
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       
       <!-- Card 1: Ca hôm nay -->
-      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden flex flex-col justify-between">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 relative overflow-hidden flex flex-col justify-between">
         <div class="flex items-center justify-between mb-3">
           <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Ca trực hôm nay</span>
           <div class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-sm font-bold">
@@ -194,7 +194,7 @@ function mapStatusBadge(status) {
       </div>
 
       <!-- Card 2: Tổng ca trực -->
-      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden flex flex-col justify-between">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 relative overflow-hidden flex flex-col justify-between">
         <div class="flex items-center justify-between mb-3">
           <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Tổng số ca trực</span>
           <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-bold">
@@ -208,7 +208,7 @@ function mapStatusBadge(status) {
       </div>
 
       <!-- Card 3: Ca sắp tới -->
-      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden flex flex-col justify-between">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 relative overflow-hidden flex flex-col justify-between">
         <div class="flex items-center justify-between mb-3">
           <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Ca trực sắp tới</span>
           <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm font-bold">
@@ -246,7 +246,7 @@ function mapStatusBadge(status) {
     </div>
 
     <!-- Main List of Shifts -->
-    <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+    <div class="bg-white rounded-3xl border border-slate-200/80 overflow-hidden">
       
       <!-- Table Header -->
       <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">

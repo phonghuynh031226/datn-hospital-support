@@ -2,6 +2,7 @@ package com.poly.hospital_support.controller;
 
 import com.poly.hospital_support.entity.TinTuc;
 import com.poly.hospital_support.entity.DanhMucTinTuc;
+import com.poly.hospital_support.service.CloudinaryService;
 import com.poly.hospital_support.service.TinTucService;
 import com.poly.hospital_support.dto.TinTucRequest;
 import com.poly.hospital_support.repository.DanhMucTinTucRepository;
@@ -13,7 +14,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import java.io.File;
 import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
@@ -25,6 +25,7 @@ public class TinTucController {
 
     private final TinTucService tinTucService;
     private final DanhMucTinTucRepository danhMucTinTucRepository;
+    private final CloudinaryService cloudinaryService;
 
     @GetMapping
     public ResponseEntity<Page<TinTuc>> getNews(
@@ -122,34 +123,23 @@ public class TinTucController {
     public ResponseEntity<Map<String, String>> uploadFile(@RequestParam("file") MultipartFile file) {
         Map<String, String> response = new HashMap<>();
         try {
-            if (file.isEmpty()) {
-                response.put("error", "File is empty");
+            if (file == null || file.isEmpty()) {
+                response.put("error", "Vui lòng chọn file ảnh");
                 return ResponseEntity.badRequest().body(response);
             }
 
-            String subFolder = "news";
-            File targetDir = new File("d:/CODE/DU AN TOT NGHIEP/Backend/hospital_support/uploads/images/" + subFolder);
+            Map<String, Object> uploadResult = cloudinaryService.uploadImage(file, "hospital_support/news");
+            String secureUrl = (String) uploadResult.get("secure_url");
 
-            if (!targetDir.exists()) {
-                targetDir.mkdirs();
-            }
-
-            String filename = file.getOriginalFilename();
-            if (filename != null) {
-                filename = filename.replaceAll("[^a-zA-Z0-9\\.\\-_]", "_");
-            } else {
-                filename = "upload_" + System.currentTimeMillis();
-            }
-
-            File destFile = new File(targetDir, filename);
-            file.transferTo(destFile);
-
-            response.put("url", "/images/" + subFolder + "/" + filename);
+            response.put("url", secureUrl);
+            response.put("public_id", (String) uploadResult.get("public_id"));
             return ResponseEntity.ok(response);
 
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (IllegalArgumentException e) {
             response.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        } catch (Exception e) {
+            response.put("error", e.getMessage() != null ? e.getMessage() : "Lỗi khi tải ảnh lên Cloudinary");
             return ResponseEntity.status(500).body(response);
         }
     }
@@ -191,6 +181,11 @@ public class TinTucController {
 
         String value = imageValue.trim().replace('\\', '/');
 
+        // Chấp nhận URL đầy đủ từ Cloudinary hoặc CDN bên ngoài
+        if (value.startsWith("http://") || value.startsWith("https://")) {
+            return value;
+        }
+
         if (value.startsWith("/images/")) {
             return value;
         }
@@ -199,19 +194,8 @@ public class TinTucController {
             return "/" + value;
         }
 
-        if (value.startsWith("http://") || value.startsWith("https://")) {
-            try {
-                URI uri = URI.create(value);
-                String path = uri.getPath();
-                if (path != null && path.startsWith("/images/")) {
-                    return path;
-                }
-            } catch (IllegalArgumentException ignored) {
-            }
-        }
-
         throw new IllegalArgumentException(
-                "Ảnh tin tức phải được lưu bằng đường dẫn /images/..."
+                "Ảnh tin tức không hợp lệ (phải là URL hoặc đường dẫn /images/...)"
         );
     }
 

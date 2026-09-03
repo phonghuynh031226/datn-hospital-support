@@ -1,4 +1,4 @@
-package com.poly.hospital_support.exception;
+package com.poly.hospital_support.config;
 
 import com.poly.hospital_support.controller.AuthController;
 import com.poly.hospital_support.dto.AuthResponse;

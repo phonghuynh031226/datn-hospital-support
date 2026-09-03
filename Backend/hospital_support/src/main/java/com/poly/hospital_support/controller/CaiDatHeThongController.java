@@ -22,6 +22,7 @@ import java.util.UUID;
 public class CaiDatHeThongController {
 
     private final CaiDatHeThongService service;
+    private final com.poly.hospital_support.service.CloudinaryService cloudinaryService;
 
     private static final long MAX_FILE_SIZE = 5L * 1024L * 1024L;
 
@@ -48,52 +49,13 @@ public class CaiDatHeThongController {
             validateImage(file);
 
             String subFolder = resolveSubFolder(type);
-
-            /*
-             * Ảnh được lưu cố định trong backend:
-             * hospital_support/uploads/images/{subFolder}
-             *
-             * Không lưu vào thư mục Frontend vì frontend và backend
-             * có thể chạy ở hai thư mục hoặc hai máy khác nhau.
-             */
-            Path uploadDirectory = Paths.get(
-                    "uploads",
-                    "images",
-                    subFolder
-            ).toAbsolutePath().normalize();
-
-            Files.createDirectories(uploadDirectory);
-
-            String extension = getExtension(file.getOriginalFilename());
-            String fileName =
-                    System.currentTimeMillis()
-                            + "_"
-                            + UUID.randomUUID().toString().replace("-", "")
-                            + extension;
-
-            Path destination = uploadDirectory
-                    .resolve(fileName)
-                    .normalize();
-
-            if (!destination.startsWith(uploadDirectory)) {
-                throw new RuntimeException("Đường dẫn file không hợp lệ");
-            }
-
-            Files.copy(
-                    file.getInputStream(),
-                    destination,
-                    StandardCopyOption.REPLACE_EXISTING
-            );
-
-            String imageUrl =
-                    "/images/"
-                            + subFolder
-                            + "/"
-                            + fileName;
+            Map<String, Object> uploadResult = cloudinaryService.uploadImage(file, "hospital_support/" + subFolder);
+            String imageUrl = (String) uploadResult.get("secure_url");
 
             response.put("url", imageUrl);
             response.put("path", imageUrl);
-            response.put("message", "Tải ảnh lên thành công");
+            response.put("public_id", (String) uploadResult.get("public_id"));
+            response.put("message", "Tải ảnh lên Cloudinary thành công");
 
             return ResponseEntity.ok(response);
 
@@ -102,7 +64,6 @@ public class CaiDatHeThongController {
             return ResponseEntity.badRequest().body(response);
 
         } catch (Exception e) {
-            e.printStackTrace();
             response.put(
                     "error",
                     e.getMessage() == null
