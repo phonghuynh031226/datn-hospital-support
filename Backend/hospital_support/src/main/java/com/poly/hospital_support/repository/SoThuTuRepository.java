@@ -20,9 +20,10 @@ public interface SoThuTuRepository extends JpaRepository<SoThuTu, Integer> {
     List<SoThuTu> findByNgayKham(LocalDate ngayKham);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT s FROM SoThuTu s WHERE s.bacSi.id = :doctorId AND s.ngayKham = :ngayKham ORDER BY s.soThuTu DESC")
+    @Query("SELECT s FROM SoThuTu s WHERE s.bacSi.id = :doctorId AND s.ngayKham = :ngayKham AND s.caLam = :caLam ORDER BY s.soThuTu DESC")
     List<SoThuTu> findForNumberAllocation(@Param("doctorId") Integer doctorId,
-                                          @Param("ngayKham") LocalDate ngayKham);
+                                          @Param("ngayKham") LocalDate ngayKham,
+                                          @Param("caLam") String caLam);
 
     @org.springframework.data.jpa.repository.Query("SELECT COUNT(s) FROM SoThuTu s WHERE s.trangThai = 'HOAN_THANH' AND s.ngayKham BETWEEN :from AND :to")
     long countCompletedExams(@org.springframework.data.repository.query.Param("from") LocalDate from, @org.springframework.data.repository.query.Param("to") LocalDate to);

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from '../../services/api'
 
@@ -195,7 +195,6 @@ async function confirmCancelBooking() {
    TAB 3: LỊCH SỬ KHÁM & ĐƠN THUỐC
 ========================================== */
 const medicalVisits = ref([])
-const selectedPrescriptionModal = ref(null)
 
 async function loadMedicalHistoryAndPrescriptions() {
   if (!currentUser.value?.id) return

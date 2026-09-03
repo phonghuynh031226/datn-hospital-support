@@ -9,8 +9,6 @@ import {
   clearFieldError,
   focusFirstInvalid,
   inputErrorAttrs,
-  prepareProfileSubmission,
-  profileSchema,
   validateFields
 } from '../../utils/validation'
 
@@ -21,17 +19,7 @@ const props = defineProps({
   }
 })
 
-const isEditingProfile = ref(false)
 const localProfile = ref(JSON.parse(JSON.stringify(props.profileData)))
-const profileErrors = ref({})
-const profileInputIds = {
-  fullName: 'nurse-fullName',
-  gender: 'nurse-gender',
-  ngaySinh: 'nurse-ngaySinh',
-  phone: 'nurse-phone',
-  email: 'nurse-email',
-  address: 'nurse-address'
-}
 
 watch(() => props.profileData, (newVal) => {
   localProfile.value = JSON.parse(JSON.stringify(newVal))

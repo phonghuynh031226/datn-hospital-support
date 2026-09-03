@@ -242,18 +242,20 @@ public class AuthServiceImpl implements AuthService {
 
         // Generate 6-digit OTP
         String otp = String.format("%06d", secureRandom.nextInt(1000000));
-        otpCache.put(username, new OtpData(otp, System.currentTimeMillis() + 5 * 60 * 1000)); // 5 mins
 
         // Send Email
         String subject = "Mã OTP khôi phục mật khẩu - Hospital Support";
         String body = "Chào bạn,\n\nMã OTP khôi phục mật khẩu của bạn là: " + otp + "\nMã này có hiệu lực trong vòng 5 phút.\n\nTrân trọng!";
         emailService.sendSimpleEmail(email, subject, body);
+        otpCache.put(username, new OtpData(otp, System.currentTimeMillis() + 5 * 60 * 1000)); // 5 mins
     }
 
     @Override
-    @Transactional
-    public void resetPassword(String username, String otp, String newPassword) {
-        validateNewPassword(newPassword);
+    public void verifyOtp(String username, String otp) {
+        validateOtp(username, otp);
+    }
+
+    private void validateOtp(String username, String otp) {
         OtpData data = otpCache.get(username);
         if (data == null) {
             throw new RuntimeException("Yêu cầu khôi phục mật khẩu không hợp lệ!");
@@ -272,6 +274,13 @@ public class AuthServiceImpl implements AuthService {
             }
             throw new RuntimeException("Mã OTP không chính xác!");
         }
+    }
+
+    @Override
+    @Transactional
+    public void resetPassword(String username, String otp, String newPassword) {
+        validateNewPassword(newPassword);
+        validateOtp(username, otp);
 
         // OTP Valid
         otpCache.remove(username);

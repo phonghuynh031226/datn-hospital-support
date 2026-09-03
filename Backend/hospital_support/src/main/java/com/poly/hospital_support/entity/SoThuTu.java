@@ -9,8 +9,8 @@ import java.time.LocalDateTime;
 @Table(
     name = "so_thu_tu",
     uniqueConstraints = @UniqueConstraint(
-        name = "uq_stt_bacsi_ngay",
-        columnNames = {"ma_bac_si", "ngay_kham", "so_thu_tu"}
+        name = "uq_stt_bacsi_ngay_ca",
+        columnNames = {"ma_bac_si", "ngay_kham", "ca_lam", "so_thu_tu"}
     )
 )
 @Getter
@@ -41,7 +41,11 @@ public class SoThuTu {
     @Column(name = "ngay_kham", nullable = false)
     private LocalDate ngayKham;
 
-    /** STT tăng dần theo từng bác sĩ mỗi ngày */
+    /** Ca sáng hoặc chiều; STT bắt đầu lại từ 1 trong từng ca. */
+    @Column(name = "ca_lam", nullable = false, length = 10)
+    private String caLam;
+
+    /** STT tăng dần theo từng bác sĩ, ngày và ca. */
     @Column(name = "so_thu_tu", nullable = false)
     private Integer soThuTu;
 

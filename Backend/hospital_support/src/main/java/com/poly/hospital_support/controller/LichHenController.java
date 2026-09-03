@@ -26,6 +26,15 @@ public class LichHenController {
         }
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getAppointmentById(@PathVariable Integer id) {
+        try {
+            return ResponseEntity.ok(service.getAppointmentById(id));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        }
+    }
+
     @GetMapping("/patient/{patientId}")
     public ResponseEntity<List<LichHenResponse>> getAppointmentsByPatientId(@PathVariable Integer patientId) {
         return ResponseEntity.ok(service.getAppointmentsByPatientId(patientId));

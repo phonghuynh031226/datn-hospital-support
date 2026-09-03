@@ -10,6 +10,7 @@ public interface AuthService {
     AuthResponse login(LoginRequest request);
     AuthResponse updateProfile(Integer id, UpdateProfileRequest request);
     void forgotPassword(String username);
+    void verifyOtp(String username, String otp);
     void resetPassword(String username, String otp, String newPassword);
     void changePassword(Integer id, String oldPassword, String newPassword);
 }

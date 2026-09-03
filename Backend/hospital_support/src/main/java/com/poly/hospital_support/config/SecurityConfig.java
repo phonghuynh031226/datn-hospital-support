@@ -41,7 +41,7 @@ public class SecurityConfig {
                         .requestMatchers("/images/**", "/error", "/ws/**", "/ws").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/auth/login", "/api/auth/register",
-                                "/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
+                                "/api/auth/forgot-password", "/api/auth/verify-otp", "/api/auth/reset-password").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/tin-tuc/**", "/api/danh-muc-tin-tuc/**",
                                 "/api/gioi-thieu/**", "/api/huong-dan/**", "/api/danh-muc-huong-dan/**",

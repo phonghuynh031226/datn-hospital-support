@@ -350,6 +350,11 @@ function getDepartmentName(id) {
   return found ? found.tenKhoa : 'Chưa chọn'
 }
 
+const selectedDepartmentFee = computed(() => {
+  const department = departmentList.value.find(d => d.id === form.value.department)
+  return Number(department?.giaKham || 0)
+})
+
 function getDoctorName(id) {
   if (!id) return 'Chưa chọn'
   const found = doctorList.value.find(d => d.id === id)
@@ -456,28 +461,6 @@ function triggerSubmit() {
 
   const f = form.value
   
-  // const todayStr = getTodayString()
-  // if (f.date < todayStr) {
-  //   showAlert('Không thể chọn ngày khám ở quá khứ!', 'error')
-  //   return
-  // }
-  
-  // if (f.date === todayStr && f.timeSlot) {
-  //   const startTimeStr = f.timeSlot.split(' - ')[0]
-  //   const [hourStr, minuteStr] = startTimeStr.split(':')
-  //   const startHour = parseInt(hourStr)
-  //   const startMinute = parseInt(minuteStr)
-    
-  //   const now = new Date()
-  //   const currentHour = now.getHours()
-  //   const currentMinute = now.getMinutes()
-    
-  //   if (startHour < currentHour || (startHour === currentHour && startMinute <= currentMinute)) {
-  //     showAlert('Khung giờ này đã trôi qua, vui lòng chọn khung giờ khác!', 'error')
-  //     return
-  //   }
-  // }
-
   if (f.bookingType === 'Khám mới') {
     if (!f.fullName || !f.phone || !f.department || !f.date || !f.timeSlot) {
       showAlert('Vui lòng nhập đầy đủ các trường thông tin bắt buộc (*)!', 'error')
@@ -526,6 +509,7 @@ async function confirmBooking() {
   const requestBody = {
     patientId: currentUser.value.id,
     doctorId: docId,
+    departmentId: form.value.department,
     ngayHen: form.value.date,
     khungGio: form.value.timeSlot,
     trieuChung: symptomsText,
@@ -557,7 +541,6 @@ async function confirmBooking() {
           const doctorName = getDoctorName(form.value.doctor)
           const vnpayRes = await axios.post('/vnpay/create-payment', {
             lichHenId: newBooking.id,
-            amount: 200000,
             orderInfo: `Thanh toan tam ung kham benh - ${doctorName} - Ngay ${form.value.date}`
           })
 
@@ -1132,7 +1115,7 @@ function resetForm() {
         <div class="bg-blue-50 border border-blue-100 rounded-2xl p-3.5 text-xs text-left space-y-1.5">
           <p class="flex justify-between">
             <span class="text-slate-500">Tiền tạm ứng:</span>
-            <strong class="text-blue-700 text-sm font-bold">200.000 ₫</strong>
+            <strong class="text-blue-700 text-sm font-bold">{{ selectedDepartmentFee.toLocaleString('vi-VN') }} ₫</strong>
           </p>
           <p class="flex justify-between">
             <span class="text-slate-500">Bệnh nhân:</span>

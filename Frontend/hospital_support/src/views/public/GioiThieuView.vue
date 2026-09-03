@@ -221,18 +221,6 @@ async function loadDoctors() {
   }
 }
 
-async function viewDoctorDetail(doc) {
-  selectedDoctor.value = doc
-  try {
-    const res = await axios.get(`/bac-si/${doc.id}`)
-    if (res.data && res.data.bio) {
-      selectedDoctor.value.bio = res.data.bio
-    }
-  } catch (err) {
-    console.error('Lỗi khi tải tiểu sử bác sĩ:', err)
-  }
-}
-
 const specialties = computed(() => {
   const list = new Set()
   doctors.value.forEach(d => {

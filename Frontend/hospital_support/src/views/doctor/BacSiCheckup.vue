@@ -110,8 +110,8 @@ async function startShift() {
     alert('✅ Đã bắt đầu ca làm! Bạn có thể tiếp nhận và khám bệnh nhân ngay bây giờ.')
   } catch (err) {
     console.warn('Lỗi cập nhật ca làm lên backend:', err)
-    shiftStarted.value = true
-    alert('✅ Đã vào phòng khám! Bạn có thể tiếp nhận và khám bệnh nhân.')
+    shiftStarted.value = false
+    alert(err.response?.data?.message || 'Không thể bắt đầu ca làm. Vui lòng kiểm tra lại thời gian ca trực.')
   }
 }
 

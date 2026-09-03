@@ -6,6 +6,7 @@ import java.util.List;
 
 public interface LichHenService {
     LichHenResponse createAppointment(LichHenRequest request);
+    LichHenResponse getAppointmentById(Integer id);
     List<LichHenResponse> getAppointmentsByPatientId(Integer patientId);
     LichHenResponse cancelAppointment(Integer id);
     LichHenResponse confirmPayment(Integer id);

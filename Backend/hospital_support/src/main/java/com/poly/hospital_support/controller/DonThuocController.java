@@ -76,27 +76,6 @@ public class DonThuocController {
     }
 
     // ============ 4. Cập nhật trạng thái đơn thuốc (đổi thủ công) ============
-//    @PutMapping("/{id}/trang-thai")
-//    public ResponseEntity<?> capNhatTrangThai(@PathVariable Integer id,
-//                                              @RequestBody Map<String, String> body) {
-//        Optional<DonThuoc> donThuocOpt = donThuocRepository.findById(id);
-//        if (donThuocOpt.isEmpty()) {
-//            return ResponseEntity.notFound().build();
-//        }
-//
-//        String trangThaiMoi = body.get("trangThai");
-//        if (trangThaiMoi == null || trangThaiMoi.isBlank()) {
-//            return ResponseEntity.badRequest().body("Trạng thái không được để trống");
-//        }
-//
-//        DonThuoc donThuoc = donThuocOpt.get();
-//        donThuoc.setTrangThai(trangThaiMoi);
-//        donThuocRepository.save(donThuoc);
-//
-//        return ResponseEntity.ok(donThuoc);
-//    }
-
-    // ============ 4. Cập nhật trạng thái đơn thuốc (đổi thủ công) ============
     @PutMapping("/{id}/trang-thai")
     public ResponseEntity<?> capNhatTrangThai(@PathVariable Integer id,
                                               @RequestBody Map<String, String> body) {
