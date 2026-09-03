@@ -6,8 +6,6 @@ import axios from '../../services/api'
 const route = useRoute()
 const router = useRouter()
 
-const fontSizeClass = 'text-base md:text-lg leading-relaxed'
-
 const article = ref({})
 const relatedArticles = ref([])
 

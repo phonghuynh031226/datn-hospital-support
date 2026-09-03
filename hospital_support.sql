@@ -313,17 +313,19 @@ CREATE TABLE so_thu_tu (
     ma_benh_nhan INT NOT NULL,
     ma_bac_si INT NOT NULL,        
     ngay_kham DATE NOT NULL,
+    ca_lam VARCHAR(10) NOT NULL,
     so_thu_tu INT NOT NULL,
     lan_kham VARCHAR(20) NOT NULL DEFAULT 'KHAM_MOI',
     CONSTRAINT chk_lan_kham CHECK (lan_kham IN ('KHAM_MOI', 'KHAM_LAI')),
     trang_thai VARCHAR(30) NOT NULL DEFAULT 'CHO_GOI',
     CONSTRAINT chk_trang_thai_stt CHECK (trang_thai IN (
+        'CHO_XAC_NHAN',
         'CHO_GOI',
         'DANG_KHAM',  
         'HOAN_THANH'  
     )),
     ngay_tao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_stt_bacsi_ngay (ma_bac_si, ngay_kham, so_thu_tu),
+    UNIQUE KEY uq_stt_bacsi_ngay_ca (ma_bac_si, ngay_kham, ca_lam, so_thu_tu),
     FOREIGN KEY (ma_lich_hen) REFERENCES lich_hen(id),
     FOREIGN KEY (ma_benh_nhan) REFERENCES benh_nhan(id),
     FOREIGN KEY (ma_bac_si) REFERENCES nhan_vien(id)

@@ -4,6 +4,7 @@ import com.poly.hospital_support.dto.*;
 import com.poly.hospital_support.entity.*;
 import com.poly.hospital_support.repository.*;
 import com.poly.hospital_support.service.DieuDuongService;
+import com.poly.hospital_support.service.SoThuTuAllocator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,7 @@ public class DieuDuongServiceImpl implements DieuDuongService {
     private final BenhAnRepository benhAnRepository;
     private final KhoaRepository khoaRepository;
     private final com.poly.hospital_support.service.WebSocketNotificationService wsNotificationService;
+    private final SoThuTuAllocator soThuTuAllocator;
 
     private String getCaLamFromKhungGio(String khungGio) {
         if (khungGio == null) return "SANG";
@@ -120,31 +122,10 @@ public class DieuDuongServiceImpl implements DieuDuongService {
             }
         }
 
-        // Cấp số thứ tự nếu chưa có
+        // Cả online và tại quầy dùng chung một bộ cấp số theo bác sĩ + ngày + ca.
         Optional<SoThuTu> sttOpt = soThuTuRepository.findByLichHenId(lh.getId());
         if (sttOpt.isEmpty()) {
-            Integer nextStt = 1;
-            Optional<SoThuTu> maxSttOpt = soThuTuRepository.findTopByBacSiIdAndNgayKhamOrderBySoThuTuDesc(lh.getBacSi().getId(), lh.getNgayHen());
-            if (maxSttOpt.isPresent()) {
-                nextStt = maxSttOpt.get().getSoThuTu() + 1;
-            } else {
-                Optional<SoThuTu> maxOverallOpt = soThuTuRepository.findTopByNgayKhamOrderBySoThuTuDesc(lh.getNgayHen());
-                if (maxOverallOpt.isPresent()) {
-                    nextStt = maxOverallOpt.get().getSoThuTu() + 1;
-                }
-            }
-
-            SoThuTu stt = SoThuTu.builder()
-                    .lichHen(lh)
-                    .benhNhan(lh.getBenhNhan())
-                    .bacSi(lh.getBacSi())
-                    .ngayKham(lh.getNgayHen())
-                    .soThuTu(nextStt)
-                    .lanKham("KHAM_MOI")
-                    .trangThai("CHO_GOI")
-                    .build();
-            soThuTuRepository.save(stt);
-            log.info("Cấp số thứ tự STT {} thành công cho lịch hẹn ID: {}", nextStt, lh.getId());
+            soThuTuAllocator.allocate(lh, "CHO_GOI");
         } else {
             SoThuTu stt = sttOpt.get();
             stt.setTrangThai("CHO_GOI");
@@ -268,7 +249,9 @@ public class DieuDuongServiceImpl implements DieuDuongService {
             String trangThaiThanhToan,
             String trangThaiLichHen
     ) {
-        List<LichHen> all = lichHenRepository.findAll();
+        List<LichHen> all = ngayHen != null
+                ? lichHenRepository.findByNgayHenOrderByIdDesc(ngayHen)
+                : lichHenRepository.findAll();
         if (all.isEmpty()) {
             return Collections.emptyList();
         }
@@ -295,7 +278,6 @@ public class DieuDuongServiceImpl implements DieuDuongService {
         boolean hasKeyword = keyword != null && !keyword.trim().isEmpty();
 
         return all.stream()
-                // TẠM THỜI BỎ ĐIỀU KIỆN LỌC NGÀY ĐỂ TEST CHỨC NĂNG
                 .filter(lh -> lh.getNgayHen() != null)
                 .filter(lh -> {
                     if (trangThaiLichHen != null && !trangThaiLichHen.trim().isEmpty()) {
@@ -410,12 +392,19 @@ public class DieuDuongServiceImpl implements DieuDuongService {
         LichHen lh = lichHenRepository.findById(lichHenId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy lịch hẹn ID: " + lichHenId));
 
+        SoThuTu queueNumber = soThuTuRepository.findByLichHenId(lichHenId)
+                .orElseThrow(() -> new RuntimeException("Lịch hẹn chưa được cấp số thứ tự"));
+        ThanhToanLichHen payment = thanhToanLichHenRepository.findByLichHen_Id(lichHenId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin thanh toán"));
+        if (!"DA_THANH_TOAN".equals(payment.getTrangThai())) {
+            throw new RuntimeException("Lịch hẹn chưa thanh toán");
+        }
         LichHenResponse lhResp = mapToLichHenResponse(lh);
 
         return PhieuKhamResponse.builder()
                 .lichHenId(lh.getId())
                 .maPhieu("BV-" + (30000 + lh.getId()))
-                .soThuTu(lhResp.getSoThuTu() != null ? lhResp.getSoThuTu() : 0)
+                .soThuTu(queueNumber.getSoThuTu())
                 .hoTenBenhNhan(lhResp.getPatientName())
                 .gioiTinh(lhResp.getGender())
                 .soDienThoai(lhResp.getPhone())
@@ -427,7 +416,7 @@ public class DieuDuongServiceImpl implements DieuDuongService {
                 .khungGio(lhResp.getKhungGio())
                 .trieuChung(lhResp.getTrieuChung())
                 .phuongThucThanhToan(lhResp.getPhuongThucThanhToan())
-                .trangThaiThanhToan("DA_THANH_TOAN")
+                .trangThaiThanhToan(payment.getTrangThai())
                 .trangThaiLichHen(lhResp.getTrangThai())
                 .ngayIn(LocalDateTime.now())
                 .build();
@@ -532,6 +521,10 @@ public class DieuDuongServiceImpl implements DieuDuongService {
     public void chuyenLanKham(Integer lichHenId, String lanKham, String trangThai, String danhSachDichVu) {
         LichHen lh = lichHenRepository.findById(lichHenId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy lịch hẹn ID: " + lichHenId));
+
+        if (lh.getNgayHen() == null || !lh.getNgayHen().equals(LocalDate.now())) {
+            throw new RuntimeException("Không thể gọi khám lịch hẹn không thuộc ngày hôm nay");
+        }
 
         Optional<SoThuTu> sttOpt = soThuTuRepository.findByLichHenId(lichHenId);
         SoThuTu stt;

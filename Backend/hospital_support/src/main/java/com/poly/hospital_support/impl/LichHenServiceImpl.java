@@ -9,6 +9,7 @@ import com.poly.hospital_support.entity.ThanhToanLichHen;
 import com.poly.hospital_support.entity.SoThuTu;
 import com.poly.hospital_support.entity.CaLamViec;
 import com.poly.hospital_support.entity.BacSiKhoa;
+import com.poly.hospital_support.entity.Khoa;
 import com.poly.hospital_support.repository.BenhNhanRepository;
 import com.poly.hospital_support.repository.LichHenRepository;
 import com.poly.hospital_support.repository.NhanVienRepository;
@@ -25,7 +26,9 @@ import com.poly.hospital_support.repository.ThuocRepository;
 import com.poly.hospital_support.repository.SoThuTuRepository;
 import com.poly.hospital_support.repository.CaLamViecRepository;
 import com.poly.hospital_support.repository.BacSiKhoaRepository;
+import com.poly.hospital_support.repository.KhoaRepository;
 import com.poly.hospital_support.service.LichHenService;
+import com.poly.hospital_support.service.SoThuTuAllocator;
 import com.poly.hospital_support.dto.AuthResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -56,11 +59,13 @@ public class LichHenServiceImpl implements LichHenService {
     private final SoThuTuRepository soThuTuRepository;
     private final CaLamViecRepository caLamViecRepository;
     private final BacSiKhoaRepository bacSiKhoaRepository;
+    private final KhoaRepository khoaRepository;
     private final BenhAnRepository benhAnRepository;
     private final DonThuocRepository donThuocRepository;
     private final CTDonThuocRepository ctDonThuocRepository;
     private final ThuocRepository thuocRepository;
     private final com.poly.hospital_support.service.WebSocketNotificationService wsNotificationService;
+    private final SoThuTuAllocator soThuTuAllocator;
 
     private AuthResponse currentAccount() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -217,6 +222,23 @@ public class LichHenServiceImpl implements LichHenService {
                     .orElseGet(() -> nhanVienRepository.findByTaiKhoanId(request.getDoctorId()).orElse(null));
         }
 
+        if (request.getDepartmentId() == null) {
+            throw new RuntimeException("Vui lòng chọn khoa khám!");
+        }
+        Khoa khoa = khoaRepository.findById(request.getDepartmentId())
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy khoa khám với ID: " + request.getDepartmentId()));
+        if (khoa.getGiaKham() == null || khoa.getGiaKham().signum() < 0) {
+            throw new RuntimeException("Khoa khám chưa được cấu hình giá hợp lệ!");
+        }
+        if (nv != null) {
+            boolean doctorBelongsToDepartment = bacSiKhoaRepository.findByNhanVienId(nv.getId()).stream()
+                    .anyMatch(item -> item.getKhoa() != null
+                            && request.getDepartmentId().equals(item.getKhoa().getId()));
+            if (!doctorBelongsToDepartment) {
+                throw new RuntimeException("Bác sĩ đã chọn không thuộc khoa khám!");
+            }
+        }
+
         if (nv != null) {
             validateSlotCapacity(nv.getId(), request.getNgayHen(), request.getKhungGio(), null);
             if (lichHenRepository.existsDuplicatePatientDoctorOnDate(bn.getId(), nv.getId(), request.getNgayHen(), request.getKhungGio(), null)) {
@@ -247,7 +269,7 @@ public class LichHenServiceImpl implements LichHenService {
         }
         ThanhToanLichHen tt = ThanhToanLichHen.builder()
                 .lichHen(lh)
-                .soTien(BigDecimal.valueOf(200000)) // Viện phí tạm tính
+                .soTien(khoa.getGiaKham())
                 .phuongThuc(method)
                 .trangThai("CHO_THANH_TOAN")
                 .build();
@@ -256,6 +278,14 @@ public class LichHenServiceImpl implements LichHenService {
         LichHenResponse resp = mapToResponse(lh);
         wsNotificationService.notifyAppointmentChange("APPOINTMENT_CREATED", resp);
         return resp;
+    }
+
+    @Override
+    public LichHenResponse getAppointmentById(Integer id) {
+        LichHen appointment = lichHenRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy lịch hẹn"));
+        assertPatientOwns(appointment);
+        return mapToResponse(appointment);
     }
 
     @Override
@@ -303,7 +333,7 @@ public class LichHenServiceImpl implements LichHenService {
         });
 
         // Cấp số thứ tự khám ở trạng thái CHO_XAC_NHAN
-        allocateSoThuTu(lh, "CHO_XAC_NHAN");
+        soThuTuAllocator.allocate(lh, "CHO_XAC_NHAN");
 
         return mapToResponse(lh);
     }
@@ -411,7 +441,7 @@ public class LichHenServiceImpl implements LichHenService {
             stt.setBacSi(lh.getBacSi()); // Cập nhật bác sĩ thực tế nếu phân ngẫu nhiên
             soThuTuRepository.save(stt);
         } else {
-            allocateSoThuTu(lh, "CHO_GOI");
+            soThuTuAllocator.allocate(lh, "CHO_GOI");
         }
 
         return mapToResponse(lh);
@@ -424,41 +454,6 @@ public class LichHenServiceImpl implements LichHenService {
         // Lọc các lịch hẹn ngày hôm nay
         List<LichHen> todayList = all.stream().filter(lh -> lh.getNgayHen().equals(today)).collect(Collectors.toList());
         return todayList.stream().map(this::mapToResponse).collect(Collectors.toList());
-    }
-
-    public void allocateSoThuTu(LichHen lh, String status) {
-        try {
-            if (lh == null || soThuTuRepository.existsByLichHenId(lh.getId())) {
-                return;
-            }
-
-            Integer nextStt = 1;
-            if (lh.getBacSi() != null && lh.getBacSi().getId() != null) {
-                List<SoThuTu> allocated = soThuTuRepository.findForNumberAllocation(lh.getBacSi().getId(), lh.getNgayHen());
-                if (!allocated.isEmpty()) {
-                    nextStt = allocated.get(0).getSoThuTu() + 1;
-                }
-            } else {
-                Optional<SoThuTu> maxSttOpt = soThuTuRepository.findTopByNgayKhamOrderBySoThuTuDesc(lh.getNgayHen());
-                if (maxSttOpt.isPresent()) {
-                    nextStt = maxSttOpt.get().getSoThuTu() + 1;
-                }
-            }
-
-            SoThuTu stt = SoThuTu.builder()
-                    .lichHen(lh)
-                    .benhNhan(lh.getBenhNhan())
-                    .bacSi(lh.getBacSi())
-                    .ngayKham(lh.getNgayHen())
-                    .soThuTu(nextStt)
-                    .lanKham("KHAM_MOI")
-                    .trangThai(status)
-                    .build();
-            soThuTuRepository.save(stt);
-            log.info("Đã cấp STT {} với trạng thái {} cho lịch hẹn ID: {}", nextStt, status, lh.getId());
-        } catch (Exception e) {
-            log.error("Lỗi khi cấp số thứ tự: {}", e.getMessage(), e);
-        }
     }
 
     @Override

@@ -7,6 +7,7 @@ import com.poly.hospital_support.dto.LoginRequest;
 import com.poly.hospital_support.dto.RegisterRequest;
 import com.poly.hospital_support.dto.ResetPasswordRequest;
 import com.poly.hospital_support.dto.UpdateProfileRequest;
+import com.poly.hospital_support.dto.VerifyOtpRequest;
 import com.poly.hospital_support.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -80,7 +81,11 @@ public class AuthController {
         try {
             authService.forgotPassword(request.getUsername());
         } catch (RuntimeException e) {
-            // Do not reveal whether an account exists.
+            return ResponseEntity.status(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(java.util.Map.of(
+                            "message",
+                            "Không thể gửi mã OTP. Vui lòng kiểm tra email tài khoản hoặc cấu hình SMTP."
+                    ));
         }
         return ResponseEntity.ok(java.util.Map.of("message", "Nếu tài khoản hợp lệ, mã OTP sẽ được gửi về email của bạn!"));
     }
@@ -90,6 +95,16 @@ public class AuthController {
         try {
             authService.resetPassword(request.getUsername(), request.getOtp(), request.getNewPassword());
             return ResponseEntity.ok(java.util.Map.of("message", "Đặt lại mật khẩu thành công!"));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/verify-otp")
+    public ResponseEntity<?> verifyOtp(@Valid @RequestBody VerifyOtpRequest request) {
+        try {
+            authService.verifyOtp(request.getUsername(), request.getOtp());
+            return ResponseEntity.ok(java.util.Map.of("message", "Mã OTP hợp lệ!"));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
         }

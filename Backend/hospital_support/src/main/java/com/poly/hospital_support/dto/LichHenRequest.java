@@ -13,6 +13,7 @@ import java.time.LocalDate;
 public class LichHenRequest {
     private Integer patientId;
     private Integer doctorId;
+    private Integer departmentId;
     private LocalDate ngayHen;
     private String khungGio;
     private String trieuChung;

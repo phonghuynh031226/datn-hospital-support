@@ -95,7 +95,7 @@ async function handleSendOTP() {
   }
 }
 
-function handleVerifyOTP() {
+async function handleVerifyOTP() {
   hideAlert()
   const submission = preparePasswordResetSubmission({
     username: info.value,
@@ -108,7 +108,24 @@ function handleVerifyOTP() {
     focusFirstInvalid(errors.value)
     return
   }
-  step.value = 3
+  loading.value = true
+  try {
+    await axios.post('/auth/verify-otp', {
+      username: submission.payload.username,
+      otp: submission.payload.otp,
+    })
+    step.value = 3
+  } catch (err) {
+    const fieldErrors = apiFieldErrors(err)
+    errors.value = { ...errors.value, ...fieldErrors }
+    if (Object.keys(fieldErrors).length) {
+      focusFirstInvalid(errors.value)
+      return
+    }
+    showAlert(errorMessage(err, 'Mã OTP không hợp lệ hoặc đã hết hạn!'), 'error')
+  } finally {
+    loading.value = false
+  }
 }
 
 async function handleResetPassword() {
@@ -250,9 +267,10 @@ async function handleResetPassword() {
 
         <button
           type="submit"
+          :disabled="loading"
           class="w-full btn-primary !py-4.5 !text-xl !rounded-2xl shadow-lg"
         >
-          Xác Nhận OTP
+          {{ loading ? 'Đang xác thực...' : 'Xác Nhận OTP' }}
         </button>
       </form>
 

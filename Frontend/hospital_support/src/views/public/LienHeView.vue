@@ -32,8 +32,6 @@ const form = ref({
   message: ''
 })
 
-const isSubmitted = ref(false)
-
 // Notification State (Floating Toast)
 const alertState = ref({
   show: false,
@@ -85,7 +83,6 @@ async function submitContact() {
       noiDung: form.value.message
     })
     
-    isSubmitted.value = true
     showAlert('Gửi lời nhắn thành công! Đội ngũ tư vấn sẽ liên hệ lại với bạn sớm nhất qua Số điện thoại.', 'success')
     form.value = {
       fullName: '',

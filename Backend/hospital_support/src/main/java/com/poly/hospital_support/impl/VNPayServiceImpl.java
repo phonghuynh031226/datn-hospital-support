@@ -16,8 +16,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
-
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.net.URLEncoder;
@@ -42,24 +40,19 @@ public class VNPayServiceImpl implements VNPayService {
         LichHen lichHen = lichHenRepository.findById(request.getLichHenId())
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy lịch hẹn với ID: " + request.getLichHenId()));
 
-        // 2. Xác định số tiền thanh toán (VND)
-        long amount = request.getAmount() != null && request.getAmount() > 0
-                ? request.getAmount()
-                : 200000L;
+        // 2. Luôn lấy số tiền do backend đã lưu khi tạo lịch, không tin số tiền client gửi lên.
+        ThanhToanLichHen thanhToan = thanhToanLichHenRepository
+                .findByLichHen_Id(request.getLichHenId())
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin thanh toán của lịch hẹn"));
+        if (thanhToan.getSoTien() == null || thanhToan.getSoTien().signum() <= 0) {
+            throw new RuntimeException("Khoa khám chưa được cấu hình giá thanh toán hợp lệ");
+        }
+        long amount = thanhToan.getSoTien().longValueExact();
 
         // 3. Tạo mã giao dịch duy nhất cho VNPay (vnp_TxnRef)
         String vnp_TxnRef = "LH" + request.getLichHenId() + "_" + System.currentTimeMillis();
 
         // 4. Khởi tạo hoặc cập nhật thông tin ThanhToanLichHen trong DB
-        ThanhToanLichHen thanhToan = thanhToanLichHenRepository
-                .findByLichHen_Id(request.getLichHenId())
-                .orElse(ThanhToanLichHen.builder()
-                        .lichHen(lichHen)
-                        .phuongThuc("ONLINE")
-                        .trangThai("CHO_THANH_TOAN")
-                        .build());
-
-        thanhToan.setSoTien(BigDecimal.valueOf(amount));
         thanhToan.setMaGiaoDich(vnp_TxnRef);
         thanhToan.setNhaCungCap("VNPAY");
         thanhToanLichHenRepository.save(thanhToan);
@@ -251,6 +244,8 @@ public class VNPayServiceImpl implements VNPayService {
 
         if ("DA_THANH_TOAN".equals(thanhToan.getTrangThai())) {
             log.info("Đơn hàng đã được thanh toán trước đó với maGiaoDich: {}", vnp_TxnRef);
+            // Callback có thể được gửi lại sau một lần cấp STT lỗi. confirmPayment là idempotent.
+            lichHenService.confirmPayment(thanhToan.getLichHen().getId());
             response.put("RspCode", "02");
             response.put("Message", "Order already confirmed");
             return response;
@@ -268,17 +263,14 @@ public class VNPayServiceImpl implements VNPayService {
                 lichHenRepository.save(lh);
             }
 
-            // Cập nhật lịch hẹn & cấp số thứ tự tự động
-            try {
-                lichHenService.confirmPayment(thanhToan.getLichHen().getId());
-            } catch (Exception e) {
-                log.error("Lỗi khi cấp số thứ tự khám tự động sau khi thanh toán VNPay thành công: {}", e.getMessage());
-            }
+            // Không nuốt lỗi: transaction phải rollback nếu không cấp được STT.
+            lichHenService.confirmPayment(thanhToan.getLichHen().getId());
 
             log.info("Thanh toán thành công qua VNPay cho lịch hẹn ID: {}", thanhToan.getLichHen().getId());
         } else {
             thanhToan.setTrangThai("THAT_BAI");
             thanhToanLichHenRepository.save(thanhToan);
+            cancelPendingAppointment(thanhToan);
             log.info("Thanh toán thất bại qua VNPay với vnp_ResponseCode: {}", vnp_ResponseCode);
         }
 
@@ -313,10 +305,7 @@ public class VNPayServiceImpl implements VNPayService {
                 vnp_TxnRef, vnp_ResponseCode, isValidChecksum);
 
         if (isValidChecksum && "00".equals(vnp_ResponseCode)) {
-            result.put("success", true);
-            result.put("message", "Thanh toán thành công qua VNPay");
-
-            if (vnp_TxnRef != null) {
+            if (isValidChecksum && vnp_TxnRef != null) {
                 ThanhToanLichHen tt = thanhToanLichHenRepository.findByMaGiaoDich(vnp_TxnRef).orElse(null);
 
                 if (tt == null && vnp_TxnRef.contains("LH")) {
@@ -340,17 +329,15 @@ public class VNPayServiceImpl implements VNPayService {
                         lichHenRepository.save(lh);
                     }
 
-                    try {
-                        lichHenService.confirmPayment(tt.getLichHen().getId());
-                    } catch (Exception e) {
-                        log.warn("Cập nhật STT trong confirmPayment có lưu ý: {}", e.getMessage());
-                    }
+                    lichHenService.confirmPayment(tt.getLichHen().getId());
                     log.info("Cập nhật thành công DA_THANH_TOAN và DA_XAC_NHAN cho lịch hẹn ID: {}",
                             tt.getLichHen().getId());
                 } else {
                     log.warn("Không tìm thấy ThanhToanLichHen ứng với vnp_TxnRef: {}", vnp_TxnRef);
                 }
             }
+            result.put("success", true);
+            result.put("message", "Thanh toán thành công qua VNPay");
         } else {
             result.put("success", false);
             result.put("message", "Thanh toán thất bại hoặc bị hủy bỏ");
@@ -368,12 +355,21 @@ public class VNPayServiceImpl implements VNPayService {
                 if (tt != null) {
                     tt.setTrangThai("THAT_BAI");
                     thanhToanLichHenRepository.save(tt);
+                    cancelPendingAppointment(tt);
                 }
             }
         }
 
         return result;
 
+    }
+
+    private void cancelPendingAppointment(ThanhToanLichHen payment) {
+        LichHen appointment = payment.getLichHen();
+        if (appointment != null && "CHO_XAC_NHAN".equals(appointment.getTrangThai())) {
+            appointment.setTrangThai("DA_HUY");
+            lichHenRepository.save(appointment);
+        }
     }
 
     @Override
