@@ -1258,11 +1258,11 @@ onUnmounted(() => {
 <template>
   <div class="h-full bg-gray-50 flex overflow-hidden">
     <!-- Left Navigation Sidebar -->
-    <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 flex-shrink-0 h-full overflow-y-auto">
+    <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 shrink-0 h-full overflow-y-auto">
       <div class="space-y-6">
         <!-- Brand/User Header -->
         <div class="flex items-center gap-3 p-2 pb-4 border-b border-gray-100">
-          <div v-if="pharmacistAvatarUrl" class="w-12 h-12 rounded-full shadow-sm border border-blue-100 overflow-hidden bg-white">
+          <div v-if="pharmacistAvatarUrl" class="w-12 h-12 rounded-full shadow-xs border border-blue-100 overflow-hidden bg-white">
             <img :src="pharmacistAvatarUrl" alt="Pharmacist Avatar" class="w-full h-full object-cover" />
           </div>
           <div>
@@ -1276,7 +1276,7 @@ onUnmounted(() => {
           <button 
             @click="activeMenu = 'prescriptions'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'prescriptions' ? 'bg-blue-50 text-blue-850 shadow-sm' : 'text-gray-500 hover:text-blue-855 hover:bg-gray-50'"
+            :class="activeMenu === 'prescriptions' ? 'bg-blue-50 text-blue-850 shadow-xs' : 'text-gray-500 hover:text-blue-855 hover:bg-gray-50'"
           >
             <i class="bi bi-receipt-cutoff text-lg"></i>
             Xử lý đơn thuốc
@@ -1285,7 +1285,7 @@ onUnmounted(() => {
           <button 
             @click="activeMenu = 'queue'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'queue' ? 'bg-blue-50 text-blue-850 shadow-sm' : 'text-gray-500 hover:text-blue-855 hover:bg-gray-50'"
+            :class="activeMenu === 'queue' ? 'bg-blue-50 text-blue-850 shadow-xs' : 'text-gray-500 hover:text-blue-855 hover:bg-gray-50'"
           >
             <i class="bi bi-megaphone text-lg"></i>
             Màn hình gọi tên
@@ -1295,7 +1295,7 @@ onUnmounted(() => {
           <button 
             @click="activeMenu = 'reports'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'reports' ? 'bg-blue-50 text-blue-850 shadow-sm' : 'text-gray-500 hover:text-blue-855 hover:bg-gray-50'"
+            :class="activeMenu === 'reports' ? 'bg-blue-50 text-blue-850 shadow-xs' : 'text-gray-500 hover:text-blue-855 hover:bg-gray-50'"
           >
             <i class="bi bi-graph-up-arrow text-lg"></i>
             Báo cáo hiệu suất
@@ -1304,7 +1304,7 @@ onUnmounted(() => {
           <button 
             @click="activeMenu = 'profile'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'profile' ? 'bg-blue-50 text-blue-855 shadow-sm' : 'text-gray-500 hover:text-blue-855 hover:bg-gray-50'"
+            :class="activeMenu === 'profile' ? 'bg-blue-50 text-blue-855 shadow-xs' : 'text-gray-500 hover:text-blue-855 hover:bg-gray-50'"
           >
             <i class="bi bi-person-badge text-lg"></i>
             Thông tin cá nhân
@@ -1319,34 +1319,34 @@ onUnmounted(() => {
     <main class="flex-1 h-full overflow-y-auto p-4 md:p-8 pb-24 bg-blue-50/40">
       <div v-if="activeMenu === 'prescriptions'" class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 gap-5 mb-8 animate-fade-in">
         <!-- Card 1 -->
-        <div class="bg-gradient-to-br from-amber-50/40 to-white hover:from-amber-50 hover:to-white p-5 rounded-[24px] border border-amber-100 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex items-center justify-between">
+        <div class="bg-linear-to-br/srgb from-amber-50/40 to-white hover:from-amber-50 hover:to-white p-5 rounded-[24px] border border-amber-100 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex items-center justify-between">
           <div>
             <span class="text-[11px] text-amber-700 font-black uppercase tracking-wider">Đơn Chờ Phát</span>
             <h4 class="text-2xl font-black text-amber-800 mt-1">{{ summaryStats.pendingDispense }} toa</h4>
           </div>
-          <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-lg shadow-amber-200/50 flex items-center justify-center">
+          <span class="w-12 h-12 rounded-2xl bg-linear-to-br/srgb from-amber-500 to-orange-500 text-white shadow-lg shadow-amber-200/50 flex items-center justify-center">
             <i class="bi bi-clock-history text-lg"></i>
           </span>
         </div>
 
         <!-- Card 2 -->
-        <div class="bg-gradient-to-br from-blue-50/40 to-white hover:from-blue-50 hover:to-white p-5 rounded-[24px] border border-blue-100 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex items-center justify-between">
+        <div class="bg-linear-to-br/srgb from-blue-50/40 to-white hover:from-blue-50 hover:to-white p-5 rounded-[24px] border border-blue-100 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex items-center justify-between">
           <div>
             <span class="text-[11px] text-blue-700 font-black uppercase tracking-wider">Đã Cấp Hôm Nay</span>
             <h4 class="text-2xl font-black text-blue-800 mt-1">{{ summaryStats.totalDispensed }} toa</h4>
           </div>
-          <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-500 text-white shadow-lg shadow-blue-200/50 flex items-center justify-center">
+          <span class="w-12 h-12 rounded-2xl bg-linear-to-br/srgb from-blue-500 to-indigo-500 text-white shadow-lg shadow-blue-200/50 flex items-center justify-center">
             <i class="bi bi-check-circle text-lg"></i>
           </span>
         </div>
 
         <!-- Card 3 -->
-        <div class="bg-gradient-to-br from-emerald-50/40 to-white hover:from-emerald-50 hover:to-white p-5 rounded-[24px] border border-emerald-100 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex items-center justify-between">
+        <div class="bg-linear-to-br/srgb from-emerald-50/40 to-white hover:from-emerald-50 hover:to-white p-5 rounded-[24px] border border-emerald-100 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex items-center justify-between">
           <div>
             <span class="text-[11px] text-emerald-700 font-black uppercase tracking-wider">Bán Thuốc Mua Kèm</span>
             <h4 class="text-2xl font-black text-emerald-800 mt-1">{{ summaryStats.todayRevenue.toLocaleString('vi-VN') }}đ</h4>
           </div>
-          <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-200/50 flex items-center justify-center">
+          <span class="w-12 h-12 rounded-2xl bg-linear-to-br/srgb from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-200/50 flex items-center justify-center">
             <i class="bi bi-wallet2 text-lg"></i>
           </span>
         </div>
@@ -1356,10 +1356,10 @@ onUnmounted(() => {
       <div v-if="activeMenu === 'prescriptions'" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-fade-in">
         
         <!-- Prescriptions list sidebar (Left Col) -->
-        <div class="lg:col-span-4 bg-white p-4 rounded-3xl border border-blue-100 shadow-sm space-y-4">
+        <div class="lg:col-span-4 bg-white p-4 rounded-3xl border border-blue-100 shadow-xs space-y-4">
           <div class="flex justify-between items-center border-b border-blue-50 pb-2">
             <h2 class="text-sm font-bold text-slate-800">Đơn Thuốc Bác Sĩ Gửi Về</h2>
-            <span class="text-[10px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded font-mono">
+            <span class="text-[10px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded-sm font-mono">
               {{ selectedTimeRange === 'all' ? 'Tất cả' :
                  selectedTimeRange === 'today' ? 'Hôm nay' :
                  selectedTimeRange === 'week' ? 'Tuần này' :
@@ -1375,7 +1375,7 @@ onUnmounted(() => {
                 v-model="searchPrescriptionQuery"
                 type="text" 
                 placeholder="Tìm mã đơn, tên bệnh nhân..." 
-                class="w-full text-xs bg-slate-55 border border-blue-100/80 rounded-xl px-9 py-2 text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 placeholder:text-slate-450"
+                class="w-full text-xs bg-slate-55 border border-blue-100/80 rounded-xl px-9 py-2 text-slate-800 focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 placeholder:text-slate-450"
               />
               <i class="bi bi-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
             </div>
@@ -1385,28 +1385,28 @@ onUnmounted(() => {
               <button 
                 @click="setTimeFilter('all')" 
                 class="px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all border"
-                :class="selectedTimeRange === 'all' ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-slate-50 border-slate-150 text-slate-600 hover:bg-slate-100'"
+                :class="selectedTimeRange === 'all' ? 'bg-blue-600 border-blue-600 text-white shadow-xs' : 'bg-slate-50 border-slate-150 text-slate-600 hover:bg-slate-100'"
               >
                 Tất cả
               </button>
               <button 
                 @click="setTimeFilter('today')" 
                 class="px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all border"
-                :class="selectedTimeRange === 'today' ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-slate-50 border-slate-150 text-slate-600 hover:bg-slate-100'"
+                :class="selectedTimeRange === 'today' ? 'bg-blue-600 border-blue-600 text-white shadow-xs' : 'bg-slate-50 border-slate-150 text-slate-600 hover:bg-slate-100'"
               >
                 Hôm nay
               </button>
               <button 
                 @click="setTimeFilter('week')" 
                 class="px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all border"
-                :class="selectedTimeRange === 'week' ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-slate-50 border-slate-150 text-slate-600 hover:bg-slate-100'"
+                :class="selectedTimeRange === 'week' ? 'bg-blue-600 border-blue-600 text-white shadow-xs' : 'bg-slate-50 border-slate-150 text-slate-600 hover:bg-slate-100'"
               >
                 Tuần
               </button>
               <button 
                 @click="setTimeFilter('month')" 
                 class="px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all border"
-                :class="selectedTimeRange === 'month' ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-slate-50 border-slate-150 text-slate-600 hover:bg-slate-100'"
+                :class="selectedTimeRange === 'month' ? 'bg-blue-600 border-blue-600 text-white shadow-xs' : 'bg-slate-50 border-slate-150 text-slate-600 hover:bg-slate-100'"
               >
                 Tháng
               </button>
@@ -1419,7 +1419,7 @@ onUnmounted(() => {
                 type="date" 
                 v-model="customFilterDate" 
                 @change="onCustomDateChange"
-                class="flex-1 text-xs bg-slate-55 border border-blue-100/80 rounded-xl px-3 py-1.5 text-slate-800 focus:outline-none focus:border-blue-500"
+                class="flex-1 text-xs bg-slate-55 border border-blue-100/80 rounded-xl px-3 py-1.5 text-slate-800 focus:outline-hidden focus:border-blue-500"
               />
             </div>
           </div>
@@ -1432,12 +1432,12 @@ onUnmounted(() => {
               @click="selectPrescription(p)"
               class="p-3.5 rounded-2xl border transition-all cursor-pointer group"
               :class="activePrescription?.id === p.id 
-                ? 'bg-blue-50/80 border-blue-400/60 shadow-sm' 
-                : 'border-slate-100 bg-slate-50/50 hover:bg-white hover:border-blue-200 hover:shadow-sm'"
+                ? 'bg-blue-50/80 border-blue-400/60 shadow-xs'
+                : 'border-slate-100 bg-slate-50/50 hover:bg-white hover:border-blue-200 hover:shadow-xs'"
             >
               <div class="flex justify-between items-center mb-1.5">
                 <span class="font-bold text-xs font-mono text-blue-600 group-hover:text-blue-700">{{ p.code }}</span>
-                <span class="text-[9px] font-extrabold px-2 py-0.5 rounded uppercase tracking-wider"
+                <span class="text-[9px] font-extrabold px-2 py-0.5 rounded-sm uppercase tracking-wider"
                       :class="p.status === 'Đã nhận thuốc' 
                         ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' 
                         : p.status === 'Đang soạn thuốc'
@@ -1461,7 +1461,7 @@ onUnmounted(() => {
         </div>
 
         <!-- Dispensing Workspace (Right Col) -->
-        <div class="lg:col-span-8 bg-white p-6 rounded-3xl border border-blue-100 shadow-sm min-h-[500px] flex flex-col justify-between">
+        <div class="lg:col-span-8 bg-white p-6 rounded-3xl border border-blue-100 shadow-xs min-h-[500px] flex flex-col justify-between">
           <div v-if="activePrescription && activePrescription.id" class="space-y-6 flex-1 flex flex-col justify-between animate-fade-in">
             
             <!-- STEP-BY-STEP PROGRESS BAR -->
@@ -1470,22 +1470,22 @@ onUnmounted(() => {
                 <span class="font-bold text-xs text-blue-800">Quy trình cấp phát:</span>
                 <div class="flex items-center gap-2">
                   <span class="px-2.5 py-1 text-[10px] font-bold rounded-lg"
-                        :class="currentDispenseStep === 'detail' ? 'bg-blue-600 text-white shadow-sm' : 'bg-blue-50 text-blue-700'">
+                        :class="currentDispenseStep === 'detail' ? 'bg-blue-600 text-white shadow-xs' : 'bg-blue-50 text-blue-700'">
                     1. Chi tiết đơn
                   </span>
                   <span class="text-slate-400 text-[10px]">/</span>
                   <span class="px-2.5 py-1 text-[10px] font-bold rounded-lg"
-                        :class="currentDispenseStep === 'verify' ? 'bg-blue-600 text-white shadow-sm' : 'bg-blue-50 text-blue-700'">
+                        :class="currentDispenseStep === 'verify' ? 'bg-blue-600 text-white shadow-xs' : 'bg-blue-50 text-blue-700'">
                     2. Soạn & Nhập số lượng
                   </span>
                   <span class="text-slate-400 text-[10px]">/</span>
                   <span class="px-2.5 py-1 text-[10px] font-bold rounded-lg"
-                        :class="currentDispenseStep === 'payment' ? 'bg-blue-600 text-white shadow-sm' : 'bg-blue-50 text-blue-700'">
+                        :class="currentDispenseStep === 'payment' ? 'bg-blue-600 text-white shadow-xs' : 'bg-blue-50 text-blue-700'">
                     3. Thanh toán
                   </span>
                   <span class="text-slate-400 text-[10px]">/</span>
                   <span class="px-2.5 py-1 text-[10px] font-bold rounded-lg"
-                        :class="currentDispenseStep === 'complete' ? 'bg-blue-600 text-white shadow-sm' : 'bg-blue-50 text-blue-700'">
+                        :class="currentDispenseStep === 'complete' ? 'bg-blue-600 text-white shadow-xs' : 'bg-blue-50 text-blue-700'">
                     4. In nhãn & hóa đơn
                   </span>
                 </div>
@@ -1524,7 +1524,7 @@ onUnmounted(() => {
                 <!-- Prescription Medicines summary -->
                 <div class="space-y-3">
                   <h4 class="text-xs font-bold text-blue-700 uppercase tracking-wider">Danh mục thuốc BHYT chỉ định:</h4>
-                  <div class="border border-blue-100 rounded-2xl overflow-hidden shadow-sm">
+                  <div class="border border-blue-100 rounded-2xl overflow-hidden shadow-xs">
                     <table class="w-full text-left text-xs border-collapse">
                       <thead class="bg-blue-50 border-b border-blue-100 font-bold text-slate-650">
                         <tr>
@@ -1554,7 +1554,7 @@ onUnmounted(() => {
               </div>
 
               <!-- Dispensing detail bottom bar -->
-              <div class="border-t border-blue-100 pt-5 mt-6 flex justify-end gap-3 flex-shrink-0">
+              <div class="border-t border-blue-100 pt-5 mt-6 flex justify-end gap-3 shrink-0">
 
 
                 <button 
@@ -1591,7 +1591,7 @@ onUnmounted(() => {
                 </div>
 
                 <!-- Medicines verification table -->
-                <div class="border border-blue-100 rounded-2xl overflow-hidden shadow-sm">
+                <div class="border border-blue-100 rounded-2xl overflow-hidden shadow-xs">
                   <table class="w-full text-left text-xs border-collapse">
                     <thead class="bg-blue-50 border-b border-blue-100 font-bold text-slate-650">
                       <tr>
@@ -1675,7 +1675,7 @@ onUnmounted(() => {
                           type="button" 
                           :disabled="!selectedExtraMed || extraQty < 1"
                           :class="(!selectedExtraMed || extraQty < 1) ? 'bg-slate-300 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700'"
-                          class="w-full py-2.5 text-white font-bold rounded-xl shadow transition-colors"
+                          class="w-full py-2.5 text-white font-bold rounded-xl shadow-sm transition-colors"
                         >
                           Thêm vào danh sách
                         </button>
@@ -1684,7 +1684,7 @@ onUnmounted(() => {
                   </div> 
 
                   <!-- Extra Medicines Table -->
-                  <div v-if="activePrescription.extraMedicines && activePrescription.extraMedicines.length > 0" class="border border-blue-100 rounded-2xl overflow-hidden shadow-sm">
+                  <div v-if="activePrescription.extraMedicines && activePrescription.extraMedicines.length > 0" class="border border-blue-100 rounded-2xl overflow-hidden shadow-xs">
                     <table class="w-full text-left text-xs border-collapse">
                       <thead class="bg-blue-50 border-b border-blue-100 font-bold text-slate-650">
                         <tr>
@@ -1728,7 +1728,7 @@ onUnmounted(() => {
                 <div class="flex gap-3">
                   <button 
                     @click="callPatientName"
-                    class="py-3 px-5 bg-blue-50 hover:bg-blue-100 text-blue-750 font-bold rounded-2xl text-xs transition-all border border-blue-200 shadow-sm flex items-center gap-2"
+                    class="py-3 px-5 bg-blue-50 hover:bg-blue-100 text-blue-750 font-bold rounded-2xl text-xs transition-all border border-blue-200 shadow-xs flex items-center gap-2"
                   >
                     <i class="bi bi-megaphone"></i> Gọi tên bệnh nhân
                   </button>
@@ -1754,7 +1754,7 @@ onUnmounted(() => {
 
 
                 <!-- Cost summary card -->
-                <div class="bg-blue-50/50 border border-blue-100 rounded-3xl p-5 grid grid-cols-1 md:grid-cols-3 gap-4.5 text-xs text-slate-700">
+                <div class="bg-blue-50/50 border border-blue-100 rounded-3xl p-5 grid grid-cols-1 md:grid-cols-3 text-xs text-slate-700">
                   <div class="space-y-1">
                     <span class="text-[9px] text-slate-500 uppercase block font-bold tracking-wider">Tiền toa gốc</span>
                     <p class="font-mono text-sm font-bold text-slate-800">{{ activePrescriptionCosts.base.toLocaleString('vi-VN') }}đ</p>
@@ -1783,7 +1783,7 @@ onUnmounted(() => {
 
 
                     <!-- <label class="p-4 border rounded-2xl cursor-pointer flex flex-col justify-between transition-all"
-                           :class="paymentMethod === 'cash' ? 'bg-blue-50 border-blue-500 text-blue-800 shadow-sm font-bold' : 'border-slate-200 text-slate-600 bg-white hover:bg-slate-50/50'">
+                           :class="paymentMethod === 'cash' ? 'bg-blue-50 border-blue-500 text-blue-800 shadow-xs font-bold' : 'border-slate-200 text-slate-600 bg-white hover:bg-slate-50/50'">
                       <div class="flex items-center justify-between">
                         <span class="flex items-center gap-2 text-xs">
                           <input type="radio" value="cash" v-model="paymentMethod" class="text-blue-600" />
@@ -1797,7 +1797,7 @@ onUnmounted(() => {
                           <input 
                             type="number" 
                             v-model.number="cashAmountGiven" 
-                            class="w-full bg-white border border-blue-200 rounded-lg p-2 font-mono font-bold text-blue-750 focus:outline-none"
+                            class="w-full bg-white border border-blue-200 rounded-lg p-2 font-mono font-bold text-blue-750 focus:outline-hidden"
                           />
                         </div>
                         <div class="flex justify-between items-center text-xs pt-1">
@@ -1810,7 +1810,7 @@ onUnmounted(() => {
                     </label>
                     
                     <label class="p-4 border rounded-2xl cursor-pointer flex flex-col justify-between transition-all"
-                           :class="paymentMethod === 'online' ? 'bg-blue-50 border-blue-500 text-blue-800 shadow-sm font-bold' : 'border-slate-200 text-slate-600 bg-white hover:bg-slate-50/50'">
+                           :class="paymentMethod === 'online' ? 'bg-blue-50 border-blue-500 text-blue-800 shadow-xs font-bold' : 'border-slate-200 text-slate-600 bg-white hover:bg-slate-50/50'">
                       <div class="flex items-center justify-between">
                         <span class="flex items-center gap-2 text-xs">
                           <input type="radio" value="online" v-model="paymentMethod" class="text-blue-600" />
@@ -1822,8 +1822,8 @@ onUnmounted(() => {
                       <div v-if="paymentMethod === 'online'" class="mt-4 pt-3 border-t border-blue-100 text-xs text-slate-700 space-y-3 animate-fade-in flex flex-col items-center">
                         <span class="text-[10px] text-slate-500 font-bold block mb-1">Hệ thống VietQR Bệnh viện</span>
                         
-                        <div class="border border-blue-100 bg-white p-3 rounded-xl flex flex-col items-center gap-2.5 shadow-sm w-44">
-                          <div class="relative w-48 h-48 bg-slate-100 border border-slate-200 rounded flex items-center justify-center overflow-hidden">
+                        <div class="border border-blue-100 bg-white p-3 rounded-xl flex flex-col items-center gap-2.5 shadow-xs w-44">
+                          <div class="relative w-48 h-48 bg-slate-100 border border-slate-200 rounded-sm flex items-center justify-center overflow-hidden">
                             <img :src="`https://img.vietqr.io/image/VCB-1035214787-compact2.png?amount=${activePrescriptionCosts.total}&addInfo=Thanh toan don thuoc ${activePrescription?.code || ''}`" 
      alt="Mã QR thanh toán" 
      class="w-full h-full object-contain" />
@@ -1853,7 +1853,7 @@ onUnmounted(() => {
                           v-if="onlinePaymentStatus !== 'success'"
                           type="button"
                           @click="triggerOnlinePaymentScan"
-                          class="mt-2 py-1.5 px-4 bg-blue-600 hover:bg-blue-755 text-white font-bold rounded-lg text-[9px] shadow-sm flex items-center gap-1"
+                          class="mt-2 py-1.5 px-4 bg-blue-600 hover:bg-blue-755 text-white font-bold rounded-lg text-[9px] shadow-xs flex items-center gap-1"
                         >
                           ⚡ Mô phỏng quét mã & thanh toán
                         </button>
@@ -1865,7 +1865,7 @@ onUnmounted(() => {
 
                     <!-- 1. Phương thức: Tiền mặt tại quầy -->
 <label class="p-4 border rounded-2xl cursor-pointer flex flex-col justify-between transition-all"
-       :class="paymentMethod === 'cash' ? 'bg-blue-50 border-blue-500 text-blue-800 shadow-sm font-bold' : 'border-slate-200 text-slate-600 bg-white hover:bg-slate-50/50'">
+       :class="paymentMethod === 'cash' ? 'bg-blue-50 border-blue-500 text-blue-800 shadow-xs font-bold' : 'border-slate-200 text-slate-600 bg-white hover:bg-slate-50/50'">
   <div class="flex items-center justify-between">
     <span class="flex items-center gap-2 text-xs">
       <input type="radio" value="cash" v-model="paymentMethod" class="text-blue-600 focus:ring-blue-500" />
@@ -1880,7 +1880,7 @@ onUnmounted(() => {
       <input 
         type="number" 
         v-model.number="cashAmountGiven" 
-        class="w-full bg-white border border-blue-200 rounded-lg p-2 font-mono font-bold text-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
+        class="w-full bg-white border border-blue-200 rounded-lg p-2 font-mono font-bold text-blue-700 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
       />
     </div>
     <div class="flex justify-between items-center text-xs pt-1">
@@ -1897,7 +1897,7 @@ onUnmounted(() => {
 <!-- Bổ sung vào phần chọn phương thức thanh toán để tích hợp tùy chọn VNPay -->
 <label 
   class="border rounded-2xl p-4 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all"
-  :class="paymentMethod === 'vnpay' ? 'bg-blue-50/80 border-blue-500 shadow-sm text-blue-800' : 'border-blue-100 hover:bg-slate-50 text-slate-600'"
+  :class="paymentMethod === 'vnpay' ? 'bg-blue-50/80 border-blue-500 shadow-xs text-blue-800' : 'border-blue-100 hover:bg-slate-50 text-slate-600'"
 >
   <input type="radio" value="vnpay" v-model="paymentMethod" class="sr-only" />
   <span class="text-xl">🌐</span>
@@ -1907,7 +1907,7 @@ onUnmounted(() => {
 <!-- Khu vực hiển thị nút hành động thanh toán tương ứng -->
 <div v-if="paymentMethod === 'vnpay'" class="bg-blue-50/50 border border-blue-100 p-4 rounded-2xl flex flex-col gap-3 animate-fade-in">
   <div class="flex items-center gap-3">
-    <div class="w-12 h-12 bg-blue-600 text-white rounded-xl flex items-center justify-center font-bold text-lg shadow-sm">
+    <div class="w-12 h-12 bg-blue-600 text-white rounded-xl flex items-center justify-center font-bold text-lg shadow-xs">
       VN
     </div>
     <div class="space-y-0.5 text-xs">
@@ -1972,10 +1972,10 @@ onUnmounted(() => {
                 <div class="w-full max-w-md pt-2">
                   <button 
                     @click="showReceiptModal = true"
-                    class="w-full p-4 bg-gradient-to-r from-blue-50 to-indigo-50/70 hover:from-blue-100 hover:to-indigo-100 border-2 border-blue-300 hover:border-blue-500 rounded-2xl flex items-center justify-between gap-4 text-left group transition-all shadow-xs hover:shadow-md"
+                    class="w-full p-4 bg-linear-to-r/srgb from-blue-50 to-indigo-50/70 hover:from-blue-100 hover:to-indigo-100 border-2 border-blue-300 hover:border-blue-500 rounded-2xl flex items-center justify-between gap-4 text-left group transition-all hover:shadow-md"
                   >
                     <div class="flex items-center gap-3.5">
-                      <span class="text-3xl p-2.5 bg-white rounded-xl shadow-2xs border border-blue-200 group-hover:scale-110 transition-transform">🖨️</span>
+                      <span class="text-3xl p-2.5 bg-white rounded-xl border border-blue-200 group-hover:scale-110 transition-transform">🖨️</span>
                       <div>
                         <span class="font-black text-sm text-blue-800 block">In Đơn Thuốc & Hóa Đơn</span>
                         <span class="text-[10px] text-slate-500 font-normal leading-normal">In phiếu đơn thuốc chuẩn y tế kèm tiền thuốc và hướng dẫn liều dùng</span>
@@ -2081,7 +2081,7 @@ onUnmounted(() => {
               <div class="space-y-4">
                 <h3 class="text-slate-600 text-xs font-bold uppercase tracking-wider">Số Thứ Tự Đang Được Gọi:</h3>
                 
-                <div v-if="currentCallingPatient" class="bg-blue-50/60 border border-blue-200 rounded-3xl p-6 md:p-8 text-center space-y-4 shadow-sm">
+                <div v-if="currentCallingPatient" class="bg-blue-50/60 border border-blue-200 rounded-3xl p-6 md:p-8 text-center space-y-4 shadow-xs">
                   <div class="animate-bounce inline-block bg-blue-600 text-white font-black text-xs px-4 py-1.5 rounded-full shadow-lg">
                     XIN MỜI BỆNH NHÂN
                   </div>
@@ -2115,10 +2115,10 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <div class="lg:col-span-4 bg-white p-5 rounded-3xl border border-blue-100 shadow-sm space-y-4">
+          <div class="lg:col-span-4 bg-white p-5 rounded-3xl border border-blue-100 shadow-xs space-y-4">
             <h3 class="text-xs font-bold text-slate-800 flex items-center justify-between border-b border-blue-50 pb-2">
               <span>Hàng đợi tiếp nhận lấy thuốc</span>
-              <span class="text-[10px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded font-mono">{{ queueList.length }} ca</span>
+              <span class="text-[10px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded-sm font-mono">{{ queueList.length }} ca</span>
             </h3>
 
             <div class="space-y-2.5 max-h-[400px] overflow-y-auto pr-1">
@@ -2133,7 +2133,7 @@ onUnmounted(() => {
                     <span class="font-mono text-xs font-bold" :class="item.status === 'Đang soạn thuốc' ? 'text-blue-600' : 'text-slate-650'">
                       {{ item.code }}
                     </span>
-                    <span class="text-[8px] font-bold px-1.5 py-0.5 rounded"
+                    <span class="text-[8px] font-bold px-1.5 py-0.5 rounded-sm"
                           :class="item.status === 'Đang soạn thuốc' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'">
                       {{ item.status === 'Đang soạn thuốc' ? 'Đang soạn' : 'Chờ gọi' }}
                     </span>
@@ -2167,7 +2167,7 @@ onUnmounted(() => {
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-white p-6 rounded-3xl border border-blue-100 shadow-sm space-y-4">
+          <div class="bg-white p-6 rounded-3xl border border-blue-100 shadow-xs space-y-4">
             <h3 class="text-sm font-bold text-slate-800 border-b border-blue-50 pb-2">Ước tính giá trị thuốc bàn giao</h3>
             <div class="space-y-3.5 pt-2 text-xs text-slate-700">
               <div class="flex justify-between border-b border-blue-50 pb-2.5">
@@ -2188,7 +2188,7 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <div class="bg-white p-6 rounded-3xl border border-blue-100 shadow-sm space-y-4">
+          <div class="bg-white p-6 rounded-3xl border border-blue-100 shadow-xs space-y-4">
             <h3 class="text-sm font-bold text-slate-800 border-b border-blue-50 pb-2">Top 4 thuốc cấp phát nhiều nhất ngày</h3>
             
             <div v-if="summaryStats.topMedicines && summaryStats.topMedicines.length > 0" class="space-y-4.5 pt-2 text-xs">
@@ -2198,7 +2198,7 @@ onUnmounted(() => {
                   <span class="text-blue-600 font-bold font-mono">{{ med.qty }} đơn vị ({{ med.percent }}%)</span>
                 </div>
                 <div class="w-full h-3 bg-blue-50 border border-blue-100/50 rounded-full overflow-hidden">
-                  <div class="h-full bg-gradient-to-r from-blue-600 to-blue-400 rounded-full transition-all duration-500" :style="{ width: med.percent + '%' }"></div>
+                  <div class="h-full bg-linear-to-r/srgb from-blue-600 to-blue-400 rounded-full transition-all duration-500" :style="{ width: med.percent + '%' }"></div>
                 </div>
               </div>
             </div>
@@ -2218,7 +2218,7 @@ onUnmounted(() => {
 
 
 <!-- Modal In Đơn Thuốc chuẩn gọn theo yêu cầu -->
-<div v-if="showReceiptModal" class="fixed inset-0 bg-black/60 flex items-center justify-center z-[100] p-4 overflow-y-auto" @click.self="showReceiptModal = false">
+<div v-if="showReceiptModal" class="fixed inset-0 bg-black/60 flex items-center justify-center z-100 p-4 overflow-y-auto" @click.self="showReceiptModal = false">
   <div class="bg-white rounded-2xl w-full max-w-2xl shadow-2xl p-6 md:p-8 space-y-6 my-8">
     <div id="printable-receipt" class="space-y-4 font-sans text-black">
       <!-- Header bệnh viện -->

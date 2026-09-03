@@ -655,7 +655,7 @@ onMounted(() => {
         <button
           type="button"
           @click="openCategoryModal"
-          class="py-2.5 px-4 bg-white border border-primary-200 text-primary-700 hover:bg-primary-50 font-bold rounded-xl text-xs transition-colors flex items-center gap-2 shadow-sm"
+          class="py-2.5 px-4 bg-white border border-primary-200 text-primary-700 hover:bg-primary-50 font-bold rounded-xl text-xs transition-colors flex items-center gap-2 shadow-xs"
         >
           <i class="bi bi-tags-fill"></i>
           Quản lý danh mục
@@ -664,7 +664,7 @@ onMounted(() => {
         <button
           type="button"
           @click="openAddNewsModal"
-          class="py-2.5 px-4 bg-primary-700 hover:bg-primary-800 text-white font-bold rounded-xl text-xs transition-colors flex items-center gap-2 shadow-sm"
+          class="py-2.5 px-4 bg-primary-700 hover:bg-primary-800 text-white font-bold rounded-xl text-xs transition-colors flex items-center gap-2 shadow-xs"
         >
           <i class="bi bi-pencil-square"></i>
           Viết tin bài mới
@@ -675,7 +675,7 @@ onMounted(() => {
     <!-- BẢNG BÀI VIẾT -->
 
     <div
-      class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden"
+      class="bg-white rounded-3xl border border-gray-100 shadow-xs overflow-hidden"
     >
       <div
         v-if="newsList.length === 0"
@@ -811,7 +811,7 @@ onMounted(() => {
 
     <div
       v-if="showAddNewsModal"
-      class="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in"
+      class="fixed inset-0 bg-black/55 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in"
     >
       <div
         class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8 animate-fade-in-up space-y-6"
@@ -860,7 +860,7 @@ onMounted(() => {
                 required
                 maxlength="300"
                 placeholder="Nhập tiêu đề tin tức..."
-                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
               />
             </div>
 
@@ -876,7 +876,7 @@ onMounted(() => {
                 id="news-category"
                 v-model="newsForm.category"
                 required
-                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 bg-white"
+                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100 bg-white"
               >
                 <option value="" disabled>
                   Chọn chuyên mục
@@ -905,7 +905,7 @@ onMounted(() => {
               id="news-ghim"
               v-model="newsForm.ghim"
               type="checkbox"
-              class="w-4 h-4 text-primary-700 border-gray-300 rounded focus:ring-primary-500 cursor-pointer"
+              class="w-4 h-4 text-primary-700 border-gray-300 rounded-sm focus:ring-primary-500 cursor-pointer"
             />
 
             <label
@@ -933,7 +933,7 @@ onMounted(() => {
                 type="text"
                 readonly
                 placeholder="Chọn ảnh để hệ thống tự lưu đường dẫn"
-                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-primary-500 text-xs mb-2 bg-gray-50"
+                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-hidden focus:border-primary-500 text-xs mb-2 bg-gray-50"
               />
 
               <input
@@ -977,7 +977,7 @@ onMounted(() => {
             <div class="news-editor border border-gray-200 rounded-2xl overflow-hidden bg-white focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-100 transition-all">
               <div class="news-editor-toolbar flex flex-wrap items-center gap-1.5 p-2.5 border-b border-gray-200 bg-gray-50">
                 <select
-                  class="h-9 px-3 border border-gray-200 rounded-lg bg-white text-sm font-semibold text-gray-700 focus:outline-none focus:border-primary-500"
+                  class="h-9 px-3 border border-gray-200 rounded-lg bg-white text-sm font-semibold text-gray-700 focus:outline-hidden focus:border-primary-500"
                   @change="setEditorBlock"
                 >
                   <option value="p">Đoạn văn</option>
@@ -1060,7 +1060,7 @@ onMounted(() => {
               <div
                 ref="contentEditor"
                 contenteditable="true"
-                class="news-editor-content min-h-[260px] px-5 py-4 text-sm leading-7 text-gray-700 focus:outline-none"
+                class="news-editor-content min-h-[260px] px-5 py-4 text-sm leading-7 text-gray-700 focus:outline-hidden"
                 data-placeholder="Nhập nội dung chi tiết bài viết..."
                 @input="syncModelFromEditor"
               ></div>
@@ -1083,7 +1083,7 @@ onMounted(() => {
                 uploadingImage ||
                 categories.length === 0
               "
-              class="flex-1 py-3 bg-primary-700 hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl text-sm shadow transition"
+              class="flex-1 py-3 bg-primary-700 hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl text-sm shadow-sm transition"
             >
               <i
                 v-if="savingNews"
@@ -1104,7 +1104,7 @@ onMounted(() => {
 
     <div
       v-if="showCategoryModal"
-      class="fixed inset-0 bg-black/55 backdrop-blur-sm z-[60] flex items-center justify-center p-4 animate-fade-in"
+      class="fixed inset-0 bg-black/55 backdrop-blur-xs z-60 flex items-center justify-center p-4 animate-fade-in"
     >
       <div
         class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 md:p-8 animate-fade-in-up"
@@ -1158,7 +1158,7 @@ onMounted(() => {
               maxlength="100"
               required
               placeholder="Ví dụ: Tin y tế"
-              class="flex-1 px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 bg-white"
+              class="flex-1 px-4 py-3 rounded-xl border border-gray-200 focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100 bg-white"
             />
 
             <button

@@ -512,18 +512,18 @@ async function saveSystemConfig(newConfig) {
   <div class="h-full bg-gray-50 flex overflow-hidden">
     <div
       v-if="toast.show"
-      class="fixed top-5 right-5 z-[9999] flex items-center gap-3 px-5 py-4 rounded-2xl shadow-2xl text-white font-semibold transition-all duration-300"
+      class="fixed top-5 right-5 z-9999 flex items-center gap-3 px-5 py-4 rounded-2xl shadow-2xl text-white font-semibold transition-all duration-300"
       :class="toast.type === 'success' ? 'bg-emerald-600' : 'bg-red-600'"
     >
       <span class="text-xl">{{ toast.type === 'success' ? '✅' : '⚠️' }}</span>
       <span>{{ toast.message }}</span>
     </div>
 
-    <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 flex-shrink-0 h-full overflow-y-auto">
+    <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 shrink-0 h-full overflow-y-auto">
       <div class="space-y-6">
         <div class="flex items-center gap-3 p-2 pb-4 border-b border-gray-100">
           <div
-            class="w-11 h-11 rounded-xl overflow-hidden bg-primary-100 flex items-center justify-center shadow-sm flex-shrink-0"
+            class="w-11 h-11 rounded-xl overflow-hidden bg-primary-100 flex items-center justify-center shadow-xs shrink-0"
           >
             <img
               v-if="directorProfile.anhNhanVien"
@@ -555,7 +555,7 @@ async function saveSystemConfig(newConfig) {
           <button 
             @click="activeMenu = 'analytics'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'analytics' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'analytics' ? 'bg-primary-50 text-primary-700 shadow-xs' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-pie-chart text-lg"></i>
             Báo cáo thống kê
@@ -565,7 +565,7 @@ async function saveSystemConfig(newConfig) {
           <button
             @click="activeMenu = 'profile'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'profile' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'profile' ? 'bg-primary-50 text-primary-700 shadow-xs' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-person-vcard text-lg"></i>
             Thông tin cá nhân
@@ -574,7 +574,7 @@ async function saveSystemConfig(newConfig) {
           <button 
             @click="activeMenu = 'staff'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'staff' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'staff' ? 'bg-primary-50 text-primary-700 shadow-xs' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-people-fill text-lg"></i>
             Quản lý nhân viên
@@ -583,7 +583,7 @@ async function saveSystemConfig(newConfig) {
           <button 
             @click="activeMenu = 'clinics'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'clinics' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'clinics' ? 'bg-primary-50 text-primary-700 shadow-xs' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-hospital text-lg"></i>
             Quản lý chuyên khoa
@@ -592,7 +592,7 @@ async function saveSystemConfig(newConfig) {
           <button 
             @click="activeMenu = 'accounts'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'accounts' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'accounts' ? 'bg-primary-50 text-primary-700 shadow-xs' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-shield-lock text-lg"></i>
             Danh sách tài khoản
@@ -601,7 +601,7 @@ async function saveSystemConfig(newConfig) {
           <button 
             @click="activeMenu = 'news'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'news' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'news' ? 'bg-primary-50 text-primary-700 shadow-xs' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-newspaper text-lg"></i>
             Quản lý tin tức
@@ -610,7 +610,7 @@ async function saveSystemConfig(newConfig) {
           <button 
             @click="activeMenu = 'settings'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'settings' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'settings' ? 'bg-primary-50 text-primary-700 shadow-xs' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-gear text-lg"></i>
             Cấu hình hệ thống
@@ -619,7 +619,7 @@ async function saveSystemConfig(newConfig) {
           <button 
             @click="activeMenu = 'doctor-bio'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'doctor-bio' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'doctor-bio' ? 'bg-primary-50 text-primary-700 shadow-xs' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-journal-text text-lg"></i>
             Quản lý bio bác sĩ
@@ -628,11 +628,11 @@ async function saveSystemConfig(newConfig) {
           <button
             @click="activeMenu = 'doctor-schedule'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'doctor-schedule' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'doctor-schedule' ? 'bg-primary-50 text-primary-700 shadow-xs' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              class="w-5 h-5 flex-shrink-0"
+              class="w-5 h-5 shrink-0"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -656,7 +656,7 @@ async function saveSystemConfig(newConfig) {
           <button 
             @click="activeMenu = 'map'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'map' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'map' ? 'bg-primary-50 text-primary-700 shadow-xs' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-map-fill text-lg"></i>
             Quản lý sơ đồ
@@ -665,7 +665,7 @@ async function saveSystemConfig(newConfig) {
           <button 
             @click="activeMenu = 'guides'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'guides' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'guides' ? 'bg-primary-50 text-primary-700 shadow-xs' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-journal-text text-lg"></i>
             Quản lý hướng dẫn

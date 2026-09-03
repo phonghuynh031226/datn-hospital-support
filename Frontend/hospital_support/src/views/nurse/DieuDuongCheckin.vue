@@ -300,11 +300,11 @@ async function registerWalkInAtCounter() {
     <transition name="fade">
       <div 
         v-if="toast.show" 
-        class="fixed top-24 right-6 z-[999] max-w-md bg-white border shadow-2xl rounded-2xl p-4 flex items-start gap-3 border-l-4 animate-bounce-short"
+        class="fixed top-24 right-6 z-999 max-w-md bg-white border shadow-2xl rounded-2xl p-4 flex items-start gap-3 border-l-4 animate-bounce-short"
         :class="toast.type === 'error' ? 'border-rose-200 border-l-rose-500' : 'border-emerald-200 border-l-emerald-500'"
       >
         <div 
-          class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-lg flex-shrink-0"
+          class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-lg shrink-0"
           :class="toast.type === 'error' ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-700'"
         >
           <i class="bi" :class="toast.type === 'error' ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill'"></i>
@@ -322,7 +322,7 @@ async function registerWalkInAtCounter() {
     </transition>
 
     <!-- PENDING & PRE-BOOKED APPOINTMENTS LIST -->
-    <div class="xl:col-span-2 bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
+    <div class="xl:col-span-2 bg-white rounded-3xl border border-gray-200 shadow-xs overflow-hidden flex flex-col">
       <!-- HEADER & SEARCH BAR -->
       <div class="p-6 border-b border-gray-100 bg-gray-50/50 space-y-4">
         <div class="flex items-center justify-between">
@@ -337,35 +337,35 @@ async function registerWalkInAtCounter() {
           </button>
         </div>
 
-        <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
           <!-- FILTERS -->
-          <div class="flex flex-wrap gap-2">
+          <div class="flex max-w-full shrink-0 gap-2 overflow-x-auto">
             <button 
               v-for="filter in ['Tất cả', 'Đã thanh toán', 'Chưa thanh toán']" 
               :key="filter" 
               @click="activeFilter = filter" 
-              class="px-3.5 py-1.5 text-xs font-bold rounded-xl transition-all" 
-              :class="activeFilter === filter ? 'bg-indigo-700 text-white shadow-sm' : 'bg-white border text-gray-500 hover:text-gray-700'"
+              class="shrink-0 whitespace-nowrap px-3.5 py-1.5 text-xs font-bold rounded-xl transition-all"
+              :class="activeFilter === filter ? 'bg-indigo-700 text-white shadow-xs' : 'bg-white border text-gray-500 hover:text-gray-700'"
             >
               {{ filter }}
             </button>
           </div>
 
           <!-- SEARCH INPUT -->
-          <div class="flex items-center gap-2 w-full md:w-auto">
+          <div class="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-[22rem]">
             <input 
               v-model="selectedDate" 
               type="date" 
-              class="px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-700 focus:outline-none focus:border-indigo-600"
+              class="px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-700 focus:outline-hidden focus:border-indigo-600"
             />
-            <div class="relative flex-1 md:w-64">
+            <div class="relative min-w-0 flex-1">
               <i class="bi bi-search absolute left-3 top-2.5 text-gray-400 text-xs"></i>
               <input 
                 v-model="searchPhone" 
                 @keyup.enter="loadDieuDuongBookings(true)"
                 type="text" 
                 placeholder="Nhập SĐT, tên hoặc mã BV..." 
-                class="w-full pl-8 pr-3 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600"
+                class="w-full pl-8 pr-3 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold focus:outline-hidden focus:border-indigo-600"
               />
             </div>
           </div>
@@ -390,8 +390,8 @@ async function registerWalkInAtCounter() {
             <div class="flex items-center gap-2 flex-wrap">
               <h4 class="text-sm font-bold text-gray-800">{{ b.fullName }}</h4>
               <span class="text-[10px] bg-gray-100 text-gray-500 font-bold px-2 py-0.5 rounded-full">{{ b.gender }}</span>
-              <span class="text-[10px] bg-indigo-50 text-indigo-700 font-bold px-2 py-0.5 rounded">{{ b.code }}</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded" :class="b.paymentMethod === 'Online' ? 'bg-purple-50 text-purple-700' : 'bg-amber-50 text-amber-700'">
+              <span class="text-[10px] bg-indigo-50 text-indigo-700 font-bold px-2 py-0.5 rounded-sm">{{ b.code }}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-sm" :class="b.paymentMethod === 'Online' ? 'bg-purple-50 text-purple-700' : 'bg-amber-50 text-amber-700'">
                 Thanh toán: {{ b.paymentMethod }}
               </span>
             </div>
@@ -405,13 +405,13 @@ async function registerWalkInAtCounter() {
                 {{ b.paymentStatus }}
               </span>
               <span class="text-gray-300">|</span>
-              <span class="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
+              <span class="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-sm">
                 <i class="bi bi-door-open-fill mr-1"></i>{{ b.room }}
               </span>
-              <span v-if="b.stt > 0" class="font-black text-rose-600 bg-rose-50 px-2 py-0.5 rounded">
+              <span v-if="b.stt > 0" class="font-black text-rose-600 bg-rose-50 px-2 py-0.5 rounded-sm">
                 STT: {{ b.stt }}
               </span>
-              <span v-if="b.status === 'Làn 1' || b.status === 'Làn 2'" class="font-black text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+              <span v-if="b.status === 'Làn 1' || b.status === 'Làn 2'" class="font-black text-blue-700 bg-blue-50 px-2 py-0.5 rounded-sm">
                 Status: {{ b.status }}
               </span>
             </div>
@@ -431,7 +431,7 @@ async function registerWalkInAtCounter() {
             <!-- BN đặt lịch tương lai -> Không cho check-in vào phòng hôm nay -->
             <span 
               v-if="b.isFuture"
-              class="py-2 px-3 bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm"
+              class="py-2 px-3 bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-xs"
               title="Chỉ tiếp nhận và cấp STT vào phòng khi đến ngày khám"
             >
               <i class="bi bi-calendar-check text-amber-600"></i> Lịch ngày {{ formatDate(b.date) }}
@@ -449,7 +449,7 @@ async function registerWalkInAtCounter() {
             <!-- BN đã ở trong hàng đợi -> Hiển thị nhãn Đã vào hàng đợi -->
             <span 
               v-else-if="b.status === 'Làn 1' || b.status === 'Làn 2' || b.status === 'Đang khám'"
-              class="py-2 px-3 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm"
+              class="py-2 px-3 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-xs"
             >
               <i class="bi bi-check-circle-fill text-sm text-emerald-600"></i> Đã vào hàng đợi
             </span>
@@ -468,7 +468,7 @@ async function registerWalkInAtCounter() {
     </div>
 
     <!-- WALK-IN REGISTRATION FORM -->
-    <div class="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
+    <div class="bg-white rounded-3xl border border-gray-200 shadow-xs overflow-hidden flex flex-col">
       <div class="p-5 border-b border-gray-100 bg-gray-50/50">
         <h3 class="text-base font-black text-gray-800 flex items-center"><i class="bi bi-person-plus-fill mr-2 text-emerald-600"></i>Đăng ký khám tại quầy</h3>
         <p class="text-xs text-gray-400 mt-0.5">Thu phí trực tiếp và cấp số + phòng khám cho bệnh nhân đăng ký tại chỗ.</p>
@@ -481,7 +481,7 @@ async function registerWalkInAtCounter() {
             v-model="walkInForm.fullName" 
             type="text" 
             placeholder="Nhập họ và tên..." 
-            class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white transition-all" 
+            class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-hidden focus:border-indigo-600 focus:bg-white transition-all"
           />
         </div>
 
@@ -490,7 +490,7 @@ async function registerWalkInAtCounter() {
             <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">Giới tính</label>
             <select 
               v-model="walkInForm.gender" 
-              class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white"
+              class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-hidden focus:border-indigo-600 focus:bg-white"
             >
               <option>Nam</option>
               <option>Nữ</option>
@@ -502,7 +502,7 @@ async function registerWalkInAtCounter() {
               v-model="walkInForm.phone" 
               type="text" 
               placeholder="Nhập số điện thoại" 
-              class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white transition-all" 
+              class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-hidden focus:border-indigo-600 focus:bg-white transition-all"
             />
           </div>
         </div>
@@ -513,7 +513,7 @@ async function registerWalkInAtCounter() {
             v-model="walkInForm.address" 
             type="text" 
             placeholder="Nhập địa chỉ..." 
-            class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white transition-all" 
+            class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-hidden focus:border-indigo-600 focus:bg-white transition-all"
           />
         </div>
 
@@ -522,7 +522,7 @@ async function registerWalkInAtCounter() {
             <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">Chuyên khoa khám (*)</label>
             <select 
               v-model="walkInForm.department" 
-              class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white"
+              class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-hidden focus:border-indigo-600 focus:bg-white"
             >
               <option v-for="d in departmentList" :key="d.id" :value="d.tenKhoa">{{ d.tenKhoa }}</option>
             </select>
@@ -532,7 +532,7 @@ async function registerWalkInAtCounter() {
             <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">Chọn bác sĩ</label>
             <select 
               v-model="walkInForm.doctor" 
-              class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600 focus:bg-white"
+              class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-hidden focus:border-indigo-600 focus:bg-white"
             >
               <option v-for="doc in walkInDoctors" :key="doc.id || 'any'" :value="doc.hoTen">{{ doc.hoTen }}</option>
             </select>
@@ -545,7 +545,7 @@ async function registerWalkInAtCounter() {
             v-model="walkInForm.symptoms" 
             rows="2" 
             placeholder="Mô tả triệu chứng..." 
-            class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-600 focus:bg-white transition-all"
+            class="w-full px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold focus:outline-hidden focus:border-indigo-600 focus:bg-white transition-all"
           ></textarea>
         </div>
       </div>

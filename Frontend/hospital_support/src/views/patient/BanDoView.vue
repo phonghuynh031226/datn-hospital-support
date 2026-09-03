@@ -50,7 +50,7 @@ function calculateRoute() {
 <template>
   <div class="bg-gray-50 min-h-[calc(100vh-140px)] pb-16">
     <!-- ==================== BANNER ==================== -->
-    <div class="bg-gradient-to-r from-primary-700 via-primary-600 to-primary-800 text-white py-12">
+    <div class="bg-linear-to-r/srgb from-primary-700 via-primary-600 to-primary-800 text-white py-12">
       <div class="max-w-7xl mx-auto px-4 text-center">
         <h1 class="text-4xl md:text-5xl font-bold mb-4">Sơ Đồ Bệnh Viện & Chỉ Đường</h1>
         <p class="text-xl text-blue-100 max-w-2xl mx-auto leading-relaxed">
@@ -61,7 +61,7 @@ function calculateRoute() {
 
     <div class="max-w-6xl mx-auto px-4 mt-8">
       <!-- Tab Toggles -->
-      <div class="flex border-b border-gray-200 mb-6 bg-white p-1 rounded-2xl shadow-sm max-w-md">
+      <div class="flex border-b border-gray-200 mb-6 bg-white p-1 rounded-2xl shadow-xs max-w-md">
         <button 
           @click="activeTab = 'map'"
           class="flex-1 py-3 text-base font-bold rounded-xl transition-all flex items-center justify-center gap-1.5"
@@ -81,7 +81,7 @@ function calculateRoute() {
       <!-- ==================== TAB 1: MAP AND DIRECTIONS ==================== -->
       <div v-if="activeTab === 'map'" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-fade-in">
         <!-- Search and Navigation Instruction Panel -->
-        <div class="lg:col-span-5 bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-6">
+        <div class="lg:col-span-5 bg-white p-6 rounded-3xl border border-gray-100 shadow-xs space-y-6">
           <div>
             <h2 class="text-xl font-bold text-gray-800"><i class="bi bi-geo-alt-fill text-red-500 mr-1.5"></i>Vị Trí Bệnh Viện</h2>
             <p class="text-base text-gray-600 mt-2 font-medium bg-gray-50 p-3.5 rounded-2xl border border-gray-100">
@@ -101,7 +101,7 @@ function calculateRoute() {
                     v-model="searchFrom"
                     type="text" 
                     placeholder="Nhập vị trí hiện tại (Ví dụ: Chợ Bến Thành, Quận 1...)"
-                    class="w-full pl-10 pr-3 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 text-sm"
+                    class="w-full pl-10 pr-3 py-3 rounded-xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-primary-300 text-sm"
                   />
                   <i class="bi bi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"></i>
                 </div>
@@ -109,7 +109,7 @@ function calculateRoute() {
               
               <button 
                 type="submit" 
-                class="w-full btn-primary !py-3 !text-sm !rounded-xl"
+                class="w-full btn-primary py-3! text-sm! rounded-xl!"
               >
                 <i class="bi bi-signpost-split"></i> Tìm tuyến đường tối ưu
               </button>
@@ -125,7 +125,7 @@ function calculateRoute() {
                 :key="step.step"
                 class="relative text-sm text-gray-700 leading-relaxed"
               >
-                <div class="absolute -left-[32px] top-0.5 w-5 h-5 rounded-full bg-primary-700 text-white font-bold text-[10px] flex items-center justify-center border-2 border-white shadow">
+                <div class="absolute left-[-32px] top-0.5 w-5 h-5 rounded-full bg-primary-700 text-white font-bold text-[10px] flex items-center justify-center border-2 border-white shadow-sm">
                   {{ step.step }}
                 </div>
                 {{ step.text }}
@@ -136,7 +136,7 @@ function calculateRoute() {
         </div>
 
         <!-- Interactive Map Iframe Viewport -->
-        <div class="lg:col-span-7 bg-white p-4 rounded-3xl border border-gray-100 shadow-sm relative overflow-hidden">
+        <div class="lg:col-span-7 bg-white p-4 rounded-3xl border border-gray-100 shadow-xs relative overflow-hidden">
           <div class="w-full h-[450px] rounded-2xl overflow-hidden border border-gray-100 relative">
             <!-- OpenStreetMap embed utilizing specific address coordinates (near Trung My Tay, District 12) -->
             <iframe 
@@ -145,7 +145,7 @@ function calculateRoute() {
               title="Bản đồ Bệnh viện"
             ></iframe>
             
-            <div class="absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm px-4 py-2.5 rounded-xl shadow-md border border-gray-100 text-xs text-gray-700 font-semibold pointer-events-none">
+            <div class="absolute bottom-4 left-4 bg-white/90 backdrop-blur-xs px-4 py-2.5 rounded-xl shadow-md border border-gray-100 text-xs text-gray-700 font-semibold pointer-events-none">
               <p class="text-primary-850 font-bold">121/4a Trung mỹ tây Quận 12</p>
               <p class="text-gray-400 font-medium -mt-0.5">District 12, Ho Chi Minh City</p>
             </div>
@@ -154,7 +154,7 @@ function calculateRoute() {
       </div>
 
       <!-- ==================== TAB 2: HOSPITAL FLOOR LAYOUT ==================== -->
-      <div v-else class="bg-white p-6 md:p-8 rounded-3xl border border-gray-100 shadow-sm animate-fade-in space-y-8">
+      <div v-else class="bg-white p-6 md:p-8 rounded-3xl border border-gray-100 shadow-xs animate-fade-in space-y-8">
         <div>
           <h2 class="text-2xl font-bold text-gray-800 mb-1"><i class="bi bi-buildings-fill text-primary-700 mr-2"></i>Cơ Cấu Sảnh & Các Phòng Ban</h2>
           <p class="text-sm text-gray-400">Xem sơ đồ phân bố phòng chuyên khoa để dễ dàng di chuyển khi tới bệnh viện khám.</p>

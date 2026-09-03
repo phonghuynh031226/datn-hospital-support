@@ -319,14 +319,14 @@ watch(activeMenu, (newVal) => {
 <template>
   <div class="h-full bg-gray-50 flex overflow-hidden">
     <!-- Left Navigation Sidebar -->
-    <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 flex-shrink-0 h-full overflow-y-auto">
+    <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 shrink-0 h-full overflow-y-auto">
       <div class="space-y-6">
         <!-- Brand/User Header -->
         <div class="flex items-center gap-3 p-2 pb-4 border-b border-gray-100">
-          <div v-if="profileData.avatar" class="w-12 h-12 rounded-full shadow-sm border border-sky-100 overflow-hidden bg-white">
+          <div v-if="profileData.avatar" class="w-12 h-12 rounded-full shadow-xs border border-sky-100 overflow-hidden bg-white">
             <img :src="profileData.avatar" alt="Doctor Avatar" class="w-full h-full object-cover" />
           </div>
-          <div v-else class="w-12 h-12 rounded-full shadow-sm border border-sky-100 bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white text-xl font-bold">
+          <div v-else class="w-12 h-12 rounded-full shadow-xs border border-sky-100 bg-linear-to-br/srgb from-sky-400 to-blue-600 flex items-center justify-center text-white text-xl font-bold">
             {{ currentDoctorName.replace(/^(GS\.TS|PGS\.TS|TS\.BS|ThS\.BS|BS)\s*/, '').charAt(0) || 'U' }}
           </div>
           <div>
@@ -340,7 +340,7 @@ watch(activeMenu, (newVal) => {
           <button 
             @click="activeMenu = 'checkup'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'checkup' ? 'bg-sky-50 text-sky-850 shadow-sm' : 'text-gray-500 hover:text-gray-850 hover:bg-gray-50'"
+            :class="activeMenu === 'checkup' ? 'bg-sky-50 text-sky-850 shadow-xs' : 'text-gray-500 hover:text-gray-850 hover:bg-gray-50'"
           >
             <i class="bi bi-person-workspace text-lg"></i>
             Phòng khám bệnh
@@ -349,7 +349,7 @@ watch(activeMenu, (newVal) => {
           <button 
             @click="activeMenu = 'history'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'history' ? 'bg-sky-50 text-sky-850 shadow-sm' : 'text-gray-500 hover:text-gray-850 hover:bg-gray-50'"
+            :class="activeMenu === 'history' ? 'bg-sky-50 text-sky-850 shadow-xs' : 'text-gray-500 hover:text-gray-850 hover:bg-gray-50'"
           >
             <i class="bi bi-clock-history text-lg"></i>
             Lịch sử bệnh án
@@ -358,7 +358,7 @@ watch(activeMenu, (newVal) => {
           <button 
             @click="activeMenu = 'schedule'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'schedule' ? 'bg-sky-50 text-sky-850 shadow-sm' : 'text-gray-500 hover:text-gray-850 hover:bg-gray-50'"
+            :class="activeMenu === 'schedule' ? 'bg-sky-50 text-sky-850 shadow-xs' : 'text-gray-500 hover:text-gray-850 hover:bg-gray-50'"
           >
             <i class="bi bi-calendar3 text-lg"></i>
             Lịch trực cá nhân
@@ -367,7 +367,7 @@ watch(activeMenu, (newVal) => {
           <button 
             @click="activeMenu = 'performance'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'performance' ? 'bg-sky-50 text-sky-850 shadow-sm' : 'text-gray-500 hover:text-gray-850 hover:bg-gray-50'"
+            :class="activeMenu === 'performance' ? 'bg-sky-50 text-sky-850 shadow-xs' : 'text-gray-500 hover:text-gray-850 hover:bg-gray-50'"
           >
             <i class="bi bi-bar-chart-line text-lg"></i>
             Hiệu suất công việc
@@ -376,7 +376,7 @@ watch(activeMenu, (newVal) => {
           <button 
             @click="activeMenu = 'profile'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'profile' ? 'bg-sky-50 text-sky-850 shadow-sm' : 'text-gray-500 hover:text-gray-850 hover:bg-gray-50'"
+            :class="activeMenu === 'profile' ? 'bg-sky-50 text-sky-850 shadow-xs' : 'text-gray-500 hover:text-gray-850 hover:bg-gray-50'"
           >
             <i class="bi bi-person-badge text-lg"></i>
             Hồ sơ cá nhân

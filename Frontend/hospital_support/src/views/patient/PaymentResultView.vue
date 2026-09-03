@@ -137,7 +137,7 @@ function goBackToBooking() {
           </p>
 
           <!-- ASSIGNED QUEUE STT AND ROOM INFO -->
-          <div v-if="bookingDetail" class="bg-gradient-to-br from-primary-900 to-primary-800 text-white p-5 rounded-2xl shadow-md space-y-3 text-left border border-primary-700">
+          <div v-if="bookingDetail" class="bg-linear-to-br/srgb from-primary-900 to-primary-800 text-white p-5 rounded-2xl shadow-md space-y-3 text-left border border-primary-700">
             <div class="flex items-center justify-between border-b border-white/20 pb-2">
               <span class="text-xs text-primary-200">Mã lịch hẹn: <strong class="text-white font-mono">LH-{{ bookingDetail.id }}</strong></span>
               <span class="text-xs bg-emerald-400/30 text-emerald-200 font-extrabold px-3 py-1 rounded-full border border-emerald-300/40">

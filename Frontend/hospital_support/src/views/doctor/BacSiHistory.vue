@@ -66,14 +66,14 @@ const filteredHistory = computed(() => {
             v-model="historySearchQuery" 
             type="text" 
             placeholder="Tìm theo tên BN, chẩn đoán, điều trị..." 
-            class="w-full pl-10 pr-3 py-2 text-xs md:text-sm rounded-xl border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 shadow-2xs" 
+            class="w-full pl-10 pr-3 py-2 text-xs md:text-sm rounded-xl border border-gray-200 bg-white focus:outline-hidden focus:ring-2 focus:ring-sky-500 shadow-2xs"
           />
           <i class="bi bi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
         </div>
 
         <button 
           @click="emit('reload')"
-          class="px-3 py-2 bg-white border border-gray-200 hover:bg-gray-50 active:bg-gray-100 text-gray-700 text-xs font-bold rounded-xl shadow-2xs transition-all flex items-center gap-1.5 flex-shrink-0"
+          class="px-3 py-2 bg-white border border-gray-200 hover:bg-gray-50 active:bg-gray-100 text-gray-700 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shrink-0"
           title="Tải lại danh sách"
         >
           <i class="bi bi-arrow-clockwise text-sm"></i>
@@ -104,7 +104,7 @@ const filteredHistory = computed(() => {
     </div>
     
     <!-- Table of Medical Records -->
-    <div class="bg-white rounded-3xl border border-gray-200/80 shadow-xs overflow-hidden">
+    <div class="bg-white rounded-3xl border border-gray-200/80 overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs md:text-sm">
           <thead>
@@ -128,7 +128,7 @@ const filteredHistory = computed(() => {
               <!-- Patient -->
               <td class="py-3.5 px-5">
                 <div class="font-bold text-gray-900 flex items-center gap-1.5">
-                  <div class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 text-[10px] font-black flex items-center justify-center flex-shrink-0">
+                  <div class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 text-[10px] font-black flex items-center justify-center shrink-0">
                     {{ (h.patient || 'B').charAt(0) }}
                   </div>
                   <span>{{ h.patient }}</span>

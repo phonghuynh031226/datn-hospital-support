@@ -96,7 +96,7 @@ function onSubmitImport(payload) {
             v-model="searchQuery"
             type="text"
             placeholder="Tìm tên thuốc..."
-            class="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400 text-sm"
+            class="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-primary-100 focus:border-primary-400 text-sm"
           />
           <i class="bi bi-search absolute left-3 top-2.5 text-gray-400"></i>
         </div>
@@ -104,7 +104,7 @@ function onSubmitImport(payload) {
         <!-- BTN NHẬP LÔ THUỐC -->
         <button
           @click="showImportModal = true"
-          class="px-4 py-2 bg-primary-700 hover:bg-primary-800 text-white font-bold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 text-sm"
+          class="px-4 py-2 bg-primary-700 hover:bg-primary-800 text-white font-bold rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 text-sm"
         >
           <i class="bi bi-plus-circle"></i>
           Nhập lô thuốc
@@ -115,7 +115,7 @@ function onSubmitImport(payload) {
 
 
     <!-- TABLE -->
-    <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+    <div class="bg-white rounded-3xl border border-gray-100 shadow-xs overflow-hidden">
 
       <div class="overflow-x-auto">
 
@@ -224,7 +224,7 @@ function onSubmitImport(payload) {
 <td class="py-4 px-6 text-center">
   <button
     @click="viewImportHistory(item)"
-    class="px-3.5 py-1.5 rounded-xl bg-primary-50 hover:bg-primary-100 text-primary-700 border border-primary-100 font-bold text-xs transition shadow-sm"
+    class="px-3.5 py-1.5 rounded-xl bg-primary-50 hover:bg-primary-100 text-primary-700 border border-primary-100 font-bold text-xs transition shadow-xs"
   >
     <i class="bi bi-eye mr-1"></i>
     Chi tiết

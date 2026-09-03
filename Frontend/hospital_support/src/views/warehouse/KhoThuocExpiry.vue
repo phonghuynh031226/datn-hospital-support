@@ -288,7 +288,7 @@ function formatDateTime(date) {
       <button
         v-if="currentTab === 'report'"
         @click="openDestroyModal()"
-        class="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl shadow-sm transition-all flex items-center gap-2 self-start"
+        class="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl shadow-xs transition-all flex items-center gap-2 self-start"
       >
         <i class="bi bi-trash"></i>
         <span>Xuất thuốc hủy</span>
@@ -327,7 +327,7 @@ function formatDateTime(date) {
       
       <!-- Thẻ thống kê tổng quan -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between">
+        <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-xs flex items-center justify-between">
           <div>
             <span class="text-[11px] text-gray-400 font-bold uppercase">Tổng lô theo dõi</span>
             <h4 class="text-xl font-extrabold text-gray-800 mt-0.5">{{ combinedExpiryList.length }} lô</h4>
@@ -337,7 +337,7 @@ function formatDateTime(date) {
           </span>
         </div>
 
-        <div class="bg-white p-4 rounded-2xl border border-red-100 shadow-sm flex items-center justify-between">
+        <div class="bg-white p-4 rounded-2xl border border-red-100 shadow-xs flex items-center justify-between">
           <div>
             <span class="text-[11px] text-red-600 font-bold uppercase">Đã hết hạn</span>
             <h4 class="text-xl font-extrabold text-red-700 mt-0.5">{{ expiredList.length }} lô</h4>
@@ -347,7 +347,7 @@ function formatDateTime(date) {
           </span>
         </div>
 
-        <div class="bg-white p-4 rounded-2xl border border-amber-100 shadow-sm flex items-center justify-between">
+        <div class="bg-white p-4 rounded-2xl border border-amber-100 shadow-xs flex items-center justify-between">
           <div>
             <span class="text-[11px] text-amber-600 font-bold uppercase">Cận hạn sử dụng</span>
             <h4 class="text-xl font-extrabold text-amber-700 mt-0.5">{{ nearExpiryList.length }} lô</h4>
@@ -359,7 +359,7 @@ function formatDateTime(date) {
       </div>
 
       <!-- Bảng gộp duy nhất -->
-      <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+      <div class="bg-white rounded-3xl border border-gray-100 shadow-xs overflow-hidden">
         <!-- Thanh công cụ tìm kiếm và lọc -->
         <div class="p-4 border-b border-gray-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-gray-50/50">
           <div class="flex flex-wrap items-center gap-3 flex-1">
@@ -370,7 +370,7 @@ function formatDateTime(date) {
                 v-model="searchKeyword"
                 type="text"
                 placeholder="Tìm theo tên thuốc, số lô..."
-                class="w-full pl-9 pr-3 py-2 text-xs border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-100 bg-white"
+                class="w-full pl-9 pr-3 py-2 text-xs border border-gray-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-primary-100 bg-white"
               />
             </div>
 
@@ -379,7 +379,7 @@ function formatDateTime(date) {
               <span class="text-xs text-gray-500 font-semibold whitespace-nowrap">Lọc HSD:</span>
               <select
                 v-model="selectedFilter"
-                class="px-3 py-2 text-xs border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-100 bg-white font-medium"
+                class="px-3 py-2 text-xs border border-gray-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-primary-100 bg-white font-medium"
               >
                 <option value="all">Tất cả (Hết hạn & Cận hạn 6 tháng)</option>
                 <option value="expired">🚨 Chỉ thuốc đã hết hạn</option>
@@ -479,12 +479,12 @@ function formatDateTime(date) {
 
     <!-- TAB 2: EXPORT HISTORY CONTENT -->
     <div v-else class="space-y-4">
-      <div v-if="loadingExport" class="bg-white p-12 rounded-3xl border border-gray-100 shadow-sm text-center text-gray-400 text-sm">
+      <div v-if="loadingExport" class="bg-white p-12 rounded-3xl border border-gray-100 shadow-xs text-center text-gray-400 text-sm">
         <div class="animate-spin inline-block w-6 h-6 border-4 border-amber-700 border-t-transparent rounded-full mb-3"></div>
         <p>Đang tải lịch sử xuất kho...</p>
       </div>
 
-      <div v-else class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden text-sm">
+      <div v-else class="bg-white rounded-3xl border border-gray-100 shadow-xs overflow-hidden text-sm">
         <table class="w-full text-sm text-left border-collapse">
           <thead>
             <tr class="bg-gray-50 border-b border-gray-100 font-bold text-gray-500">
@@ -538,7 +538,7 @@ function formatDateTime(date) {
             <select
               v-model="selectedMedicine"
               @change="onSelectMedicine"
-              class="w-full px-3 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-200 bg-white"
+              class="w-full px-3 py-2 border border-gray-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-amber-200 bg-white"
             >
               <option :value="null">-- Chọn thuốc cần xuất hủy --</option>
               <optgroup label="🚨 Thuốc đã hết hạn" v-if="expiredList.length > 0">
@@ -583,7 +583,7 @@ function formatDateTime(date) {
               min="1"
               :max="selectedMedicine ? selectedMedicine.soLuongConLai : 9999"
               v-model="destroyQuantity"
-              class="w-full px-3 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-200 font-bold text-center"
+              class="w-full px-3 py-2 border border-gray-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-amber-200 font-bold text-center"
             />
           </div>
 
@@ -593,7 +593,7 @@ function formatDateTime(date) {
               v-model="destroyNote"
               placeholder="Nhập lý do hủy chi tiết (ví dụ: Hết hạn ngày mai, hư hỏng...)"
               rows="3"
-              class="w-full px-3 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-200"
+              class="w-full px-3 py-2 border border-gray-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-amber-200"
             ></textarea>
           </div>
         </div>
@@ -607,7 +607,7 @@ function formatDateTime(date) {
           </button>
           <button
             @click="confirmDestroy"
-            class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold shadow transition"
+            class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold shadow-sm transition"
           >
             Xác nhận xuất hủy
           </button>

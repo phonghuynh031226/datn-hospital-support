@@ -36,7 +36,7 @@ const counter = ref(2)
           <div class="space-y-4">
             <h3 class="text-slate-650 text-xs font-bold uppercase tracking-wider">Số Thứ Tự Đang Được Gọi:</h3>
             
-            <div v-if="currentCallingPatient" class="bg-blue-50/60 border border-blue-200 rounded-3xl p-6 md:p-8 text-center space-y-4 shadow-sm animate-all">
+            <div v-if="currentCallingPatient" class="bg-blue-50/60 border border-blue-200 rounded-3xl p-6 md:p-8 text-center space-y-4 shadow-xs animate-all">
               <div class="animate-bounce inline-block bg-blue-600 text-white font-black text-xs px-4 py-1.5 rounded-full shadow-lg">
                 XIN MỜI BỆNH NHÂN
               </div>
@@ -70,11 +70,11 @@ const counter = ref(2)
         </div>
       </div>
 
-      <div class="lg:col-span-4 bg-white p-5 rounded-3xl border border-blue-100 shadow-sm space-y-4 flex flex-col justify-between">
+      <div class="lg:col-span-4 bg-white p-5 rounded-3xl border border-blue-100 shadow-xs space-y-4 flex flex-col justify-between">
         <div>
           <h3 class="text-xs font-bold text-slate-800 flex items-center justify-between border-b border-blue-50 pb-2">
             <span>Hàng đợi tiếp nhận lấy thuốc</span>
-            <span class="text-[10px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded font-mono">{{ queueList.length }} ca</span>
+            <span class="text-[10px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded-sm font-mono">{{ queueList.length }} ca</span>
           </h3>
 
           <div class="space-y-2.5 max-h-[400px] overflow-y-auto pr-1 mt-3">
@@ -89,7 +89,7 @@ const counter = ref(2)
                   <span class="font-mono text-xs font-bold" :class="item.status === 'Đang soạn thuốc' ? 'text-blue-600' : 'text-slate-650'">
                     {{ item.code }}
                   </span>
-                  <span class="text-[8px] font-bold px-1.5 py-0.5 rounded animate-all"
+                  <span class="text-[8px] font-bold px-1.5 py-0.5 rounded-sm animate-all"
                         :class="item.status === 'Đang soạn thuốc' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'">
                     {{ item.status === 'Đang soạn thuốc' ? 'Đang soạn' : 'Chờ gọi' }}
                   </span>

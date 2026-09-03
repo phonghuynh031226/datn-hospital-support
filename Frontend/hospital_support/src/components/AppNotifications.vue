@@ -15,7 +15,7 @@ watch(() => notificationState.dialog, async dialog => {
 
 <template>
   <Teleport to="body">
-    <div class="fixed right-5 top-5 z-[10000] flex w-[min(390px,calc(100vw-2.5rem))] flex-col gap-3">
+    <div class="fixed right-5 top-5 z-10000 flex w-[min(390px,calc(100vw-2.5rem))] flex-col gap-3">
       <TransitionGroup name="toast">
         <button
           v-for="toast in notificationState.toasts"
@@ -41,7 +41,7 @@ watch(() => notificationState.dialog, async dialog => {
     <Transition name="modal">
       <div
         v-if="notificationState.dialog"
-        class="fixed inset-0 z-[10001] grid place-items-center bg-slate-950/45 p-4 backdrop-blur-sm"
+        class="fixed inset-0 z-10001 grid place-items-center bg-slate-950/45 p-4 backdrop-blur-xs"
         @click.self="closeDialog(false)"
       >
         <form class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl" @submit.prevent="closeDialog(true)">
@@ -57,13 +57,13 @@ watch(() => notificationState.dialog, async dialog => {
             ref="inputRef"
             v-model="notificationState.dialog.value"
             :placeholder="notificationState.dialog.placeholder"
-            class="mb-5 w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+            class="mb-5 w-full rounded-xl border border-slate-300 px-4 py-3 outline-hidden focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
           />
           <div class="flex justify-end gap-3">
             <button type="button" class="rounded-xl px-4 py-2.5 font-semibold text-slate-600 hover:bg-slate-100" @click="closeDialog(false)">
               {{ notificationState.dialog.cancelText }}
             </button>
-            <button type="submit" class="rounded-xl bg-blue-600 px-5 py-2.5 font-semibold text-white shadow hover:bg-blue-700">
+            <button type="submit" class="rounded-xl bg-blue-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-blue-700">
               {{ notificationState.dialog.confirmText }}
             </button>
           </div>

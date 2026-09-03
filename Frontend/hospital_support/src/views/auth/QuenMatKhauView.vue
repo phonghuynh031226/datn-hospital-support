@@ -161,7 +161,7 @@ async function handleResetPassword() {
 </script>
 
 <template>
-  <div class="min-h-[calc(100vh-140px)] bg-gradient-to-br from-primary-50 via-white to-primary-100 flex items-center justify-center px-4 py-12">
+  <div class="min-h-[calc(100vh-140px)] bg-linear-to-br/srgb from-primary-50 via-white to-primary-100 flex items-center justify-center px-4 py-12">
     
     <!-- FLOATING TOAST NOTIFICATION OVERLAY (TOP RIGHT) -->
     <div 
@@ -176,7 +176,7 @@ async function handleResetPassword() {
     >
       <div class="flex items-center gap-3">
         <div 
-          class="w-8 h-8 rounded-xl flex items-center justify-center text-base flex-shrink-0"
+          class="w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0"
           :class="[
             alertState.type === 'error' ? 'bg-red-100 text-red-600' :
             alertState.type === 'success' ? 'bg-emerald-100 text-emerald-600' :
@@ -194,9 +194,9 @@ async function handleResetPassword() {
             ]"
           ></i>
         </div>
-        <p class="text-xs md:text-sm font-bold leading-tight">{{ alertState.message }}</p>
+        <p class="text-xs md:text-sm/5 font-bold leading-tight">{{ alertState.message }}</p>
       </div>
-      <button type="button" @click="hideAlert" class="text-slate-400 hover:text-slate-600 p-1 flex-shrink-0 ml-2">
+      <button type="button" @click="hideAlert" class="text-slate-400 hover:text-slate-600 p-1 shrink-0 ml-2">
         <i class="bi bi-x-lg text-xs"></i>
       </button>
     </div>
@@ -225,7 +225,7 @@ async function handleResetPassword() {
             :aria-invalid="Boolean(errors.username)"
             :aria-describedby="errors.username ? 'recovery-info-error' : undefined"
             :class="errors.username ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
-            class="w-full px-5 py-4 text-lg rounded-2xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400"
+            class="w-full px-5 py-4 text-lg rounded-2xl border focus:outline-hidden focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400"
             @input="clearFieldError('username')"
           />
           <p v-if="errors.username" id="recovery-info-error" class="mt-1 text-sm text-red-600">
@@ -236,7 +236,7 @@ async function handleResetPassword() {
         <button
           type="submit"
           :disabled="loading"
-          class="w-full btn-primary !py-4.5 !text-xl !rounded-2xl shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          class="w-full btn-primary text-xl! rounded-2xl! shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
           <span v-if="loading" class="animate-spin inline-block w-5 h-5 border-2 border-t-transparent border-white rounded-full"></span>
           {{ loading ? 'Đang gửi mã...' : 'Nhận Mã Xác Thực (OTP)' }}
@@ -257,7 +257,7 @@ async function handleResetPassword() {
             :aria-invalid="Boolean(errors.otp)"
             :aria-describedby="errors.otp ? 'recovery-otp-error' : undefined"
             :class="errors.otp ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
-            class="w-full px-5 py-4 text-lg rounded-2xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 tracking-widest"
+            class="w-full px-5 py-4 text-lg rounded-2xl border focus:outline-hidden focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 tracking-widest"
             @input="clearFieldError('otp')"
           />
           <p v-if="errors.otp" id="recovery-otp-error" class="mt-1 text-sm text-red-600">
@@ -268,7 +268,7 @@ async function handleResetPassword() {
         <button
           type="submit"
           :disabled="loading"
-          class="w-full btn-primary !py-4.5 !text-xl !rounded-2xl shadow-lg"
+          class="w-full btn-primary text-xl! rounded-2xl! shadow-lg"
         >
           {{ loading ? 'Đang xác thực...' : 'Xác Nhận OTP' }}
         </button>
@@ -287,7 +287,7 @@ async function handleResetPassword() {
               :aria-invalid="Boolean(errors.newPassword)"
               :aria-describedby="errors.newPassword ? 'forgot-new-password-error' : undefined"
               :class="errors.newPassword ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
-              class="w-full px-5 py-4 pr-12 text-lg rounded-2xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400"
+              class="w-full px-5 py-4 pr-12 text-lg rounded-2xl border focus:outline-hidden focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400"
               @input="clearFieldError('newPassword')"
             />
             <button
@@ -314,7 +314,7 @@ async function handleResetPassword() {
               :aria-invalid="Boolean(errors.confirmPassword)"
               :aria-describedby="errors.confirmPassword ? 'forgot-confirm-password-error' : undefined"
               :class="errors.confirmPassword ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
-              class="w-full px-5 py-4 pr-12 text-lg rounded-2xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400"
+              class="w-full px-5 py-4 pr-12 text-lg rounded-2xl border focus:outline-hidden focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400"
               @input="clearFieldError('confirmPassword')"
             />
             <button
@@ -332,7 +332,7 @@ async function handleResetPassword() {
 
         <button
           type="submit"
-          class="w-full btn-primary !py-4.5 !text-xl !rounded-2xl shadow-lg"
+          class="w-full btn-primary text-xl! rounded-2xl! shadow-lg"
         >
           Cập Nhật Mật Khẩu
         </button>
