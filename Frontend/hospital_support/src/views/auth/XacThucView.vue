@@ -226,7 +226,7 @@ async function handleRegister() {
 </script>
 
 <template>
-  <div class="min-h-[calc(100vh-140px)] bg-gradient-to-br from-primary-50 via-white to-primary-100 flex items-center justify-center px-4 py-12">
+  <div class="min-h-[calc(100vh-140px)] bg-linear-to-br/srgb from-primary-50 via-white to-primary-100 flex items-center justify-center px-4 py-12">
     
     <!-- FLOATING TOAST NOTIFICATION OVERLAY (TOP RIGHT) -->
     <div 
@@ -241,7 +241,7 @@ async function handleRegister() {
     >
       <div class="flex items-center gap-3">
         <div 
-          class="w-8 h-8 rounded-xl flex items-center justify-center text-base flex-shrink-0"
+          class="w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0"
           :class="[
             alertState.type === 'error' ? 'bg-red-100 text-red-600' :
             alertState.type === 'success' ? 'bg-emerald-100 text-emerald-600' :
@@ -259,9 +259,9 @@ async function handleRegister() {
             ]"
           ></i>
         </div>
-        <p class="text-xs md:text-sm font-bold leading-tight">{{ alertState.message }}</p>
+        <p class="text-xs md:text-sm/5 font-bold leading-tight">{{ alertState.message }}</p>
       </div>
-      <button type="button" @click="hideAlert" class="text-slate-400 hover:text-slate-600 p-1 flex-shrink-0 ml-2">
+      <button type="button" @click="hideAlert" class="text-slate-400 hover:text-slate-600 p-1 shrink-0 ml-2">
         <i class="bi bi-x-lg text-xs"></i>
       </button>
     </div>
@@ -306,7 +306,7 @@ async function handleRegister() {
                 :aria-invalid="Boolean(loginErrors.username)"
                 :aria-describedby="loginErrors.username ? 'login-username-error' : undefined"
                 :class="loginErrors.username ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
-                class="w-full px-5 py-4 text-lg rounded-2xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 bg-gray-50/50"
+                class="w-full px-5 py-4 text-lg rounded-2xl border focus:outline-hidden focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 bg-gray-50/50"
                 @input="clearLoginFieldError('username')"
               />
               <p v-if="loginErrors.username" id="login-username-error" class="mt-1 text-sm text-red-600">
@@ -330,7 +330,7 @@ async function handleRegister() {
                   :aria-invalid="Boolean(loginErrors.password)"
                   :aria-describedby="loginErrors.password ? 'login-password-error' : undefined"
                   :class="loginErrors.password ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
-                  class="w-full px-5 py-4 pr-12 text-lg rounded-2xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 bg-gray-50/50"
+                  class="w-full px-5 py-4 pr-12 text-lg rounded-2xl border focus:outline-hidden focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400 bg-gray-50/50"
                   @input="clearLoginFieldError('password')"
                 />
                 <button
@@ -348,7 +348,7 @@ async function handleRegister() {
 
             <button
               type="submit"
-              class="w-full btn-primary !py-4.5 !text-xl !rounded-2xl shadow-lg flex items-center justify-center gap-2 mt-4"
+              class="w-full btn-primary text-xl! rounded-2xl! shadow-lg flex items-center justify-center gap-2 mt-4"
             >
               <i class="bi bi-box-arrow-in-right"></i> Đăng Nhập Hệ Thống
             </button>
@@ -372,7 +372,7 @@ async function handleRegister() {
                 :aria-invalid="Boolean(registerErrors.fullName)"
                 :aria-describedby="registerErrors.fullName ? 'reg-name-error' : undefined"
                 :class="registerErrors.fullName ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
-                class="w-full px-4 py-3 text-base rounded-xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
+                class="w-full px-4 py-3 text-base rounded-xl border focus:outline-hidden focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
                 @input="clearRegisterFieldError('fullName')"
               />
               <p v-if="registerErrors.fullName" id="reg-name-error" class="mt-1 text-sm text-red-600">
@@ -409,7 +409,7 @@ async function handleRegister() {
                   :aria-invalid="Boolean(registerErrors.phone)"
                   :aria-describedby="registerErrors.phone ? 'reg-phone-error' : undefined"
                   :class="registerErrors.phone ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
-                  class="w-full px-4 py-3 text-base rounded-xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
+                  class="w-full px-4 py-3 text-base rounded-xl border focus:outline-hidden focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
                   @input="clearRegisterFieldError('phone')"
                 />
                 <p v-if="registerErrors.phone" id="reg-phone-error" class="mt-1 text-sm text-red-600">
@@ -429,7 +429,7 @@ async function handleRegister() {
                   :aria-invalid="Boolean(registerErrors.email)"
                   :aria-describedby="registerErrors.email ? 'reg-email-error' : undefined"
                   :class="registerErrors.email ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
-                  class="w-full px-4 py-3 text-base rounded-xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
+                  class="w-full px-4 py-3 text-base rounded-xl border focus:outline-hidden focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
                   @input="clearRegisterFieldError('email')"
                 />
                 <p v-if="registerErrors.email" id="reg-email-error" class="mt-1 text-sm text-red-600">
@@ -446,7 +446,7 @@ async function handleRegister() {
                   :aria-invalid="Boolean(registerErrors.ngaySinh)"
                   :aria-describedby="registerErrors.ngaySinh ? 'reg-dob-error' : undefined"
                   :class="registerErrors.ngaySinh ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
-                  class="w-full px-4 py-3 text-base rounded-xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50 text-slate-700"
+                  class="w-full px-4 py-3 text-base rounded-xl border focus:outline-hidden focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50 text-slate-700"
                   @input="clearRegisterFieldError('ngaySinh')"
                 />
                 <p v-if="registerErrors.ngaySinh" id="reg-dob-error" class="mt-1 text-sm text-red-600">
@@ -462,7 +462,7 @@ async function handleRegister() {
                 v-model="registerForm.address"
                 type="text"
                 placeholder="Nhập địa chỉ nhà..."
-                class="w-full px-4 py-3 text-base rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
+                class="w-full px-4 py-3 text-base rounded-xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
               />
             </div>
 
@@ -478,7 +478,7 @@ async function handleRegister() {
                     :aria-invalid="Boolean(registerErrors.password)"
                     :aria-describedby="registerErrors.password ? 'reg-password-error' : undefined"
                     :class="registerErrors.password ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
-                    class="w-full px-4 py-3 pr-10 text-base rounded-xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
+                    class="w-full px-4 py-3 pr-10 text-base rounded-xl border focus:outline-hidden focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
                     @input="clearRegisterFieldError('password')"
                   />
                   <button
@@ -505,7 +505,7 @@ async function handleRegister() {
                     :aria-invalid="Boolean(registerErrors.confirmPassword)"
                     :aria-describedby="registerErrors.confirmPassword ? 'reg-confirm-password-error' : undefined"
                     :class="registerErrors.confirmPassword ? 'border-red-500 focus:ring-red-200' : 'border-gray-200'"
-                    class="w-full px-4 py-3 pr-10 text-base rounded-xl border focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
+                    class="w-full px-4 py-3 pr-10 text-base rounded-xl border focus:outline-hidden focus:ring-2 focus:ring-primary-300 focus:border-primary-600 bg-gray-50/50"
                     @input="clearRegisterFieldError('confirmPassword')"
                   />
                   <button
@@ -524,7 +524,7 @@ async function handleRegister() {
 
             <button
               type="submit"
-              class="w-full btn-primary !py-4 !text-lg !rounded-xl shadow-md mt-4 flex items-center justify-center gap-2"
+              class="w-full btn-primary py-4! text-lg! rounded-xl! shadow-md mt-4 flex items-center justify-center gap-2"
             >
               <i class="bi bi-person-check-fill"></i> Đăng Ký Tài Khoản Mới
             </button>

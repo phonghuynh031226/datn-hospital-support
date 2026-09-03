@@ -240,7 +240,7 @@ onUnmounted(() => {
         <!-- PREV -->
         <button
           @click="prevSlide"
-          class="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-black/30 hover:bg-black/50 text-white backdrop-blur-sm flex items-center justify-center transition-all z-10"
+          class="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-black/30 hover:bg-black/50 text-white backdrop-blur-xs flex items-center justify-center transition-all z-10"
           aria-label="Slide trước"
         >
           <i class="bi bi-chevron-left text-sm sm:text-lg"></i>
@@ -249,7 +249,7 @@ onUnmounted(() => {
         <!-- NEXT -->
         <button
           @click="nextSlide"
-          class="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-black/30 hover:bg-black/50 text-white backdrop-blur-sm flex items-center justify-center transition-all z-10"
+          class="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-black/30 hover:bg-black/50 text-white backdrop-blur-xs flex items-center justify-center transition-all z-10"
           aria-label="Slide tiếp theo"
         >
           <i class="bi bi-chevron-right text-sm sm:text-lg"></i>
@@ -276,24 +276,18 @@ onUnmounted(() => {
     <section
       id="doctors-section"
       data-animate
-      class="pt-8 pb-10 sm:pt-12 sm:pb-14 bg-gradient-to-b from-primary-50/50 to-white overflow-hidden"
+      class="pt-8 pb-10 sm:pt-12 sm:pb-14 bg-linear-to-b/srgb from-primary-50/50 to-white overflow-hidden"
     >
       <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div class="text-center mb-8 sm:mb-12">
-          <span class="inline-block px-3.5 py-1 sm:px-4 sm:py-1.5 bg-primary-100 text-primary-700 text-xs sm:text-sm font-semibold rounded-full mb-3">
-            <i class="bi bi-person-badge mr-1"></i> Đội ngũ bác sĩ
-          </span>
           <h2 class="section-title">Bác Sĩ Đầu Ngành</h2>
-          <p class="section-subtitle">
-            Đội ngũ bác sĩ giỏi, giàu kinh nghiệm, luôn sẵn sàng đồng hành cùng bạn trong hành trình bảo vệ sức khỏe
-          </p>
         </div>
 
         <div class="relative px-2 sm:px-8 md:px-12" :class="visibleSections.has('doctors-section') ? 'animate-fade-in-up' : 'opacity-0'">
           <!-- Navigation buttons -->
           <button
             @click="prevDoctor"
-            class="absolute -left-1 sm:left-0 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/95 backdrop-blur-sm shadow-md border border-gray-200 text-primary-700 hover:bg-primary-50 transition-all flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none"
+            class="absolute -left-1 sm:left-0 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/95 backdrop-blur-xs shadow-md border border-gray-200 text-primary-700 hover:bg-primary-50 transition-all flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none"
             :disabled="doctors.length <= displayCount"
             aria-label="Bác sĩ trước"
           >
@@ -301,7 +295,7 @@ onUnmounted(() => {
           </button>
           <button
             @click="nextDoctor"
-            class="absolute -right-1 sm:right-0 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/95 backdrop-blur-sm shadow-md border border-gray-200 text-primary-700 hover:bg-primary-50 transition-all flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none"
+            class="absolute -right-1 sm:right-0 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/95 backdrop-blur-xs shadow-md border border-gray-200 text-primary-700 hover:bg-primary-50 transition-all flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none"
             :disabled="doctors.length <= displayCount"
             aria-label="Bác sĩ tiếp"
           >
@@ -317,11 +311,11 @@ onUnmounted(() => {
               <div
                 v-for="(doctor, index) in doctors"
                 :key="index"
-                class="w-full sm:w-1/2 lg:w-1/4 p-2 sm:p-3 flex-shrink-0 animate-fade-in"
+                class="w-full sm:w-1/2 lg:w-1/4 p-2 sm:p-3 shrink-0 animate-fade-in"
               >
-                <div class="card-hover group bg-white rounded-2xl overflow-hidden border border-gray-100 h-full flex flex-col justify-between shadow-sm hover:shadow-md transition-all duration-300">
+                <div class="card-hover group bg-white rounded-2xl overflow-hidden border border-gray-100 h-full flex flex-col justify-between shadow-xs hover:shadow-md transition-all duration-300">
                   <!-- Doctor Image -->
-                  <div class="relative overflow-hidden h-56 sm:h-64 flex-shrink-0 bg-gray-50 flex items-center justify-center border-b">
+                  <div class="relative overflow-hidden h-56 sm:h-64 shrink-0 bg-gray-50 flex items-center justify-center border-b">
                     <img
                       v-if="doctor.image"
                       :src="doctor.image"
@@ -331,12 +325,12 @@ onUnmounted(() => {
                     <div v-else class="text-gray-300 flex flex-col items-center justify-center">
                       <i class="bi bi-person text-6xl sm:text-7xl"></i>
                     </div>
-                    <div class="absolute inset-0 bg-gradient-to-t from-primary-950/80 via-primary-900/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">
-                      <p class="text-white text-xs sm:text-sm leading-relaxed line-clamp-4">{{ doctor.desc }}</p>
+                    <div class="absolute inset-0 bg-linear-to-t/srgb from-primary-950/80 via-primary-900/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">
+                      <p class="text-white text-xs sm:text-sm/5 leading-relaxed line-clamp-4">{{ doctor.desc }}</p>
                     </div>
                   </div>
                   <!-- Doctor Info -->
-                  <div class="p-4 sm:p-5 flex-grow flex flex-col justify-between">
+                  <div class="p-4 sm:p-5 grow flex flex-col justify-between">
                     <div>
                       <h3 class="text-base font-bold text-gray-800 mb-1 line-clamp-1 group-hover:text-primary-700 transition-colors">{{ doctor.name }}</h3>
                       <p v-if="doctor.specialty" class="text-xs sm:text-sm text-primary-600 font-semibold mb-1 line-clamp-1">
@@ -355,7 +349,7 @@ onUnmounted(() => {
         </div>
 
         <div class="text-center mt-8 sm:mt-10">
-          <RouterLink :to="{ path: '/gioi-thieu', query: { tab: 'doctors' } }" class="btn-outline !text-sm sm:!text-base">
+          <RouterLink :to="{ path: '/gioi-thieu', query: { tab: 'doctors' } }" class="btn-outline text-sm! sm:text-base!">
             <i class="bi bi-arrow-right"></i>
             Xem tất cả bác sĩ
           </RouterLink>
@@ -371,31 +365,25 @@ onUnmounted(() => {
     >
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center mb-8 sm:mb-12">
-          <span class="inline-block px-3.5 py-1 sm:px-4 sm:py-1.5 bg-primary-50 text-primary-700 text-xs sm:text-sm font-semibold rounded-full mb-3">
-            <i class="bi bi-building mr-1"></i> Chuyên khoa
-          </span>
           <h2 class="section-title">Các Khoa Tiêu Biểu</h2>
-          <p class="section-subtitle">
-            Đa dạng chuyên khoa, đáp ứng mọi nhu cầu chăm sóc sức khỏe của bạn và gia đình
-          </p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           <div
             v-for="(dept, index) in departments"
             :key="index"
-            class="card-hover group flex items-start gap-3.5 sm:gap-5 bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 shadow-sm hover:shadow-md"
+            class="card-hover group flex items-start gap-3.5 sm:gap-5 bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 shadow-xs hover:shadow-md"
             :class="visibleSections.has('departments-section') ? 'animate-fade-in-up' : 'opacity-0'"
             :style="{ animationDelay: `${index * 0.1}s` }"
           >
             <div
-              class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300 bg-primary-50 text-primary-600"
+              class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform duration-300 bg-primary-50 text-primary-600"
             >
               <i class="bi bi-building text-xl sm:text-2xl"></i>
             </div>
             <div class="min-w-0 flex-1">
               <h3 class="text-base sm:text-lg font-bold text-gray-800 mb-1.5 group-hover:text-primary-700 transition-colors truncate">{{ dept.tenKhoa }}</h3>
-              <p class="text-xs sm:text-sm text-gray-500 leading-relaxed line-clamp-2 sm:line-clamp-3">{{ dept.moTaNgan }}</p>
+              <p class="text-xs sm:text-sm/5 text-gray-500 leading-relaxed line-clamp-2 sm:line-clamp-3">{{ dept.moTaNgan }}</p>
             </div>
           </div>
         </div>
@@ -407,24 +395,18 @@ onUnmounted(() => {
       v-if="news.length > 0"
       id="news-section"
       data-animate
-      class="pt-8 pb-10 sm:pt-12 sm:pb-14 bg-gradient-to-b from-gray-50 to-white"
+      class="pt-8 pb-10 sm:pt-12 sm:pb-14 bg-linear-to-b/srgb from-gray-50 to-white"
     >
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center mb-8 sm:mb-12">
-          <span class="inline-block px-3.5 py-1 sm:px-4 sm:py-1.5 bg-primary-50 text-primary-700 text-xs sm:text-sm font-semibold rounded-full mb-3">
-            <i class="bi bi-newspaper mr-1"></i> Tin tức
-          </span>
           <h2 class="section-title">Tin Tức & Sự Kiện</h2>
-          <p class="section-subtitle">
-            Cập nhật những tin tức y khoa mới nhất, sự kiện và hoạt động của bệnh viện
-          </p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
           <div
             v-for="(item, index) in news"
             :key="item.id"
-            class="card-hover group bg-white rounded-2xl overflow-hidden border border-gray-100 animate-fade-in-up shadow-sm hover:shadow-md flex flex-col justify-between"
+            class="card-hover group bg-white rounded-2xl overflow-hidden border border-gray-100 animate-fade-in-up shadow-xs hover:shadow-md flex flex-col justify-between"
             :style="{ animationDelay: `${index * 0.15}s` }"
           >
             <div>
@@ -442,10 +424,10 @@ onUnmounted(() => {
                 <p class="text-[11px] sm:text-xs text-gray-400 mb-1.5 flex items-center gap-1 font-medium">
                   <i class="bi bi-calendar3 text-primary-600"></i> {{ item.date }}
                 </p>
-                <h3 class="text-sm sm:text-base font-bold text-gray-800 mb-2 line-clamp-2 group-hover:text-primary-700 transition-colors leading-snug">
+                <h3 class="text-sm sm:text-base/6 font-bold text-gray-800 mb-2 line-clamp-2 group-hover:text-primary-700 transition-colors leading-snug">
                   {{ item.title }}
                 </h3>
-                <p class="text-xs sm:text-sm text-gray-500 leading-relaxed line-clamp-3 mb-3">{{ item.summary }}</p>
+                <p class="text-xs sm:text-sm/5 text-gray-500 leading-relaxed line-clamp-3 mb-3">{{ item.summary }}</p>
               </div>
             </div>
             <div class="px-4 pb-4 sm:px-5 sm:pb-5">
@@ -460,7 +442,7 @@ onUnmounted(() => {
         </div>
 
         <div class="text-center mt-8 sm:mt-10">
-          <RouterLink to="/tin-tuc" class="btn-outline !text-sm sm:!text-base">
+          <RouterLink to="/tin-tuc" class="btn-outline text-sm! sm:text-base!">
             <i class="bi bi-arrow-right"></i>
             Xem tất cả tin tức
           </RouterLink>
@@ -469,11 +451,11 @@ onUnmounted(() => {
     </section>
 
     <!-- liên hệ -->
-    <section class="bg-gradient-to-r from-primary-700 via-primary-600 to-primary-800 py-8 sm:py-12">
+    <section class="bg-linear-to-r/srgb from-primary-700 via-primary-600 to-primary-800 py-8 sm:py-12">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex flex-col md:flex-row items-center justify-between gap-6">
           <div class="text-center md:text-left w-full md:w-auto">
-            <h3 class="text-xl sm:text-2xl md:text-3xl font-bold text-white mb-2 leading-tight">Cần tư vấn? Liên hệ ngay!</h3>
+            <h3 class="text-xl sm:text-2xl/8 md:text-3xl/9 font-bold text-white mb-2 leading-tight">Cần tư vấn? Liên hệ ngay!</h3>
             <p class="text-blue-100 text-sm sm:text-base">Đội ngũ hỗ trợ sẵn sàng giải đáp mọi thắc mắc của bạn 24/7</p>
           </div>
           <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">

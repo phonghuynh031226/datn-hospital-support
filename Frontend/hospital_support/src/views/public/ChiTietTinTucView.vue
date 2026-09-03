@@ -67,14 +67,14 @@ watch(currentId, () => {
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
         
         <!-- ==================== CỘT TRÁI: NỘI DUNG CHI TIẾT ==================== -->
-        <main class="lg:col-span-8 bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 border border-gray-100 shadow-sm space-y-4 sm:space-y-6">
+        <main class="lg:col-span-8 bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 border border-gray-100 shadow-xs space-y-4 sm:space-y-6">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <span class="px-3 py-0.5 sm:px-3.5 sm:py-1 bg-primary-100 text-primary-700 font-bold rounded-full text-xs sm:text-sm">
               {{ article.category }}
             </span>
           </div>
 
-          <h1 class="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-extrabold text-gray-800 leading-snug sm:leading-tight">
+          <h1 class="text-xl sm:text-2xl md:text-3xl/9 lg:text-4xl/10 font-extrabold text-gray-800 leading-snug sm:leading-tight">
             {{ article.title }}
           </h1>
 
@@ -93,7 +93,7 @@ watch(currentId, () => {
 
           <!-- Article Content -->
           <div
-            class="text-gray-700 space-y-4 pt-2 text-justify ProseMirror leading-relaxed text-sm sm:text-base md:text-lg"
+            class="text-gray-700 space-y-4 pt-2 text-justify ProseMirror leading-relaxed text-sm sm:text-base/6 md:text-lg/7"
             v-html="article.content"
           >
           </div>
@@ -101,7 +101,7 @@ watch(currentId, () => {
 
         <!-- ==================== CỘT PHẢI: BÀI VIẾT LIÊN QUAN ==================== -->
         <aside class="lg:col-span-4 space-y-4 sm:space-y-6 lg:sticky lg:top-24">
-          <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-sm space-y-4 sm:space-y-5">
+          <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-xs space-y-4 sm:space-y-5">
             <h3 class="text-lg sm:text-xl font-bold text-gray-800 flex items-center gap-2 border-b border-gray-100 pb-3">
               <i class="bi bi-newspaper text-primary-600"></i>
               Bài viết liên quan
@@ -115,7 +115,7 @@ watch(currentId, () => {
                 class="pt-3 sm:pt-4 first:pt-0 flex gap-3 group cursor-pointer transition"
               >
                 <!-- Thumbnail -->
-                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-gray-100 overflow-hidden flex-shrink-0 border border-gray-100">
+                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-gray-100 overflow-hidden shrink-0 border border-gray-100">
                   <img
                     v-if="item.image"
                     :src="item.image"
@@ -131,7 +131,7 @@ watch(currentId, () => {
                 <div class="flex flex-col justify-between min-w-0 flex-1">
                   <div>
                     <span class="text-[11px] sm:text-xs text-primary-700 font-bold line-clamp-1">{{ item.category }}</span>
-                    <h4 class="text-xs sm:text-sm font-bold text-gray-800 mt-0.5 sm:mt-1 leading-snug line-clamp-2 group-hover:text-primary-700 transition-colors">
+                    <h4 class="text-xs sm:text-sm/5 font-bold text-gray-800 mt-0.5 sm:mt-1 leading-snug line-clamp-2 group-hover:text-primary-700 transition-colors">
                       {{ item.title }}
                     </h4>
                   </div>

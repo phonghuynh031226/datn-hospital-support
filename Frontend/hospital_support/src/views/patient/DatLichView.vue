@@ -585,7 +585,7 @@ function resetForm() {
   <div class="bg-slate-50/70 min-h-[calc(100vh-140px)] pb-16">
     
     <!-- ==================== BANNER HEADER ==================== -->
-    <div class="relative bg-gradient-to-r from-primary-900 via-primary-800 to-primary-700 text-white py-12 md:py-14 overflow-hidden shadow-md">
+    <div class="relative bg-linear-to-r/srgb from-primary-900 via-primary-800 to-primary-700 text-white py-12 md:py-14 overflow-hidden shadow-md">
       <div class="absolute -right-10 -bottom-10 w-72 h-72 bg-white/5 rounded-full blur-2xl pointer-events-none"></div>
       <div class="max-w-4xl mx-auto px-4 sm:px-6 relative z-10 text-center">
         <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 text-primary-100 text-xs font-semibold backdrop-blur-md mb-3 border border-white/15">
@@ -594,7 +594,7 @@ function resetForm() {
         <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight text-white mb-3">
           {{ isEditing ? 'Cập Nhật Lịch Hẹn Khám' : 'Đăng Ký Khám Bệnh Trực Tuyến' }}
         </h1>
-        <p class="text-sm md:text-base text-primary-100/90 max-w-xl mx-auto leading-relaxed">
+        <p class="text-sm md:text-base/6 text-primary-100/90 max-w-xl mx-auto leading-relaxed">
           Đăng ký lịch khám ưu tiên, chọn bác sĩ chuyên khoa và khung giờ linh hoạt mà không cần chờ đợi.
         </p>
       </div>
@@ -613,7 +613,7 @@ function resetForm() {
     >
       <div class="flex items-center gap-3">
         <div 
-          class="w-8 h-8 rounded-xl flex items-center justify-center text-base flex-shrink-0"
+          class="w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0"
           :class="[
             alertState.type === 'error' ? 'bg-red-100 text-red-600' :
             alertState.type === 'success' ? 'bg-emerald-100 text-emerald-600' :
@@ -631,16 +631,16 @@ function resetForm() {
             ]"
           ></i>
         </div>
-        <p class="text-xs md:text-sm font-bold leading-tight">{{ alertState.message }}</p>
+        <p class="text-xs md:text-sm/5 font-bold leading-tight">{{ alertState.message }}</p>
       </div>
-      <button type="button" @click="hideAlert" class="text-slate-400 hover:text-slate-600 p-1 flex-shrink-0 ml-2">
+      <button type="button" @click="hideAlert" class="text-slate-400 hover:text-slate-600 p-1 shrink-0 ml-2">
         <i class="bi bi-x-lg text-xs"></i>
       </button>
     </div>
 
     <!-- SUCCESSFUL BOOKING RECEIPT OVERLAY MODAL -->
-    <div v-if="activeBookingResult" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-      <div class="bg-gradient-to-br from-primary-900 via-primary-800 to-primary-950 text-white p-6 md:p-8 rounded-3xl shadow-2xl space-y-6 max-w-lg w-full relative overflow-hidden border border-primary-700 animate-fade-in-up">
+    <div v-if="activeBookingResult" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in">
+      <div class="bg-linear-to-br/srgb from-primary-900 via-primary-800 to-primary-950 text-white p-6 md:p-8 rounded-3xl shadow-2xl space-y-6 max-w-lg w-full relative overflow-hidden border border-primary-700 animate-fade-in-up">
         <button 
           @click="resetForm" 
           class="absolute top-4 right-4 text-white/60 hover:text-white bg-white/10 hover:bg-white/20 w-8 h-8 rounded-full flex items-center justify-center transition-all"
@@ -700,7 +700,7 @@ function resetForm() {
     <!-- MAIN CONTAINER (CENTERED SINGLE-COLUMN CARD FOR MAXIMUM FOCUS) -->
     <div class="max-w-4xl mx-auto px-4 sm:px-6 mt-8">
       <!-- MAIN BOOKING FORM CARD -->
-      <div id="booking-form-section" class="bg-white p-6 md:p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-6">
+      <div id="booking-form-section" class="bg-white p-6 md:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
         
         <!-- Form Title Header -->
         <div class="flex justify-between items-center border-b border-slate-100 pb-4">
@@ -720,16 +720,16 @@ function resetForm() {
 
         <!-- Not Logged In Warning Banner -->
         <div v-if="!isLoggedIn" class="bg-amber-50/80 border border-amber-200/80 text-amber-900 p-4 rounded-2xl flex items-center gap-3 text-xs md:text-sm">
-          <i class="bi bi-exclamation-triangle-fill text-amber-600 text-xl flex-shrink-0"></i>
+          <i class="bi bi-exclamation-triangle-fill text-amber-600 text-xl shrink-0"></i>
           <div>
             Bạn chưa đăng nhập. Vui lòng <RouterLink to="/dang-nhap" class="font-bold underline text-primary-700">Đăng nhập tài khoản</RouterLink> để tự động điền thông tin và lưu lịch hẹn.
           </div>
         </div>
 
         <!-- Pending Booking Warning Banner -->
-        <div v-if="hasPendingBooking && !isEditing" class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300/80 text-amber-950 p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+        <div v-if="hasPendingBooking && !isEditing" class="bg-linear-to-r/srgb from-amber-50 to-orange-50 border border-amber-300/80 text-amber-950 p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
           <div class="flex items-start gap-3">
-            <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center flex-shrink-0 text-lg shadow-sm">
+            <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 text-lg shadow-xs">
               <i class="bi bi-clock-history"></i>
             </div>
             <div>
@@ -739,10 +739,10 @@ function resetForm() {
               </p>
             </div>
           </div>
-          <div class="flex items-center gap-2 flex-shrink-0 self-end sm:self-center">
+          <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
             <RouterLink 
               to="/ho-so?tab=bookings" 
-              class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow transition-all flex items-center gap-1.5"
+              class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5"
             >
               <i class="bi bi-eye"></i> Quản lý lịch hẹn
             </RouterLink>
@@ -755,7 +755,7 @@ function resetForm() {
           <!-- SECTION 1: THÔNG TIN BỆNH NHÂN -->
           <div class="space-y-4">
             <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-              <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-[10px]">1</span>
+              <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-[10px] leading-4">1</span>
               Thông tin cá nhân người bệnh
             </h3>
 
@@ -771,7 +771,7 @@ function resetForm() {
                   type="text"
                   required
                   placeholder="Ví dụ: Nguyễn Văn A"
-                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 font-bold text-slate-900"
+                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 font-bold text-slate-900"
                 />
               </div>
 
@@ -804,7 +804,7 @@ function resetForm() {
                   type="tel"
                   required
                   placeholder="Ví dụ: 0901234567"
-                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
+                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
                 />
               </div>
 
@@ -814,7 +814,7 @@ function resetForm() {
                   id="booking-dob"
                   v-model="form.ngaySinh"
                   type="date"
-                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
+                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
                 />
               </div>
             </div>
@@ -827,7 +827,7 @@ function resetForm() {
                 v-model="form.address"
                 type="text"
                 placeholder="Nhập số nhà, tên đường, phường/xã..."
-                class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
+                class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50"
               />
             </div>
           </div>
@@ -837,7 +837,7 @@ function resetForm() {
           <!-- SECTION 2: LOẠI HÌNH & KHOA KHÁM BỆNH -->
           <div class="space-y-4">
             <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-              <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-[10px]">2</span>
+              <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-[10px] leading-4">2</span>
               Lựa chọn dịch vụ khám & Chuyên khoa
             </h3>
 
@@ -891,11 +891,11 @@ function resetForm() {
                 v-model="form.symptoms"
                 rows="2"
                 placeholder="Ví dụ: Đau tức ngực trái, mệt mỏi, sốt nhẹ về chiều..."
-                class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 resize-none"
+                class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 resize-none"
               ></textarea>
 
               <!-- AI Suggestion Badge -->
-              <div v-if="aiSuggestedDept" class="mt-2 bg-gradient-to-r from-primary-50 to-blue-50 border border-primary-200/80 rounded-xl p-3 flex items-center justify-between animate-fade-in text-xs">
+              <div v-if="aiSuggestedDept" class="mt-2 bg-linear-to-r/srgb from-primary-50 to-blue-50 border border-primary-200/80 rounded-xl p-3 flex items-center justify-between animate-fade-in text-xs">
                 <div class="flex items-center gap-2">
                   <span class="w-6 h-6 rounded-full bg-primary-700 text-white flex items-center justify-center text-xs font-bold">🤖</span>
                   <span class="text-slate-700">Gợi ý khoa khám phù hợp: <strong class="text-primary-800 text-sm font-bold underline">{{ aiSuggestedDept }}</strong></span>
@@ -914,7 +914,7 @@ function resetForm() {
                 v-model="form.department"
                 required
                 @change="onDepartmentChange"
-                class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 font-medium text-slate-800"
+                class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 font-medium text-slate-800"
               >
                 <option value="" disabled>-- Chọn khoa khám bệnh --</option>
                 <option v-for="d in departmentList" :key="d.id" :value="d.id">{{ d.tenKhoa }}</option>
@@ -931,7 +931,7 @@ function resetForm() {
                 v-model="selectedMedicalRecordId"
                 required
                 @change="onMedicalRecordChange"
-                class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 font-medium text-slate-800"
+                class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 font-medium text-slate-800"
               >
                 <option value="" disabled>-- Chọn bệnh án tái khám --</option>
                 <option v-for="record in medicalHistory" :key="record.id" :value="record.id">
@@ -949,7 +949,7 @@ function resetForm() {
                 id="booking-doc"
                 v-model="form.doctor"
                 :required="isEditing"
-                class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 font-medium text-slate-800"
+                class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 font-medium text-slate-800"
               >
                 <option v-if="!isEditing" value="">-- Bác sĩ bất kỳ theo lịch trực --</option>
                 <option v-else value="" disabled>-- Chọn bác sĩ --</option>
@@ -965,7 +965,7 @@ function resetForm() {
           <!-- SECTION 3: NGÀY KHÁM & KHUNG GIỜ -->
           <div class="space-y-4">
             <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-              <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-[10px]">3</span>
+              <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-[10px] leading-4">3</span>
               Chọn thời gian khám
             </h3>
 
@@ -981,7 +981,7 @@ function resetForm() {
                   id="booking-date"
                   v-model="form.date"
                   required
-                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 font-bold text-slate-800"
+                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 font-bold text-slate-800"
                 >
                   <option value="" disabled>-- Chọn ngày bác sĩ có ca trực --</option>
                   <option v-for="d in availableDoctorDates" :key="d.id || d.ngayLam" :value="d.ngayLam">
@@ -1000,7 +1000,7 @@ function resetForm() {
                     type="date"
                     required
                     :min="todayString"
-                    class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 font-medium text-slate-800"
+                    class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 font-medium text-slate-800"
                   />
                 </div>
               </div>
@@ -1014,7 +1014,7 @@ function resetForm() {
                   id="booking-time"
                   v-model="form.timeSlot"
                   required
-                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 font-medium text-slate-800"
+                  class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 font-medium text-slate-800"
                 >
                   <option value="" disabled>-- Chọn khung giờ --</option>
                   <option 
@@ -1035,7 +1035,7 @@ function resetForm() {
             <button
               type="submit"
               :disabled="hasPendingBooking && !isEditing"
-              class="w-full btn-primary !py-3.5 !text-sm !rounded-xl shadow-md flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-slate-400"
+              class="w-full btn-primary py-3.5! text-sm! rounded-xl! shadow-md flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-slate-400"
             >
               <i class="bi" :class="isEditing ? 'bi-check-circle-fill' : 'bi-calendar-check-fill'"></i>
               {{ isEditing ? 'Cập Nhật Lịch Hẹn' : (hasPendingBooking ? 'Đang có lịch hẹn chờ xác nhận' : 'Xác Nhận Đăng Ký Đặt Lịch') }}
@@ -1057,7 +1057,7 @@ function resetForm() {
     </div>
 
     <!-- ==================== REGISTRATION CONFIRMATION OVERLAY MODAL ==================== -->
-    <div v-if="showConfirmModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+    <div v-if="showConfirmModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in">
       <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-5 animate-fade-in-up">
         <div class="text-center">
           <div class="w-14 h-14 bg-primary-50 text-primary-700 rounded-2xl flex items-center justify-center mx-auto mb-2 text-2xl">
@@ -1099,7 +1099,7 @@ function resetForm() {
     </div>
 
     <!-- ==================== VNPAY PAYMENT REDIRECT MODAL ==================== -->
-    <div v-if="showPaymentQRModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div v-if="showPaymentQRModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
       <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center space-y-5 border border-slate-100">
         
         <div class="flex flex-col items-center gap-3">

@@ -123,7 +123,7 @@ function formatDisplayDate(dStr) {
         <p class="text-sm text-gray-400">Hồ sơ bác sĩ và thông tin nghề nghiệp của bạn.</p>
       </div>
       <div class="flex gap-2">
-        <button @click="openChangePassword" class="py-2.5 px-5 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold rounded-xl shadow transition-all flex items-center gap-2">
+        <button @click="openChangePassword" class="py-2.5 px-5 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold rounded-xl shadow-sm transition-all flex items-center gap-2">
           <i class="bi bi-key"></i> Đổi mật khẩu
         </button>
       </div>
@@ -131,11 +131,11 @@ function formatDisplayDate(dStr) {
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <!-- Avatar & Summary Card -->
-      <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm text-center">
+      <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-xs text-center">
         <div v-if="localProfile.avatar" class="w-24 h-24 rounded-full mx-auto shadow-lg overflow-hidden border-2 border-white">
           <img :src="localProfile.avatar" alt="Avatar" class="w-full h-full object-cover" />
         </div>
-        <div v-else class="w-24 h-24 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 mx-auto flex items-center justify-center text-white text-3xl font-black shadow-lg">
+        <div v-else class="w-24 h-24 rounded-full bg-linear-to-br/srgb from-sky-400 to-blue-600 mx-auto flex items-center justify-center text-white text-3xl font-black shadow-lg">
           {{ (localProfile.name || 'BS').replace(/^(GS\.TS|PGS\.TS|TS\.BS|ThS\.BS|BS)\s*/, '').charAt(0) }}
         </div>
         <h3 class="text-lg font-black text-gray-800 mt-4">{{ localProfile.name }}</h3>
@@ -151,7 +151,7 @@ function formatDisplayDate(dStr) {
       </div>
 
       <!-- Detail Fields -->
-      <div class="lg:col-span-2 bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+      <div class="lg:col-span-2 bg-white p-6 rounded-3xl border border-gray-100 shadow-xs">
         <h3 class="text-base font-bold text-gray-800 mb-5 flex items-center gap-2"><i class="bi bi-person-vcard text-sky-600"></i>Chi tiết hồ sơ</h3>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
@@ -188,24 +188,24 @@ function formatDisplayDate(dStr) {
   </div>
 
   <!-- Change Password Modal -->
-  <div v-if="showChangePasswordModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+  <div v-if="showChangePasswordModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs">
     <div class="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl animate-fade-in-up">
       <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="bi bi-shield-lock text-orange-500"></i> Đổi mật khẩu</h3>
       
       <div class="space-y-4">
         <div>
           <label class="block text-sm font-semibold text-gray-600 mb-1">Mật khẩu cũ</label>
-          <input id="doctor-oldPassword" type="password" v-model="passwordForm.oldPassword" v-bind="inputErrorAttrs(passwordErrors, 'oldPassword')" @input="clearPasswordError('oldPassword')" :class="passwordErrors.oldPassword ? 'border-red-500' : ''" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-sky-200 focus:outline-none" placeholder="Nhập mật khẩu hiện tại" />
+          <input id="doctor-oldPassword" type="password" v-model="passwordForm.oldPassword" v-bind="inputErrorAttrs(passwordErrors, 'oldPassword')" @input="clearPasswordError('oldPassword')" :class="passwordErrors.oldPassword ? 'border-red-500' : ''" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-sky-200 focus:outline-hidden" placeholder="Nhập mật khẩu hiện tại" />
           <p v-if="passwordErrors.oldPassword" id="oldPassword-error" class="mt-1 text-xs text-red-600">{{ passwordErrors.oldPassword }}</p>
         </div>
         <div>
           <label class="block text-sm font-semibold text-gray-600 mb-1">Mật khẩu mới</label>
-          <input id="doctor-newPassword" type="password" v-model="passwordForm.newPassword" v-bind="inputErrorAttrs(passwordErrors, 'newPassword')" @input="clearPasswordError('newPassword')" :class="passwordErrors.newPassword ? 'border-red-500' : ''" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-sky-200 focus:outline-none" placeholder="Nhập mật khẩu mới" />
+          <input id="doctor-newPassword" type="password" v-model="passwordForm.newPassword" v-bind="inputErrorAttrs(passwordErrors, 'newPassword')" @input="clearPasswordError('newPassword')" :class="passwordErrors.newPassword ? 'border-red-500' : ''" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-sky-200 focus:outline-hidden" placeholder="Nhập mật khẩu mới" />
           <p v-if="passwordErrors.newPassword" id="newPassword-error" class="mt-1 text-xs text-red-600">{{ passwordErrors.newPassword }}</p>
         </div>
         <div>
           <label class="block text-sm font-semibold text-gray-600 mb-1">Xác nhận mật khẩu mới</label>
-          <input id="doctor-confirmPassword" type="password" v-model="passwordForm.confirmPassword" v-bind="inputErrorAttrs(passwordErrors, 'confirmPassword')" @input="clearPasswordError('confirmPassword')" :class="passwordErrors.confirmPassword ? 'border-red-500' : ''" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-sky-200 focus:outline-none" placeholder="Nhập lại mật khẩu mới" />
+          <input id="doctor-confirmPassword" type="password" v-model="passwordForm.confirmPassword" v-bind="inputErrorAttrs(passwordErrors, 'confirmPassword')" @input="clearPasswordError('confirmPassword')" :class="passwordErrors.confirmPassword ? 'border-red-500' : ''" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-sky-200 focus:outline-hidden" placeholder="Nhập lại mật khẩu mới" />
           <p v-if="passwordErrors.confirmPassword" id="confirmPassword-error" class="mt-1 text-xs text-red-600">{{ passwordErrors.confirmPassword }}</p>
         </div>
       </div>

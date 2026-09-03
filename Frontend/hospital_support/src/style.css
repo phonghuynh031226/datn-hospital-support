@@ -1,58 +1,110 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@import './tailwind-colors.css';
 
-/* ========== BASE RESET ========== */
-*,
-*::before,
-*::after {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+@theme {
+  --color-primary-50: #ebf5ff;
+  --color-primary-100: #e3f2fd;
+  --color-primary-200: #bbdefb;
+  --color-primary-300: #90caf9;
+  --color-primary-400: #64b5f6;
+  --color-primary-500: #42a5f5;
+  --color-primary-600: #1e88e5;
+  --color-primary-700: #1976d2;
+  --color-primary-800: #1565c0;
+  --color-primary-900: #0d47a1;
+
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
 }
 
-html {
-  scroll-behavior: smooth;
-}
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
 
-body {
-  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
-  color: #212121;
-  background: #ffffff;
-  line-height: 1.6;
-  font-size: 16px;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-/* ========== CUSTOM UTILITIES ========== */
-@layer components {
-  .section-title {
-    @apply text-2xl sm:text-3xl md:text-4xl font-bold text-gray-800 text-center mb-3 sm:mb-4 leading-tight;
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
   }
 
-  .section-subtitle {
-    @apply text-sm sm:text-base md:text-lg text-gray-500 text-center max-w-2xl mx-auto mb-8 sm:mb-12 leading-relaxed px-2;
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-gray-400);
+    opacity: 1;
   }
 
-  .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 bg-primary-700 text-white font-semibold 
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+
+  :disabled {
+    cursor: default;
+  }
+
+  /* v4 resets this padding; retain the date/time field height used in v3. */
+  ::-webkit-datetime-edit {
+    padding-block: 1px;
+  }
+}
+
+@utility section-title {
+  @apply text-2xl sm:text-3xl/9 md:text-4xl/10 font-bold text-gray-800 text-center mb-3 sm:mb-4 leading-tight;
+}
+
+@utility section-subtitle {
+  @apply text-sm sm:text-base/6 md:text-lg/7 text-gray-500 text-center max-w-2xl mx-auto mb-8 sm:mb-12 leading-relaxed px-2;
+}
+
+@utility btn-primary {
+  @apply inline-flex items-center justify-center gap-2 bg-primary-700 text-white font-semibold
            px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl text-sm sm:text-base
            hover:bg-primary-800 active:bg-primary-900
            transition-all duration-300 ease-in-out
            shadow-md hover:shadow-lg hover:-translate-y-0.5;
-  }
+}
 
-  .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 border-2 border-primary-700 text-primary-700 font-semibold
+@utility btn-outline {
+  @apply inline-flex items-center justify-center gap-2 border-2 border-primary-700 text-primary-700 font-semibold
            px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl text-sm sm:text-base
            hover:bg-primary-700 hover:text-white
            transition-all duration-300 ease-in-out;
+}
+
+@utility card-hover {
+  @apply transition-all duration-300 ease-in-out hover:shadow-xl hover:-translate-y-1;
+}
+
+@layer base {
+  /* ========== BASE RESET ========== */
+  *,
+  *::before,
+  *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
   }
 
-  .card-hover {
-    @apply transition-all duration-300 ease-in-out hover:shadow-xl hover:-translate-y-1;
+  html {
+    scroll-behavior: smooth;
   }
+
+  body {
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+    color: #212121;
+    background: #ffffff;
+    line-height: 1.6;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
 }
 
 /* ========== ANIMATIONS ========== */

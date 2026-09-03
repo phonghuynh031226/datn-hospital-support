@@ -299,14 +299,14 @@ async function handleImportSubmit(f) {
 <template>
   <div class="h-full bg-gray-50 flex overflow-hidden">
     <!-- Left Navigation Sidebar -->
-    <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 flex-shrink-0 h-full overflow-y-auto">
+    <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 shrink-0 h-full overflow-y-auto">
       <div class="space-y-6">
         <!-- Brand/User Header -->
         <div class="flex items-center gap-3 p-2 pb-4 border-b border-gray-100">
-          <div v-if="avatarUrl" class="w-10 h-10 rounded-full shadow-sm border border-primary-100 overflow-hidden bg-white flex-shrink-0">
+          <div v-if="avatarUrl" class="w-10 h-10 rounded-full shadow-xs border border-primary-100 overflow-hidden bg-white shrink-0">
             <img :src="avatarUrl" alt="Avatar" class="w-full h-full object-cover" />
           </div>
-          <div v-else class="w-10 h-10 rounded-full shadow-sm border border-primary-100 bg-primary-100 flex items-center justify-center text-primary-700 text-base font-bold flex-shrink-0">
+          <div v-else class="w-10 h-10 rounded-full shadow-xs border border-primary-100 bg-primary-100 flex items-center justify-center text-primary-700 text-base font-bold shrink-0">
             {{ (employeeProfile?.hoTen || currentUser?.fullName || 'K').charAt(0).toUpperCase() }}
           </div>
           <div>
@@ -322,7 +322,7 @@ async function handleImportSubmit(f) {
           <button 
             @click="activeMenu = 'catalog'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'catalog' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'catalog' ? 'bg-primary-50 text-primary-700 shadow-xs' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-box-seam text-lg text-primary-600"></i>
             Xem tồn kho thuốc
@@ -331,7 +331,7 @@ async function handleImportSubmit(f) {
           <button 
             @click="activeMenu = 'expiry'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
-            :class="activeMenu === 'expiry' ? 'bg-primary-50 text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
+            :class="activeMenu === 'expiry' ? 'bg-primary-50 text-primary-700 shadow-xs' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-calendar-x-fill text-lg text-rose-500"></i>
             Báo cáo & Lịch sử xuất
@@ -341,7 +341,7 @@ async function handleImportSubmit(f) {
             @click="activeMenu = 'profile'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
             :class="activeMenu === 'profile'
-              ? 'bg-primary-50 text-primary-700 shadow-sm'
+              ? 'bg-primary-50 text-primary-700 shadow-xs'
               : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'"
           >
             <i class="bi bi-person-circle text-lg text-primary-600"></i>
@@ -356,21 +356,21 @@ async function handleImportSubmit(f) {
       
       <!-- Statistics summary boxes customized for the warehouse keeper roles -->
       <div v-if="activeMenu === 'catalog'" class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between">
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-xs flex items-center justify-between">
           <div>
             <span class="text-xs text-gray-400 font-bold uppercase">Tổng Số Mặt Hàng</span>
             <h4 class="text-2xl font-black text-primary-700 mt-1">{{ stats.totalItems }}</h4>
           </div>
           <span class="text-3xl">💊</span>
         </div>
-        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between">
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-xs flex items-center justify-between">
           <div>
             <span class="text-xs text-gray-400 font-bold uppercase">Tổng Tồn Kho</span>
             <h4 class="text-2xl font-black text-gray-800 mt-1">{{ stats.totalQty }}</h4>
           </div>
           <span class="text-3xl">📦</span>
         </div>
-        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between"
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-xs flex items-center justify-between"
              :class="stats.expiredCount > 0 ? 'bg-rose-50/50 border-rose-200' : ''">
           <div>
             <span class="text-xs text-gray-400 font-bold uppercase">Đã Hết Hạn</span>
@@ -378,7 +378,7 @@ async function handleImportSubmit(f) {
           </div>
           <span class="text-3xl">🚨</span>
         </div>
-        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between"
+        <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-xs flex items-center justify-between"
              :class="stats.nearExpiry > 0 ? 'bg-amber-50/50 border-amber-200' : ''">
           <div>
             <span class="text-xs text-gray-400 font-bold uppercase">Cận Hạn (6T)</span>

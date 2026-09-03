@@ -223,7 +223,7 @@ async function deleteDoctorBio(doctor) {
   <div class="space-y-6">
     <div
       v-if="toast.show"
-      class="fixed top-5 right-5 z-[9999] px-5 py-4 rounded-2xl shadow-2xl text-white font-semibold"
+      class="fixed top-5 right-5 z-9999 px-5 py-4 rounded-2xl shadow-2xl text-white font-semibold"
       :class="
         toast.type === 'success'
           ? 'bg-emerald-600'
@@ -245,7 +245,7 @@ async function deleteDoctorBio(doctor) {
     </div>
 
     <div
-      class="bg-white rounded-2xl border border-gray-100 p-4 shadow-sm"
+      class="bg-white rounded-2xl border border-gray-100 p-4 shadow-xs"
     >
       <div class="relative">
         <i
@@ -256,13 +256,13 @@ async function deleteDoctorBio(doctor) {
           v-model="searchText"
           type="text"
           placeholder="Tìm theo tên bác sĩ, chuyên khoa hoặc nội dung Bio..."
-          class="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+          class="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
         />
       </div>
     </div>
 
     <div
-      class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden"
+      class="bg-white rounded-3xl border border-gray-100 shadow-xs overflow-hidden"
     >
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
@@ -408,7 +408,7 @@ async function deleteDoctorBio(doctor) {
               v-model="bioForm.bio"
               rows="10"
               placeholder="Nhập học hàm, học vị, kinh nghiệm, chuyên môn, quá trình công tác..."
-              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 resize-none"
+              class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100 resize-none"
             ></textarea>
           </div>
 

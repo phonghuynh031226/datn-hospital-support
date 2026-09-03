@@ -311,13 +311,13 @@ watch(activePeriod, () => {
 
 <template>
   <div class="space-y-7 animate-fade-in">
-    <section class="relative overflow-hidden rounded-[32px] bg-gradient-to-r from-primary-800 via-primary-700 to-blue-600 p-6 md:p-8 text-white shadow-xl">
+    <section class="relative overflow-hidden rounded-[32px] bg-linear-to-r/srgb from-primary-800 via-primary-700 to-blue-600 p-6 md:p-8 text-white shadow-xl">
       <div class="absolute -top-24 -right-20 h-64 w-64 rounded-full bg-white/10 blur-2xl"></div>
       <div class="absolute -bottom-28 -left-20 h-72 w-72 rounded-full bg-blue-300/10 blur-3xl"></div>
 
       <div class="relative flex flex-col xl:flex-row xl:items-center xl:justify-between gap-6">
         <div class="max-w-2xl">
-          <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold backdrop-blur">
+          <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold backdrop-blur-sm">
             <i class="bi bi-activity"></i>
             Trung tâm điều hành bệnh viện
           </div>
@@ -326,20 +326,20 @@ watch(activePeriod, () => {
             Báo cáo vận hành & khám bệnh
           </h2>
 
-          <p class="mt-3 text-sm md:text-base text-blue-100 leading-relaxed">
+          <p class="mt-3 text-sm md:text-base/6 text-blue-100 leading-relaxed">
             Theo dõi doanh thu, lưu lượng bệnh nhân, hiệu suất các khoa và tình trạng lịch khám trên cùng một bảng điều khiển.
           </p>
         </div>
 
         <div class="grid grid-cols-2 gap-3 min-w-fit">
-          <div class="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur">
+          <div class="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-sm">
             <p class="text-[11px] font-bold uppercase text-blue-200">Kỳ đang xem</p>
             <p class="mt-1 text-lg font-black">
               {{ activePeriod === 'week' ? 'Tuần này' : activePeriod === 'month' ? 'Tháng này' : activePeriod === 'quarter' ? 'Quý này' : 'Năm nay' }}
             </p>
           </div>
 
-          <div class="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur">
+          <div class="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-sm">
             <p class="text-[11px] font-bold uppercase text-blue-200">Nhân sự</p>
             <p class="mt-1 text-lg font-black">{{ staff.length }} người</p>
           </div>
@@ -366,7 +366,7 @@ watch(activePeriod, () => {
     </section>
 
     <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-      <article class="group relative overflow-hidden rounded-3xl border border-primary-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+      <article class="group relative overflow-hidden rounded-3xl border border-primary-100 bg-white p-5 shadow-xs transition hover:-translate-y-1 hover:shadow-lg">
         <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-primary-100/70"></div>
         <div class="relative flex flex-col justify-between h-full min-h-[110px]">
           <div class="relative flex items-start justify-between gap-4">
@@ -391,7 +391,7 @@ watch(activePeriod, () => {
         </div>
       </article>
 
-      <article class="group relative overflow-hidden rounded-3xl border border-blue-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+      <article class="group relative overflow-hidden rounded-3xl border border-blue-100 bg-white p-5 shadow-xs transition hover:-translate-y-1 hover:shadow-lg">
         <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-blue-100/70"></div>
         <div class="relative flex flex-col justify-between h-full min-h-[110px]">
           <div class="relative flex items-start justify-between gap-4">
@@ -416,7 +416,7 @@ watch(activePeriod, () => {
         </div>
       </article>
 
-      <article class="group relative overflow-hidden rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+      <article class="group relative overflow-hidden rounded-3xl border border-emerald-100 bg-white p-5 shadow-xs transition hover:-translate-y-1 hover:shadow-lg">
         <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-emerald-100/70"></div>
         <div class="relative flex flex-col justify-between h-full min-h-[110px]">
           <div class="relative flex items-start justify-between gap-4">
@@ -432,7 +432,7 @@ watch(activePeriod, () => {
         </div>
       </article>
 
-      <article class="group relative overflow-hidden rounded-3xl border border-cyan-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+      <article class="group relative overflow-hidden rounded-3xl border border-cyan-100 bg-white p-5 shadow-xs transition hover:-translate-y-1 hover:shadow-lg">
         <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-cyan-100/70"></div>
         <div class="relative flex flex-col justify-between h-full min-h-[110px]">
           <div class="relative flex items-start justify-between gap-4">
@@ -448,7 +448,7 @@ watch(activePeriod, () => {
         </div>
       </article>
 
-      <article class="group relative overflow-hidden rounded-3xl border border-blue-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+      <article class="group relative overflow-hidden rounded-3xl border border-blue-100 bg-white p-5 shadow-xs transition hover:-translate-y-1 hover:shadow-lg">
         <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-blue-100/70"></div>
         <div class="relative flex flex-col justify-between h-full min-h-[110px]">
           <div class="relative flex items-start justify-between gap-4">
@@ -464,7 +464,7 @@ watch(activePeriod, () => {
         </div>
       </article>
 
-      <article class="group relative overflow-hidden rounded-3xl border border-amber-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+      <article class="group relative overflow-hidden rounded-3xl border border-amber-100 bg-white p-5 shadow-xs transition hover:-translate-y-1 hover:shadow-lg">
         <div class="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-amber-100/70"></div>
         <div class="relative flex flex-col justify-between h-full min-h-[110px]">
           <div class="relative flex items-start justify-between gap-4">
@@ -482,7 +482,7 @@ watch(activePeriod, () => {
     </section>
 
     <section class="grid grid-cols-1 xl:grid-cols-12 gap-6">
-      <div class="xl:col-span-8 rounded-3xl border border-gray-100 bg-white p-5 md:p-6 shadow-sm">
+      <div class="xl:col-span-8 rounded-3xl border border-gray-100 bg-white p-5 md:p-6 shadow-xs">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-6">
           <div>
             <p class="text-xs font-black uppercase tracking-wider text-primary-700">Biểu đồ tiền</p>
@@ -519,7 +519,7 @@ watch(activePeriod, () => {
         </div>
 
         <div class="overflow-x-auto">
-          <div class="min-w-[680px] rounded-3xl bg-gradient-to-b from-primary-50/70 to-white p-4">
+          <div class="min-w-[680px] rounded-3xl bg-linear-to-b/srgb from-primary-50/70 to-white p-4">
             <svg
               :viewBox="`0 0 ${chartWidth} ${chartHeight}`"
               class="h-[300px] w-full"
@@ -608,11 +608,11 @@ watch(activePeriod, () => {
               <p class="text-sm font-black text-gray-900">Tăng 12% so với kỳ trước</p>
             </div>
           </div>
-          <span class="rounded-full bg-white px-3 py-1.5 text-xs font-black text-emerald-700 shadow-sm">Đang tăng trưởng</span>
+          <span class="rounded-full bg-white px-3 py-1.5 text-xs font-black text-emerald-700 shadow-xs">Đang tăng trưởng</span>
         </div>
       </div>
 
-      <div class="xl:col-span-4 rounded-3xl border border-gray-100 bg-white p-5 md:p-6 shadow-sm">
+      <div class="xl:col-span-4 rounded-3xl border border-gray-100 bg-white p-5 md:p-6 shadow-xs">
         <div class="flex items-center justify-between mb-6">
           <div>
             <p class="text-xs font-black uppercase tracking-wider text-primary-700">Tình trạng lịch khám</p>
@@ -669,7 +669,7 @@ watch(activePeriod, () => {
       </div>
     </section>
 
-    <section class="rounded-3xl border border-gray-100 bg-white p-5 md:p-6 shadow-sm">
+    <section class="rounded-3xl border border-gray-100 bg-white p-5 md:p-6 shadow-xs">
       <div class="mb-6">
         <p class="text-xs font-black uppercase tracking-wider text-primary-700">Vận hành chuyên khoa</p>
         <h3 class="mt-1 text-xl font-black text-gray-900">Hiệu suất hoạt động các khoa</h3>
@@ -696,7 +696,7 @@ watch(activePeriod, () => {
       </div>
     </section>
 
-    <section class="flex flex-col gap-4 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+    <section class="flex flex-col gap-4 rounded-3xl border border-gray-100 bg-white p-6 shadow-xs lg:flex-row lg:items-center lg:justify-between">
       <div>
         <p class="text-xs font-black uppercase tracking-wider text-primary-700">Dữ liệu từ hệ thống</p>
         <h3 class="mt-1 text-2xl font-black text-gray-900">Báo cáo chi tiết lịch khám</h3>
@@ -708,19 +708,19 @@ watch(activePeriod, () => {
       </button>
     </section>
 
-    <section class="rounded-3xl border border-gray-100 bg-white p-5 md:p-6 shadow-sm">
+    <section class="rounded-3xl border border-gray-100 bg-white p-5 md:p-6 shadow-xs">
       <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4">
         <div class="xl:col-span-2">
           <label class="mb-2 block text-xs font-black uppercase text-gray-500">Từ ngày</label>
-          <input v-model="filters.tuNgay" type="date" class="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition focus:border-primary-500 focus:bg-white focus:ring-4 focus:ring-primary-100" />
+          <input v-model="filters.tuNgay" type="date" class="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-hidden transition focus:border-primary-500 focus:bg-white focus:ring-4 focus:ring-primary-100" />
         </div>
         <div class="xl:col-span-2">
           <label class="mb-2 block text-xs font-black uppercase text-gray-500">Đến ngày</label>
-          <input v-model="filters.denNgay" type="date" class="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition focus:border-primary-500 focus:bg-white focus:ring-4 focus:ring-primary-100" />
+          <input v-model="filters.denNgay" type="date" class="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-hidden transition focus:border-primary-500 focus:bg-white focus:ring-4 focus:ring-primary-100" />
         </div>
         <div class="xl:col-span-2">
           <label class="mb-2 block text-xs font-black uppercase text-gray-500">Trạng thái</label>
-          <select v-model="filters.trangThai" class="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition focus:border-primary-500 focus:bg-white focus:ring-4 focus:ring-primary-100">
+          <select v-model="filters.trangThai" class="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-hidden transition focus:border-primary-500 focus:bg-white focus:ring-4 focus:ring-primary-100">
             <option value="">Tất cả trạng thái</option>
             <option value="CHO_XAC_NHAN">Chờ xác nhận</option>
             <option value="DA_XAC_NHAN">Đã xác nhận</option>
@@ -731,7 +731,7 @@ watch(activePeriod, () => {
           <label class="mb-2 block text-xs font-black uppercase text-gray-500">Tìm kiếm nhanh</label>
           <div class="relative">
             <i class="bi bi-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-            <input v-model="searchKeyword" type="text" placeholder="Tên bệnh nhân, bác sĩ, khoa..." class="w-full rounded-2xl border border-gray-200 bg-gray-50 py-3 pl-11 pr-4 text-sm outline-none transition focus:border-primary-500 focus:bg-white focus:ring-4 focus:ring-primary-100" />
+            <input v-model="searchKeyword" type="text" placeholder="Tên bệnh nhân, bác sĩ, khoa..." class="w-full rounded-2xl border border-gray-200 bg-gray-50 py-3 pl-11 pr-4 text-sm outline-hidden transition focus:border-primary-500 focus:bg-white focus:ring-4 focus:ring-primary-100" />
           </div>
         </div>
         <div class="xl:col-span-2 flex items-end gap-2">
@@ -746,7 +746,7 @@ watch(activePeriod, () => {
     </div>
 
     <!-- TABLE -->
-    <section class="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm">
+    <section class="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-xs">
       <div class="flex flex-col gap-3 border-b border-gray-100 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 class="text-lg font-black text-gray-900">Danh sách lịch khám</h3>

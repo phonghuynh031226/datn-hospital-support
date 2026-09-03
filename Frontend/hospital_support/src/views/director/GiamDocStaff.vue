@@ -160,27 +160,19 @@ function normalizeStoredImagePath(value) {
 
   const imageValue = value.trim()
 
+  if (
+    imageValue.startsWith('http://') ||
+    imageValue.startsWith('https://')
+  ) {
+    return imageValue
+  }
+
   if (imageValue.startsWith('/images/')) {
     return imageValue
   }
 
   if (imageValue.startsWith('images/')) {
     return `/${imageValue}`
-  }
-
-  if (
-    imageValue.startsWith('http://') ||
-    imageValue.startsWith('https://')
-  ) {
-    try {
-      const url = new URL(imageValue)
-
-      if (url.pathname.startsWith('/images/')) {
-        return url.pathname
-      }
-    } catch {
-      return imageValue
-    }
   }
 
   return imageValue
@@ -261,9 +253,11 @@ function validateForm() {
 
   if (
     imagePath &&
-    !imagePath.startsWith('/images/')
+    !imagePath.startsWith('/images/') &&
+    !imagePath.startsWith('http://') &&
+    !imagePath.startsWith('https://')
   ) {
-    alert('Ảnh nhân viên phải được lưu bằng đường dẫn /images/..., không dùng đường dẫn HTTP')
+    alert('Ảnh nhân viên không đúng định dạng')
     return false
   }
 
@@ -331,7 +325,7 @@ async function handleEmployeeImage(event) {
 
     const imagePath = normalizeStoredImagePath(response.data.url)
 
-    if (!imagePath.startsWith('/images/')) {
+    if (!imagePath) {
       throw new Error('Server trả về đường dẫn ảnh không hợp lệ')
     }
 
@@ -485,7 +479,7 @@ function getStatusClass(status) {
     </div>
 
     <div
-      class="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm"
+      class="bg-white border border-gray-100 rounded-2xl p-4 shadow-xs"
     >
       <div class="relative">
         <i
@@ -496,13 +490,13 @@ function getStatusClass(status) {
           v-model="searchText"
           type="text"
           placeholder="Tìm theo họ tên, email, số điện thoại..."
-          class="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+          class="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
         />
       </div>
     </div>
 
     <div
-      class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden"
+      class="bg-white rounded-3xl border border-gray-100 shadow-xs overflow-hidden"
     >
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
@@ -534,7 +528,7 @@ function getStatusClass(status) {
               <td class="py-3.5 px-3.5">
                 <div class="flex items-center gap-2.5 min-w-[150px]">
                   <div
-                    class="w-10 h-10 rounded-xl overflow-hidden bg-primary-50 border border-primary-100 flex items-center justify-center flex-shrink-0"
+                    class="w-10 h-10 rounded-xl overflow-hidden bg-primary-50 border border-primary-100 flex items-center justify-center shrink-0"
                   >
                     <img
                       v-if="getEmployeeImage(employee)"
@@ -696,7 +690,7 @@ function getStatusClass(status) {
               <input
                 v-model="form.hoTen"
                 type="text"
-                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                class="w-full px-4 py-3 border rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
                 placeholder="Nhập họ và tên"
               />
             </div>
@@ -709,7 +703,7 @@ function getStatusClass(status) {
 
               <select
                 v-model="form.vaiTro"
-                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                class="w-full px-4 py-3 border rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
               >
                 <option value="BAC_SI">Bác sĩ</option>
                 <option value="DIEU_DUONG">
@@ -731,7 +725,7 @@ function getStatusClass(status) {
               <input
                 v-model="form.email"
                 type="email"
-                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                class="w-full px-4 py-3 border rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
                 placeholder="example@gmail.com"
               />
             </div>
@@ -747,7 +741,7 @@ function getStatusClass(status) {
                 type="text"
                 inputmode="numeric"
                 maxlength="10"
-                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                class="w-full px-4 py-3 border rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
                 placeholder="0901234567"
               />
             </div>
@@ -772,7 +766,7 @@ function getStatusClass(status) {
               <input
                 v-model="form.matKhau"
                 type="password"
-                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                class="w-full px-4 py-3 border rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
                 :placeholder="
                   isEditing
                     ? 'Để trống nếu không đổi'
@@ -788,7 +782,7 @@ function getStatusClass(status) {
 
               <select
                 v-model="form.trangThai"
-                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                class="w-full px-4 py-3 border rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
               >
                 <option :value="1">Hoạt động</option>
                 <option :value="0">Khóa tài khoản</option>
@@ -804,7 +798,7 @@ function getStatusClass(status) {
 
               <select
                 v-model="form.gioiTinh"
-                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                class="w-full px-4 py-3 border rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
               >
                 <option value="Nam">Nam</option>
                 <option value="Nu">Nữ</option>
@@ -821,7 +815,7 @@ function getStatusClass(status) {
                 v-model="form.ngaySinh"
                 type="date"
                 :max="today"
-                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                class="w-full px-4 py-3 border rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
               />
             </div>
 
@@ -834,7 +828,7 @@ function getStatusClass(status) {
                 v-model="form.ngayLam"
                 type="date"
                 :max="today"
-                class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                class="w-full px-4 py-3 border rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
               />
             </div>
           </div>
@@ -842,7 +836,7 @@ function getStatusClass(status) {
           <div class="border border-gray-100 rounded-2xl p-4 bg-gray-50/60">
             <div class="flex items-start gap-4">
               <div
-                class="w-24 h-24 rounded-2xl overflow-hidden bg-white border border-gray-200 flex items-center justify-center flex-shrink-0"
+                class="w-24 h-24 rounded-2xl overflow-hidden bg-white border border-gray-200 flex items-center justify-center shrink-0"
               >
                 <img
                   v-if="form.anhNhanVien"
@@ -867,7 +861,7 @@ function getStatusClass(status) {
                   v-model="form.anhNhanVien"
                   type="text"
                   readonly
-                  class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 text-sm"
+                  class="w-full px-4 py-3 border rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100 text-sm"
                   placeholder="Chọn ảnh để hệ thống tự lưu đường dẫn"
                 />
 
@@ -928,7 +922,7 @@ function getStatusClass(status) {
             <textarea
               v-model="form.diaChi"
               rows="3"
-              class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 resize-none"
+              class="w-full px-4 py-3 border rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100 resize-none"
               placeholder="Nhập địa chỉ nhân viên"
             ></textarea>
           </div>

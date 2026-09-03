@@ -20,24 +20,24 @@ const doneToday = computed(() => props.bookings.filter(b => b.status === 'Đã k
       <p class="text-sm text-gray-400">Tổng quan số ca khám theo luồng.</p>
     </div>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm text-center">
+      <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-xs text-center">
         <span class="text-3xl">🆕</span>
         <h4 class="text-3xl font-black text-blue-700 mt-2">{{ lane1Queue.length }}</h4>
         <span class="text-xs text-gray-400 font-bold uppercase">Chờ khám mới (Làn 1)</span>
       </div>
-      <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm text-center">
+      <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-xs text-center">
         <span class="text-3xl">🔄</span>
         <h4 class="text-3xl font-black text-emerald-600 mt-2">{{ lane2Queue.length }}</h4>
         <span class="text-xs text-gray-400 font-bold uppercase">Chờ đọc KQ (Làn 2)</span>
       </div>
-      <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm text-center">
+      <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-xs text-center">
         <span class="text-3xl">✅</span>
         <h4 class="text-3xl font-black text-gray-700 mt-2">{{ doneToday }}</h4>
         <span class="text-xs text-gray-400 font-bold uppercase">Đã khám hôm nay</span>
       </div>
     </div>
 
-    <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+    <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-xs">
       <h3 class="text-lg font-bold text-gray-800 mb-4">Tỷ lệ phân luồng</h3>
       <div class="space-y-4">
         <div class="space-y-1">

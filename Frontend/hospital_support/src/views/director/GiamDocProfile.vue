@@ -461,7 +461,7 @@ onMounted(loadProfile)
   <section class="space-y-6">
     <div
       v-if="toast.show"
-      class="fixed top-5 right-5 z-[9999] px-5 py-4 rounded-xl text-white font-semibold shadow-xl"
+      class="fixed top-5 right-5 z-9999 px-5 py-4 rounded-xl text-white font-semibold shadow-xl"
       :class="
         toast.type === 'success'
           ? 'bg-emerald-600'
@@ -496,13 +496,13 @@ onMounted(loadProfile)
     <form
       v-else
       @submit.prevent="saveProfile"
-      class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden"
+      class="bg-white rounded-2xl border border-gray-100 shadow-xs overflow-hidden"
     >
       <div
-        class="p-6 border-b bg-gradient-to-r from-primary-50 to-white flex flex-col md:flex-row md:items-center gap-5"
+        class="p-6 border-b bg-linear-to-r/srgb from-primary-50 to-white flex flex-col md:flex-row md:items-center gap-5"
       >
         <div
-          class="w-28 h-28 rounded-2xl bg-primary-100 overflow-hidden flex items-center justify-center border-4 border-white shadow"
+          class="w-28 h-28 rounded-2xl bg-primary-100 overflow-hidden flex items-center justify-center border-4 border-white shadow-sm"
         >
           <img
             v-if="displayedImage"
@@ -577,7 +577,7 @@ onMounted(loadProfile)
 
           <input
             v-model="form.hoTen"
-            class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+            class="w-full px-4 py-3 border rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
           />
         </div>
 
@@ -588,7 +588,7 @@ onMounted(loadProfile)
 
           <select
             v-model="form.gioiTinh"
-            class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+            class="w-full px-4 py-3 border rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
           >
             <option value="">Chọn giới tính</option>
             <option value="Nam">Nam</option>
@@ -606,7 +606,7 @@ onMounted(loadProfile)
             v-model="form.ngaySinh"
             type="date"
             :max="today"
-            class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+            class="w-full px-4 py-3 border rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
           />
         </div>
 
@@ -619,7 +619,7 @@ onMounted(loadProfile)
             v-model="form.ngayLam"
             type="date"
             :max="today"
-            class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+            class="w-full px-4 py-3 border rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
           />
         </div>
 
@@ -634,7 +634,7 @@ onMounted(loadProfile)
             type="text"
             inputmode="numeric"
             maxlength="10"
-            class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+            class="w-full px-4 py-3 border rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
           />
         </div>
 
@@ -647,7 +647,7 @@ onMounted(loadProfile)
           <input
             v-model="form.email"
             type="email"
-            class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+            class="w-full px-4 py-3 border rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
           />
         </div>
 
@@ -659,7 +659,7 @@ onMounted(loadProfile)
           <textarea
             v-model="form.diaChi"
             rows="3"
-            class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+            class="w-full px-4 py-3 border rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
           ></textarea>
         </div>
 
@@ -672,7 +672,7 @@ onMounted(loadProfile)
             v-model="form.matKhau"
             type="password"
             placeholder="Để trống nếu không đổi mật khẩu"
-            class="w-full px-4 py-3 border rounded-xl focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+            class="w-full px-4 py-3 border rounded-xl focus:outline-hidden focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
           />
         </div>
       </div>

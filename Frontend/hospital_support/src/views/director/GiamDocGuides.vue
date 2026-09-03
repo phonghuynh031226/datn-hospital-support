@@ -230,7 +230,7 @@ function openEditGuideModal(guide) {
     <transition name="fade">
       <div 
         v-if="toast.show" 
-        class="fixed top-6 right-6 z-[9999] max-w-sm bg-white border border-gray-100 shadow-2xl rounded-2xl p-4 flex items-start gap-3 border-l-4"
+        class="fixed top-6 right-6 z-9999 max-w-sm bg-white border border-gray-100 shadow-2xl rounded-2xl p-4 flex items-start gap-3 border-l-4"
         :class="toast.type === 'error' ? 'border-l-rose-500' : 'border-l-primary-500'"
       >
         <span class="text-lg">{{ toast.type === 'error' ? '⚠️' : '✅' }}</span>
@@ -252,13 +252,13 @@ function openEditGuideModal(guide) {
       <div class="flex gap-2">
         <button 
           @click="openAddCatModal" 
-          class="px-4 py-2.5 bg-primary-50 hover:bg-primary-100 border border-primary-200 text-primary-700 font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-1.5"
+          class="px-4 py-2.5 bg-primary-50 hover:bg-primary-100 border border-primary-200 text-primary-700 font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5"
         >
           <i class="bi bi-tag-fill"></i>Thêm danh mục
         </button>
         <button 
           @click="openAddGuideModal" 
-          class="px-5 py-2.5 bg-primary-700 hover:bg-primary-800 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-1.5"
+          class="px-5 py-2.5 bg-primary-700 hover:bg-primary-800 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5"
         >
           <i class="bi bi-file-earmark-plus"></i>Thêm bài viết
         </button>
@@ -267,7 +267,7 @@ function openEditGuideModal(guide) {
 
     <!-- Nội dung 2 cột: Danh mục + Danh sách bài viết -->
     <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
-      <div class="lg:col-span-1 bg-white border border-gray-100 rounded-2xl p-4 shadow-sm space-y-3">
+      <div class="lg:col-span-1 bg-white border border-gray-100 rounded-2xl p-4 shadow-xs space-y-3">
         <div class="flex items-center justify-between px-2 border-b border-gray-100 pb-2">
           <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">Danh mục</h3>
           <span class="text-[10px] font-black bg-primary-50 text-primary-700 px-2 py-0.5 rounded-full border border-primary-100">{{ categories.length }}</span>
@@ -282,7 +282,7 @@ function openEditGuideModal(guide) {
             @click="selectedCategory = { id: 'all', tenDanhMuc: 'Tất cả hướng dẫn' }"
             class="p-3 rounded-xl text-xs font-bold transition cursor-pointer border"
             :class="selectedCategory?.id === 'all' 
-              ? 'bg-primary-50 border-primary-300 text-primary-700 shadow-sm font-black' 
+              ? 'bg-primary-50 border-primary-300 text-primary-700 shadow-xs font-black'
               : 'bg-white border-transparent text-gray-600 hover:bg-gray-50 hover:border-gray-200'"
           >
             <i class="bi bi-grid-fill mr-2 text-primary-600"></i>Tất cả hướng dẫn
@@ -294,7 +294,7 @@ function openEditGuideModal(guide) {
             @click="selectedCategory = cat"
             class="group p-3 rounded-xl text-xs font-bold transition flex items-center justify-between cursor-pointer border"
             :class="selectedCategory?.id === cat.id 
-              ? 'bg-primary-50 border-primary-300 text-primary-700 shadow-sm font-black' 
+              ? 'bg-primary-50 border-primary-300 text-primary-700 shadow-xs font-black'
               : 'bg-white border-transparent text-gray-600 hover:bg-gray-50 hover:border-gray-200'"
           >
             <div class="flex items-center gap-2 truncate">
@@ -305,13 +305,13 @@ function openEditGuideModal(guide) {
             <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
               <button 
                 @click.stop="openEditCatModal(cat)" 
-                class="w-5 h-5 rounded-md flex items-center justify-center bg-white border border-gray-200 hover:bg-primary-50 text-gray-600 hover:text-primary-700 text-[10px] shadow-sm transition"
+                class="w-5 h-5 rounded-md flex items-center justify-center bg-white border border-gray-200 hover:bg-primary-50 text-gray-600 hover:text-primary-700 text-[10px] shadow-xs transition"
               >
                 <i class="bi bi-pencil"></i>
               </button>
               <button 
                 @click.stop="deleteCategory(cat.id)" 
-                class="w-5 h-5 rounded-md flex items-center justify-center bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-600 text-[10px] shadow-sm transition"
+                class="w-5 h-5 rounded-md flex items-center justify-center bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-600 text-[10px] shadow-xs transition"
               >
                 <i class="bi bi-trash"></i>
               </button>
@@ -320,7 +320,7 @@ function openEditGuideModal(guide) {
         </div>
       </div>
 
-      <div class="lg:col-span-3 bg-white border border-gray-100 rounded-2xl p-6 shadow-sm min-h-[400px] space-y-6">
+      <div class="lg:col-span-3 bg-white border border-gray-100 rounded-2xl p-6 shadow-xs min-h-[400px] space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-4">
           <div>
             <h3 class="text-sm font-black text-gray-800 flex items-center gap-2">
@@ -336,7 +336,7 @@ function openEditGuideModal(guide) {
               v-model="searchText"
               type="text" 
               placeholder="Tìm kiếm bài viết..." 
-              class="w-full pl-8 pr-3 py-2 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
+              class="w-full pl-8 pr-3 py-2 border border-gray-200 rounded-xl text-xs focus:outline-hidden focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
             />
           </div>
         </div>
@@ -363,20 +363,20 @@ function openEditGuideModal(guide) {
                 </span>
                 <h4 class="text-sm font-black text-gray-800 mt-2 flex items-center gap-2">
                   {{ guide.tieuDe }}
-                  <span v-if="Number(guide.trangThai) === 0" class="text-[10px] bg-amber-50 text-amber-700 border border-amber-200 font-bold px-1.5 py-0.5 rounded">Nháp</span>
+                  <span v-if="Number(guide.trangThai) === 0" class="text-[10px] bg-amber-50 text-amber-700 border border-amber-200 font-bold px-1.5 py-0.5 rounded-sm">Nháp</span>
                 </h4>
               </div>
               <div class="flex gap-1.5">
                 <button 
                   @click="openEditGuideModal(guide)" 
-                  class="w-8 h-8 rounded-lg bg-gray-50 border border-gray-200 text-gray-600 hover:bg-primary-50 hover:text-primary-700 transition flex items-center justify-center text-xs shadow-sm"
+                  class="w-8 h-8 rounded-lg bg-gray-50 border border-gray-200 text-gray-600 hover:bg-primary-50 hover:text-primary-700 transition flex items-center justify-center text-xs shadow-xs"
                   title="Chỉnh sửa bài viết"
                 >
                   <i class="bi bi-pencil-fill"></i>
                 </button>
                 <button 
                   @click="deleteGuide(guide.id)" 
-                  class="w-8 h-8 rounded-lg bg-gray-50 border border-gray-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition flex items-center justify-center text-xs shadow-sm"
+                  class="w-8 h-8 rounded-lg bg-gray-50 border border-gray-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition flex items-center justify-center text-xs shadow-xs"
                   title="Xóa bài viết"
                 >
                   <i class="bi bi-trash-fill"></i>
@@ -398,7 +398,7 @@ function openEditGuideModal(guide) {
     </div>
 
     <!-- Modal Danh mục -->
-    <div v-if="showCatModal" class="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div v-if="showCatModal" class="fixed inset-0 z-10000 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
       <div class="bg-white rounded-2xl border border-gray-100 shadow-2xl p-6 max-w-sm w-full space-y-4 animate-scale-up">
         <div class="flex items-center justify-between border-b border-gray-100 pb-3">
           <h4 class="text-sm font-black text-gray-800">{{ isEditingCat ? 'Cập nhật danh mục' : 'Thêm danh mục mới' }}</h4>
@@ -413,7 +413,7 @@ function openEditGuideModal(guide) {
               v-model="catForm.tenDanhMuc" 
               type="text" 
               placeholder="Ví dụ: Quy trình khám Nội trú" 
-              class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none" 
+              class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-hidden"
             />
           </div>
           <div>
@@ -421,19 +421,19 @@ function openEditGuideModal(guide) {
             <input 
               v-model.number="catForm.thuTu" 
               type="number" 
-              class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none" 
+              class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-hidden"
             />
           </div>
         </div>
         <div class="flex justify-end gap-2 pt-2 border-t border-gray-100">
           <button @click="showCatModal = false" class="px-4 py-2 bg-gray-100 text-gray-600 font-bold text-xs rounded-xl hover:bg-gray-200 transition">Hủy</button>
-          <button @click="saveCategory" class="px-5 py-2 bg-primary-700 text-white font-bold text-xs rounded-xl shadow-sm hover:bg-primary-800 transition">Lưu lại</button>
+          <button @click="saveCategory" class="px-5 py-2 bg-primary-700 text-white font-bold text-xs rounded-xl shadow-xs hover:bg-primary-800 transition">Lưu lại</button>
         </div>
       </div>
     </div>
 
     <!-- Modal Hướng dẫn -->
-    <div v-if="showGuideModal" class="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div v-if="showGuideModal" class="fixed inset-0 z-10000 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
       <div class="bg-white rounded-2xl border border-gray-100 shadow-2xl p-6 max-w-2xl w-full space-y-4 animate-scale-up">
         <div class="flex items-center justify-between border-b border-gray-100 pb-3">
           <h4 class="text-sm font-black text-gray-800">{{ isEditingGuide ? 'Chỉnh sửa tài liệu hướng dẫn' : 'Thêm tài liệu hướng dẫn mới' }}</h4>
@@ -450,7 +450,7 @@ function openEditGuideModal(guide) {
                 v-model="guideForm.tieuDe" 
                 type="text" 
                 placeholder="Ví dụ: Quy trình nộp viện phí qua thẻ" 
-                class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none" 
+                class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-hidden"
               />
             </div>
             
@@ -458,7 +458,7 @@ function openEditGuideModal(guide) {
               <label class="text-xs font-bold text-gray-600 block mb-1">Thuộc danh mục</label>
               <select 
                 v-model="guideForm.danhMucId" 
-                class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none"
+                class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-hidden"
               >
                 <option :value="null">-- Chọn danh mục --</option>
                 <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.tenDanhMuc }}</option>
@@ -472,7 +472,7 @@ function openEditGuideModal(guide) {
               v-model="guideForm.noiDung" 
               placeholder="Mô tả các bước thực hiện chi tiết..." 
               rows="6" 
-              class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none"
+              class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-hidden"
             ></textarea>
           </div>
 
@@ -482,7 +482,7 @@ function openEditGuideModal(guide) {
               <input 
                 v-model.number="guideForm.thuTu" 
                 type="number" 
-                class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none" 
+                class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-hidden"
               />
             </div>
 
@@ -490,7 +490,7 @@ function openEditGuideModal(guide) {
               <label class="text-xs font-bold text-gray-600 block mb-1">Trạng thái công bố</label>
               <select 
                 v-model.number="guideForm.trangThai" 
-                class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none"
+                class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-hidden"
               >
                 <option :value="1">Công khai bài viết</option>
                 <option :value="0">Lưu bản nháp</option>
@@ -501,7 +501,7 @@ function openEditGuideModal(guide) {
 
         <div class="flex justify-end gap-2 pt-2 border-t border-gray-100">
           <button @click="showGuideModal = false" class="px-4 py-2 bg-gray-100 text-gray-600 font-bold text-xs rounded-xl hover:bg-gray-200 transition">Hủy</button>
-          <button @click="saveGuide" class="px-5 py-2 bg-primary-700 text-white font-bold text-xs rounded-xl shadow-sm hover:bg-primary-800 transition">Lưu lại</button>
+          <button @click="saveGuide" class="px-5 py-2 bg-primary-700 text-white font-bold text-xs rounded-xl shadow-xs hover:bg-primary-800 transition">Lưu lại</button>
         </div>
       </div>
     </div>

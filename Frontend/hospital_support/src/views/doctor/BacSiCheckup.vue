@@ -388,7 +388,7 @@ async function completeExamination() {
 
   <div v-else class="flex flex-col md:flex-row min-h-[calc(100vh-112px)] bg-gray-50">
     <!-- CỘT 1: HÀNG ĐỢI BỆNH NHÂN -->
-    <div class="w-72 bg-white border-r border-gray-150 flex flex-col flex-shrink-0">
+    <div class="w-72 bg-white border-r border-gray-150 flex flex-col shrink-0">
       <div class="p-4 border-b border-gray-100 flex items-center justify-between">
         <h3 class="font-bold text-gray-800 flex items-center gap-1.5 text-xs uppercase tracking-wider">
           <i class="bi bi-people-fill text-blue-600"></i>
@@ -452,11 +452,11 @@ async function completeExamination() {
         <div class="space-y-2">
           <div v-for="p in pendingEditPatients" :key="p.id" class="p-3.5 bg-white rounded-2xl border border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div>
-              <p class="font-bold text-gray-855">{{ p.fullName }} <span class="font-mono text-blue-600 font-bold bg-blue-50 px-2 py-0.5 rounded ml-1">({{ p.prescriptionCode }})</span></p>
+              <p class="font-bold text-gray-855">{{ p.fullName }} <span class="font-mono text-blue-600 font-bold bg-blue-50 px-2 py-0.5 rounded-sm ml-1">({{ p.prescriptionCode }})</span></p>
               <p class="text-rose-600 font-semibold mt-1"><i class="bi bi-exclamation-circle mr-1"></i>Lý do trả: {{ p.needEditReason || 'Thiếu thuốc thực tế tại quầy' }}</p>
               <p class="text-gray-400 text-[10px] mt-0.5">Triệu chứng ban đầu: {{ p.symptoms }}</p>
             </div>
-            <button @click="loadPrescriptionForEdit(p)" class="py-1.5 px-3.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl transition-colors flex items-center gap-1 flex-shrink-0">
+            <button @click="loadPrescriptionForEdit(p)" class="py-1.5 px-3.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl transition-colors flex items-center gap-1 shrink-0">
               <i class="bi bi-pencil-square"></i> Tiến hành sửa đơn
             </button>
           </div>
@@ -476,7 +476,7 @@ async function completeExamination() {
       <div v-else class="space-y-6">
 
         <!-- Patient Info Banner -->
-        <div class="rounded-3xl p-6 shadow-lg text-white" :class="currentPatient.status === 'Đang đọc KQ' ? 'bg-gradient-to-r from-emerald-600 to-teal-700' : 'bg-gradient-to-r from-blue-600 to-indigo-700'">
+        <div class="rounded-3xl p-6 shadow-lg text-white" :class="currentPatient.status === 'Đang đọc KQ' ? 'bg-linear-to-r/srgb from-emerald-600 to-teal-700' : 'bg-linear-to-r/srgb from-blue-600 to-indigo-700'">
           <div class="flex items-start justify-between">
             <div>
               <span class="text-xs font-bold uppercase opacity-80 tracking-wider flex items-center gap-1.5">
@@ -491,7 +491,7 @@ async function completeExamination() {
                 <span class="bg-white/20 px-2.5 py-1 rounded-lg font-bold">{{ currentPatient.code }}</span>
               </div>
             </div>
-            <div class="text-right flex-shrink-0">
+            <div class="text-right shrink-0">
               <div class="text-xs opacity-70">Giờ khám</div>
               <div class="text-lg font-black">{{ currentPatient.timeSlot }}</div>
             </div>
@@ -511,13 +511,13 @@ async function completeExamination() {
             <div v-if="currentPatient.status === 'Đang khám'" class="space-y-6">
 
               <!-- Clinical Notes -->
-              <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+              <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-xs">
                 <h3 class="text-base font-bold text-gray-800 mb-3 flex items-center gap-2"><i class="bi bi-clipboard2-pulse text-blue-600"></i>Ghi chú lâm sàng</h3>
-                <textarea v-model="clinicalNotes" rows="3" placeholder="Ghi chú khám lâm sàng: huyết áp, nhịp tim, nghe phổi, khám bụng..." class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-200 text-sm resize-none"></textarea>
+                <textarea v-model="clinicalNotes" rows="3" placeholder="Ghi chú khám lâm sàng: huyết áp, nhịp tim, nghe phổi, khám bụng..." class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-blue-200 text-sm resize-none"></textarea>
               </div>
 
               <!-- Subclinical Orders -->
-              <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+              <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-xs">
                 <h3 class="text-base font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="bi bi-droplet-half text-purple-600"></i>Chỉ định cận lâm sàng</h3>
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                   <label class="flex items-center gap-3 p-4 rounded-2xl border-2 cursor-pointer transition-all" :class="subclinicals.bloodTest ? 'border-purple-400 bg-purple-50' : 'border-gray-100 hover:border-gray-200'">
@@ -537,34 +537,34 @@ async function completeExamination() {
                     <div><span class="text-sm font-bold text-gray-800">🧠 CT-Scanner</span><p class="text-[10px] text-gray-400">Sọ não, ổ bụng</p></div>
                   </label>
                 </div>
-                <button @click="sendForTests" class="mt-4 py-3 px-6 bg-purple-700 hover:bg-purple-800 text-white font-bold text-sm rounded-xl shadow transition-all flex items-center gap-2">
+                <button @click="sendForTests" class="mt-4 py-3 px-6 bg-purple-700 hover:bg-purple-800 text-white font-bold text-sm rounded-xl shadow-sm transition-all flex items-center gap-2">
                   <i class="bi bi-send"></i> Gửi đi xét nghiệm → BN ra khỏi phòng
                 </button>
                 <p class="text-[10px] text-gray-400 mt-2 italic">BN sẽ đi xét nghiệm và tự động quay lại Làn 2 khi có kết quả.</p>
               </div>
 
               <!-- OR: Diagnose directly (no tests) -->
-              <div class="bg-white p-6 rounded-3xl border-2 border-dashed border-sky-200 shadow-sm">
+              <div class="bg-white p-6 rounded-3xl border-2 border-dashed border-sky-200 shadow-xs">
                 <h3 class="text-base font-bold text-gray-800 mb-1 flex items-center gap-2"><i class="bi bi-lightning text-amber-500"></i>Hoặc: Chẩn đoán trực tiếp (không cần XN)</h3>
                 <p class="text-xs text-gray-400 mb-4">Nếu triệu chứng rõ ràng, bác sĩ có thể chẩn đoán và kê đơn ngay mà không cần gửi đi xét nghiệm.</p>
 
                 <div class="space-y-4">
                   <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-1.5">Chẩn đoán bệnh *</label>
-                    <textarea v-model="diagnose" rows="2" placeholder="VD: Tăng huyết áp vô căn độ 1, suy nhược cơ thể..." class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-sky-200 text-sm resize-none"></textarea>
+                    <textarea v-model="diagnose" rows="2" placeholder="VD: Tăng huyết áp vô căn độ 1, suy nhược cơ thể..." class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-sky-200 text-sm resize-none"></textarea>
                   </div>
                   <!-- Prescription -->
                   <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-1.5">Kê đơn thuốc</label>
                     <div class="flex gap-2 flex-wrap items-center">
-                      <select v-model="selectedMedicine" @change="onMedicineChange" class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none">
+                      <select v-model="selectedMedicine" @change="onMedicineChange" class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-hidden">
                         <option value="">-- Chọn thuốc --</option>
                         <option v-for="m in medicineDirectory" :key="m.name" :value="m.name" :disabled="m.available <= 0">
                           {{ m.name }} (Tồn khả dụng: {{ m.available }} {{ m.unit }}) {{ m.available <= 0 ? '— ⛔ Hết hàng' : '' }}
                         </option>
                       </select>
-                      <input v-model.number="medicineQty" type="number" min="1" :max="selectedMedAvailable" class="w-20 px-3 py-2 rounded-xl border border-gray-200 text-sm text-center focus:outline-none" />
-                      <input v-model="medicineUse" type="text" placeholder="Cách dùng..." class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none" />
+                      <input v-model.number="medicineQty" type="number" min="1" :max="selectedMedAvailable" class="w-20 px-3 py-2 rounded-xl border border-gray-200 text-sm text-center focus:outline-hidden" />
+                      <input v-model="medicineUse" type="text" placeholder="Cách dùng..." class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-hidden" />
                       <button @click="addMedicine" class="py-2 px-4 bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold rounded-xl">+ Thêm</button>
                     </div>
                   </div>
@@ -577,7 +577,7 @@ async function completeExamination() {
                       </div>
                     </div>
                   </div>
-                  <button @click="finishDirect" class="py-3 px-6 bg-sky-700 hover:bg-sky-800 text-white font-bold text-sm rounded-xl shadow transition-all flex items-center gap-2">
+                  <button @click="finishDirect" class="py-3 px-6 bg-sky-700 hover:bg-sky-800 text-white font-bold text-sm rounded-xl shadow-sm transition-all flex items-center gap-2">
                     <i class="bi bi-check-circle"></i> Hoàn thành khám & Kê đơn
                   </button>
                 </div>
@@ -588,7 +588,7 @@ async function completeExamination() {
             <div v-else-if="currentPatient.status === 'Đang đọc KQ'" class="space-y-6">
 
               <!-- Test Results -->
-              <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+              <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-xs">
                 <h3 class="text-base font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="bi bi-file-earmark-medical text-emerald-600"></i>Kết quả cận lâm sàng</h3>
                 <div class="space-y-3" v-if="currentPatient.testResults">
                   <div v-if="currentPatient.testResults.bloodTest" class="p-4 bg-red-50 rounded-2xl border border-red-100">
@@ -612,27 +612,27 @@ async function completeExamination() {
               </div>
 
               <!-- Diagnose & Prescribe -->
-              <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-4">
+              <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-xs space-y-4">
                 <h3 class="text-base font-bold text-gray-800 flex items-center gap-2"><i class="bi bi-prescription2 text-emerald-600"></i>Chẩn đoán & Kê đơn thuốc</h3>
                 <div>
                   <label class="block text-sm font-semibold text-gray-700 mb-1.5">Chẩn đoán bệnh *</label>
-                  <textarea v-model="diagnose" rows="3" placeholder="VD: Rối loạn lipid máu, tăng huyết áp. Cần theo dõi định kỳ..." class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-200 text-sm resize-none"></textarea>
+                  <textarea v-model="diagnose" rows="3" placeholder="VD: Rối loạn lipid máu, tăng huyết áp. Cần theo dõi định kỳ..." class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-emerald-200 text-sm resize-none"></textarea>
                 </div>
                 <div>
                   <label class="block text-sm font-semibold text-gray-700 mb-1.5">Ghi chú thêm</label>
-                  <textarea v-model="clinicalNotes" rows="2" placeholder="Lời dặn bệnh nhân, chế độ ăn uống, tái khám..." class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-200 text-sm resize-none"></textarea>
+                  <textarea v-model="clinicalNotes" rows="2" placeholder="Lời dặn bệnh nhân, chế độ ăn uống, tái khám..." class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-emerald-200 text-sm resize-none"></textarea>
                 </div>
                 <div>
                   <label class="block text-sm font-semibold text-gray-700 mb-1.5">Kê đơn thuốc</label>
                   <div class="flex gap-2 flex-wrap items-center">
-                    <select v-model="selectedMedicine" @change="onMedicineChange" class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none">
+                    <select v-model="selectedMedicine" @change="onMedicineChange" class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-hidden">
                       <option value="">-- Chọn thuốc --</option>
                       <option v-for="m in medicineDirectory" :key="m.name" :value="m.name" :disabled="m.available <= 0">
                         {{ m.name }} (Tồn khả dụng: {{ m.available }} {{ m.unit }}) {{ m.available <= 0 ? '— ⛔ Hết hàng' : '' }}
                       </option>
                     </select>
-                    <input v-model.number="medicineQty" type="number" min="1" :max="selectedMedAvailable" class="w-20 px-3 py-2 rounded-xl border border-gray-200 text-sm text-center focus:outline-none" />
-                    <input v-model="medicineUse" type="text" placeholder="Cách dùng..." class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none" />
+                    <input v-model.number="medicineQty" type="number" min="1" :max="selectedMedAvailable" class="w-20 px-3 py-2 rounded-xl border border-gray-200 text-sm text-center focus:outline-hidden" />
+                    <input v-model="medicineUse" type="text" placeholder="Cách dùng..." class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-hidden" />
                     <button @click="addMedicine" class="py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl">+ Thêm</button>
                   </div>
                 </div>
@@ -645,7 +645,7 @@ async function completeExamination() {
                     </div>
                   </div>
                 </div>
-                <button @click="finishWithResults" class="py-3 px-6 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm rounded-xl shadow transition-all flex items-center gap-2">
+                <button @click="finishWithResults" class="py-3 px-6 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm rounded-xl shadow-sm transition-all flex items-center gap-2">
                   <i class="bi bi-check-circle"></i> Hoàn thành khám & Kê đơn
                 </button>
               </div>
@@ -654,7 +654,7 @@ async function completeExamination() {
 
           <!-- Right Column: Medical History of Current Patient (Takes 1/3 width) -->
           <div class="space-y-6">
-            <div class="bg-white p-6 rounded-3xl border border-gray-150 shadow-sm flex flex-col">
+            <div class="bg-white p-6 rounded-3xl border border-gray-150 shadow-xs flex flex-col">
               <div class="flex items-center justify-between pb-4 border-b border-gray-100 mb-4">
                 <h3 class="text-sm font-bold text-gray-800 flex items-center gap-2">
                   <i class="bi bi-clock-history text-sky-650 text-base"></i>
@@ -673,7 +673,7 @@ async function completeExamination() {
                   
                   <div class="text-[11px] text-gray-400 font-mono flex items-center justify-between mb-1">
                     <span>{{ h.date }}</span>
-                    <span class="font-bold px-1.5 py-0.5 rounded text-[9px]" :class="h.lane === 'Làn 2' ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'">
+                    <span class="font-bold px-1.5 py-0.5 rounded-sm text-[9px]" :class="h.lane === 'Làn 2' ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'">
                       {{ h.lane || 'Làn 1' }}
                     </span>
                   </div>

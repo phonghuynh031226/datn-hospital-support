@@ -155,14 +155,14 @@ function updateLastCalledLane(lane) {
 <template>
   <div class="h-full bg-gray-50 flex overflow-hidden">
     <!-- Navigation Sidebar -->
-    <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 flex-shrink-0 h-full overflow-y-auto">
+    <aside class="w-64 bg-white border-r border-gray-150 flex flex-col justify-between p-4 shrink-0 h-full overflow-y-auto">
       <div class="space-y-6">
         <!-- Profile Header -->
         <div class="flex items-center gap-3 p-2 pb-4 border-b border-gray-100">
-          <div v-if="avatarUrl" class="w-10 h-10 rounded-full shadow-sm border border-indigo-100 overflow-hidden bg-white flex-shrink-0">
+          <div v-if="avatarUrl" class="w-10 h-10 rounded-full shadow-xs border border-indigo-100 overflow-hidden bg-white shrink-0">
             <img :src="avatarUrl" alt="Avatar" class="w-full h-full object-cover" />
           </div>
-          <div v-else class="w-10 h-10 rounded-full shadow-sm border border-indigo-100 bg-gradient-to-br from-indigo-400 to-indigo-600 flex items-center justify-center text-white text-base font-bold flex-shrink-0">
+          <div v-else class="w-10 h-10 rounded-full shadow-xs border border-indigo-100 bg-linear-to-br/srgb from-indigo-400 to-indigo-600 flex items-center justify-center text-white text-base font-bold shrink-0">
             {{ (profileData.name || 'N').charAt(0).toUpperCase() }}
           </div>
           <div>

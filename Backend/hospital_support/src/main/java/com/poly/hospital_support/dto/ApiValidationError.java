@@ -1,4 +1,4 @@
-package com.poly.hospital_support.exception;
+package com.poly.hospital_support.dto;
 
 import java.util.Map;
 

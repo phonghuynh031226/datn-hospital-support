@@ -13,16 +13,8 @@ async function loadGuides() {
     guides.value = res.data.map(item => ({
       id: item.id,
       category: item.danhMuc ? item.danhMuc.tenDanhMuc : 'Hướng dẫn',
-      icon: 'bi-calendar-check',
       title: item.tieuDe,
-      desc: item.tieuDe,
-      steps: [
-        {
-          step: 'Chi tiết',
-          title: 'Nội dung hướng dẫn',
-          content: item.noiDung
-        }
-      ]
+      content: item.noiDung
     }))
   } catch (err) {
     console.error(err)
@@ -51,94 +43,51 @@ function toggleGuide(id) {
 </script>
 
 <template>
-  <div class="bg-gray-50 min-h-[calc(100vh-140px)] pb-16 overflow-x-hidden">
-    <!-- ==================== BANNER ==================== -->
-    <div class="bg-gradient-to-r from-primary-700 via-primary-600 to-primary-800 text-white py-8 sm:py-12 md:py-16">
-      <div class="max-w-7xl mx-auto px-4 text-center">
-        <h1 class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-3 sm:mb-4 leading-tight">Hướng Dẫn Cho Bệnh Nhân</h1>
-        <p class="text-sm sm:text-base md:text-lg text-blue-100 max-w-2xl mx-auto leading-relaxed">
-          Giải đáp các câu hỏi thường gặp và hướng dẫn quy trình đặt khám, thanh toán viện phí từng bước dễ hiểu.
-        </p>
-      </div>
-    </div>
+  <div class="min-h-[calc(100vh-140px)] bg-slate-50 pb-12 sm:pb-16">
+    <div class="mx-auto max-w-5xl px-4 pt-6 sm:px-6 sm:pt-8">
+      <h1 class="text-2xl font-bold tracking-tight text-slate-800">Hướng dẫn cho bệnh nhân</h1>
+      <p class="mt-2 text-sm leading-6 text-slate-500">Tìm thông tin cần thiết cho quá trình khám và điều trị.</p>
 
-    <!-- ==================== SEARCH BAR ==================== -->
-    <div class="max-w-3xl mx-auto px-3 sm:px-4 mt-6 sm:mt-8 animate-fade-in">
-      <div class="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl shadow-sm border border-gray-100">
-        <label for="search-guide-input" class="block text-base sm:text-lg font-bold text-gray-700 mb-2">Bác cần hỗ trợ tìm kiếm hướng dẫn gì?</label>
+      <section aria-label="Tìm kiếm hướng dẫn" class="mt-5 rounded-2xl border border-slate-200 bg-white p-4 sm:mt-6 sm:p-5">
+        <label for="search-guide-input" class="sr-only">Tìm kiếm hướng dẫn</label>
         <div class="relative">
-          <input
-            id="search-guide-input"
-            v-model="searchQuery"
-            type="text"
-            placeholder="Nhập từ khóa tìm kiếm (Ví dụ: đặt lịch, bảo hiểm y tế, thanh toán...)"
-            class="w-full pl-10 sm:pl-12 pr-4 py-2.5 sm:py-3.5 text-sm sm:text-base rounded-xl sm:rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400"
-          />
-          <i class="bi bi-search absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 text-base sm:text-xl text-gray-400"></i>
+          <i class="bi bi-search pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
+          <input id="search-guide-input" v-model="searchQuery" type="search" placeholder="Tìm hướng dẫn: đặt lịch, thanh toán, bảo hiểm…" class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-600 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-primary-100" />
         </div>
-      </div>
-    </div>
+      </section>
 
-    <!-- ==================== GUIDES LIST (ACCORDION) ==================== -->
-    <div class="max-w-4xl mx-auto px-3 sm:px-4 mt-6 sm:mt-8 space-y-3 sm:space-y-4 animate-fade-in-up">
-      <div
-        v-for="guide in filteredGuides"
-        :key="guide.id"
-        class="bg-white rounded-2xl sm:rounded-3xl border border-gray-100 shadow-sm overflow-hidden transition-all duration-300"
-      >
-        <!-- Header -->
-        <button
-          @click="toggleGuide(guide.id)"
-          class="w-full p-4 sm:p-6 text-left flex items-center justify-between hover:bg-primary-50/30 transition-colors gap-3"
-        >
-          <div class="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
-            <div class="w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-primary-100 text-primary-700 flex items-center justify-center flex-shrink-0">
-              <i :class="'bi ' + guide.icon" class="text-lg sm:text-2xl"></i>
-            </div>
-            <div class="min-w-0 flex-1">
-              <span class="text-[10px] sm:text-xs font-bold text-primary-700 uppercase tracking-wider bg-primary-50 px-2 sm:px-2.5 py-0.5 rounded-full inline-block mb-1">{{ guide.category }}</span>
-              <h3 class="text-sm sm:text-lg md:text-xl font-bold text-gray-800 leading-snug truncate">{{ guide.title }}</h3>
-            </div>
-          </div>
-          <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center text-sm sm:text-xl text-gray-500 transition-transform duration-300 flex-shrink-0"
-               :class="expandedGuide === guide.id ? 'rotate-180 bg-primary-100 text-primary-700' : ''">
-            <i class="bi bi-chevron-down"></i>
-          </div>
-        </button>
-
-        <!-- Expanded steps -->
-        <div
-          v-show="expandedGuide === guide.id"
-          class="px-4 sm:px-6 pb-6 sm:pb-8 border-t border-gray-50 bg-gray-50/30 space-y-4 sm:space-y-6 pt-4 sm:pt-6 animate-fade-in"
-        >
-          <p class="text-sm sm:text-base text-gray-500 border-l-4 border-primary-500 pl-3 sm:pl-4 italic mb-4 sm:mb-6">
-            {{ guide.desc }}
-          </p>
-
-          <div class="relative pl-5 sm:pl-6 border-l-2 border-primary-100 space-y-4 sm:space-y-6 ml-2 sm:ml-4">
-            <div
-              v-for="(step, idx) in guide.steps"
-              :key="idx"
-              class="relative"
-            >
-              <!-- Step Bullet -->
-              <div class="absolute -left-[27px] sm:-left-[35px] top-1 w-5 h-5 sm:w-7 sm:h-7 rounded-full bg-primary-700 text-white font-bold text-[10px] sm:text-xs flex items-center justify-center border-2 sm:border-4 border-white shadow">
-                {{ idx + 1 }}
-              </div>
-              <div>
-                <h4 class="text-sm sm:text-base md:text-lg font-bold text-gray-800 flex items-center gap-2">
-                  <span class="text-xs sm:text-sm bg-primary-100 text-primary-700 px-2 py-0.5 rounded font-bold">{{ step.step }}</span>
-                  <span>{{ step.title }}</span>
-                </h4>
-                <p class="text-xs sm:text-base text-gray-600 mt-1 leading-relaxed">{{ step.content }}</p>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div class="mb-3 mt-6 flex items-center justify-between gap-3">
+        <h2 class="text-base font-semibold text-slate-800">{{ searchQuery ? 'Kết quả tìm kiếm' : 'Các hướng dẫn' }}</h2>
+        <span class="text-xs text-slate-500" aria-live="polite">{{ filteredGuides.length }} hướng dẫn</span>
       </div>
 
-      <div v-if="filteredGuides.length === 0" class="text-center py-10 text-gray-400 text-sm sm:text-base">
-        Không tìm thấy hướng dẫn nào phù hợp. Bác thử tìm với từ khóa khác nhé.
+      <div v-if="filteredGuides.length" class="overflow-hidden rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100">
+        <article v-for="guide in filteredGuides" :key="guide.id">
+          <h3>
+            <button :id="`guide-trigger-${guide.id}`" type="button" @click="toggleGuide(guide.id)" :aria-expanded="expandedGuide === guide.id" :aria-controls="`guide-content-${guide.id}`" class="flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-600 sm:gap-4 sm:p-5" :class="expandedGuide === guide.id ? 'bg-primary-50/40' : ''">
+              <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700" aria-hidden="true"><i class="bi bi-journal-text text-lg"></i></span>
+              <span class="min-w-0 flex-1">
+                <span class="mb-1 block text-xs font-medium text-slate-500">{{ guide.category }}</span>
+                <span class="block text-sm font-semibold leading-6 text-slate-800 sm:text-base">{{ guide.title }}</span>
+              </span>
+              <i class="bi bi-chevron-down shrink-0 text-sm text-slate-400 transition-transform" :class="expandedGuide === guide.id ? 'rotate-180 text-primary-700' : ''" aria-hidden="true"></i>
+            </button>
+          </h3>
+          <div :id="`guide-content-${guide.id}`" v-show="expandedGuide === guide.id" role="region" :aria-labelledby="`guide-trigger-${guide.id}`" class="border-t border-slate-100 px-4 py-5 sm:pl-19 sm:pr-6">
+            <p class="whitespace-pre-wrap break-words text-sm leading-7 text-slate-600">{{ guide.content || 'Nội dung hướng dẫn đang được cập nhật.' }}</p>
+          </div>
+        </article>
+      </div>
+      <div v-else class="rounded-2xl border border-dashed border-slate-200 bg-white px-5 py-12 text-center">
+        <i class="bi bi-search text-3xl text-slate-300" aria-hidden="true"></i>
+        <p class="mt-3 text-sm font-semibold text-slate-700">{{ searchQuery ? 'Không tìm thấy hướng dẫn phù hợp' : 'Hướng dẫn đang được cập nhật' }}</p>
+        <p v-if="searchQuery" class="mt-2 text-sm text-slate-500">Thử từ khóa ngắn hơn hoặc tìm theo chủ đề khác.</p>
+        <button v-if="searchQuery" type="button" @click="searchQuery = ''" class="mt-4 text-sm font-semibold text-primary-700 hover:underline">Xóa tìm kiếm</button>
+      </div>
+
+      <div class="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div><h2 class="text-sm font-semibold text-slate-800">Bạn cần hỗ trợ thêm?</h2><p class="mt-1 text-sm text-slate-500">Gửi câu hỏi để bệnh viện hỗ trợ bạn.</p></div>
+        <RouterLink to="/lien-he" class="inline-flex items-center justify-center gap-2 self-start rounded-xl border border-primary-200 bg-primary-50 px-4 py-2.5 text-sm font-semibold text-primary-700 transition-colors hover:bg-primary-100 sm:shrink-0">Liên hệ bệnh viện <i class="bi bi-arrow-right" aria-hidden="true"></i></RouterLink>
       </div>
     </div>
   </div>

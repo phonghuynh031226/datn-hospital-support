@@ -737,7 +737,7 @@ onMounted(() => {
     </div>
 
     <div
-      class="bg-white p-6 md:p-8 rounded-3xl border border-gray-100 shadow-sm space-y-6"
+      class="bg-white p-6 md:p-8 rounded-3xl border border-gray-100 shadow-xs space-y-6"
     >
       <form
         @submit.prevent="submitForm"
@@ -772,7 +772,7 @@ onMounted(() => {
                 maxlength="255"
                 required
                 placeholder="Nhập tên bệnh viện hiển thị..."
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all text-sm"
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-hidden transition-all text-sm"
               />
             </div>
 
@@ -792,7 +792,7 @@ onMounted(() => {
                 type="text"
                 readonly
                 placeholder="Chọn ảnh để hệ thống tự lưu đường dẫn"
-                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 outline-none text-xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-all bg-gray-50"
+                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 outline-hidden text-xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-all bg-gray-50"
               />
 
               <input
@@ -855,7 +855,7 @@ onMounted(() => {
               type="button"
               @click="submitForm"
               :disabled="saving || uploading.logo"
-              class="py-3 px-6 bg-primary-700 hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-2xl text-sm shadow transition-all duration-200"
+              class="py-3 px-6 bg-primary-700 hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-2xl text-sm shadow-sm transition-all duration-200"
             >
               <i
                 v-if="saving"
@@ -910,7 +910,7 @@ onMounted(() => {
                 v-model="contact.diaChi"
                 type="text"
                 placeholder="Nhập địa chỉ bệnh viện..."
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all text-sm"
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-hidden transition-all text-sm"
               />
             </div>
 
@@ -931,7 +931,7 @@ onMounted(() => {
                 inputmode="numeric"
                 maxlength="10"
                 placeholder="Nhập đúng 10 số, bắt đầu bằng 0"
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all text-sm"
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-hidden transition-all text-sm"
               />
             </div>
 
@@ -950,7 +950,7 @@ onMounted(() => {
                 v-model="contact.email"
                 type="email"
                 placeholder="Nhập email liên hệ..."
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all text-sm"
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-hidden transition-all text-sm"
               />
             </div>
 
@@ -969,7 +969,7 @@ onMounted(() => {
                 v-model="contact.gioLamViec"
                 type="text"
                 placeholder="Ví dụ: Thứ 2 - Thứ 7, 7:00 - 17:00"
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all text-sm"
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-hidden transition-all text-sm"
               />
             </div>
           </div>
@@ -995,7 +995,7 @@ onMounted(() => {
               v-model="contact.linkBanDo"
               rows="4"
               placeholder='Dán iframe Google Maps, ví dụ: <iframe src="https://www.google.com/maps/embed?...">...</iframe>'
-              class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all text-sm font-mono"
+              class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-hidden transition-all text-sm font-mono"
             ></textarea>
           </div>
 
@@ -1041,7 +1041,7 @@ onMounted(() => {
               type="button"
               :disabled="savingContact"
               @click="saveContact"
-              class="py-3 px-6 bg-primary-700 hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-2xl text-sm shadow transition-all"
+              class="py-3 px-6 bg-primary-700 hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-2xl text-sm shadow-sm transition-all"
             >
               <i
                 v-if="savingContact"
@@ -1089,7 +1089,7 @@ onMounted(() => {
               v-model="intro.tieuDe"
               type="text"
               placeholder="Nhập tiêu đề..."
-              class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
+              class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-hidden"
             />
           </div>
 
@@ -1112,7 +1112,7 @@ onMounted(() => {
     class="intro-editor-toolbar flex flex-wrap items-center gap-1.5 p-2.5 border-b border-gray-200 bg-gray-50"
   >
     <select
-      class="h-9 px-3 border border-gray-200 rounded-lg bg-white text-sm font-semibold text-gray-700 focus:outline-none focus:border-primary-500"
+      class="h-9 px-3 border border-gray-200 rounded-lg bg-white text-sm font-semibold text-gray-700 focus:outline-hidden focus:border-primary-500"
       @change="setIntroEditorBlock"
     >
       <option value="p">Đoạn văn</option>
@@ -1256,7 +1256,7 @@ onMounted(() => {
   <div
     ref="introEditor"
     contenteditable="true"
-    class="intro-editor-content min-h-[280px] px-5 py-4 text-sm leading-7 text-gray-700 focus:outline-none"
+    class="intro-editor-content min-h-[280px] px-5 py-4 text-sm leading-7 text-gray-700 focus:outline-hidden"
     data-placeholder="Nhập nội dung giới thiệu bệnh viện..."
     @input="syncIntroModelFromEditor"
   ></div>
@@ -1385,7 +1385,7 @@ onMounted(() => {
                 type="text"
                 readonly
                 placeholder="Chọn ảnh để hệ thống tự lưu đường dẫn"
-                class="w-full px-3 py-2.5 rounded-xl border border-gray-200 mb-2 outline-none text-xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500 bg-white"
+                class="w-full px-3 py-2.5 rounded-xl border border-gray-200 mb-2 outline-hidden text-xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500 bg-white"
               />
 
               <input
@@ -1463,7 +1463,7 @@ onMounted(() => {
                 type="text"
                 readonly
                 placeholder="Chọn ảnh để hệ thống tự lưu đường dẫn"
-                class="w-full px-3 py-2.5 rounded-xl border border-gray-200 mb-2 outline-none text-xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500 bg-white"
+                class="w-full px-3 py-2.5 rounded-xl border border-gray-200 mb-2 outline-hidden text-xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500 bg-white"
               />
 
               <input
@@ -1541,7 +1541,7 @@ onMounted(() => {
                 type="text"
                 readonly
                 placeholder="Chọn ảnh để hệ thống tự lưu đường dẫn"
-                class="w-full px-3 py-2.5 rounded-xl border border-gray-200 mb-2 outline-none text-xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500 bg-white"
+                class="w-full px-3 py-2.5 rounded-xl border border-gray-200 mb-2 outline-hidden text-xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500 bg-white"
               />
 
               <input
@@ -1617,7 +1617,7 @@ onMounted(() => {
               uploading.banner2 ||
               uploading.banner3
             "
-            class="py-3 px-7 bg-primary-700 hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-2xl text-sm shadow transition-all duration-200"
+            class="py-3 px-7 bg-primary-700 hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-2xl text-sm shadow-sm transition-all duration-200"
           >
             <i
               v-if="saving"

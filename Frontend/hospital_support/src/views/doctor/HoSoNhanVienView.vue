@@ -111,7 +111,7 @@ function handleLogout() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-slate-100 via-gray-50 to-slate-200 pb-16">
+  <div class="min-h-screen bg-linear-to-br/srgb from-slate-100 via-gray-50 to-slate-200 pb-16">
 
     <!-- ===== NOT LOGGED IN ===== -->
     <div v-if="!isLoggedIn" class="flex items-center justify-center min-h-screen">
@@ -144,19 +144,19 @@ function handleLogout() {
       </Transition>
 
       <!-- ===== EMPLOYEE CARD ===== -->
-      <div class="bg-white rounded-[2rem] shadow-2xl overflow-hidden mb-8">
+      <div class="bg-white rounded-4xl shadow-2xl overflow-hidden mb-8">
         <!-- Card Header / Banner -->
-        <div :class="`bg-gradient-to-r ${roleColor.bg} relative h-48`">
+        <div :class="`bg-linear-to-r/srgb ${roleColor.bg} relative h-48`">
           <!-- Decorative circles -->
           <div class="absolute top-[-40px] right-[-40px] w-56 h-56 rounded-full bg-white/10"></div>
           <div class="absolute bottom-[-30px] left-[-20px] w-40 h-40 rounded-full bg-white/10"></div>
           <div class="absolute top-4 left-6 flex items-center gap-3">
-            <span class="bg-white/20 backdrop-blur text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+            <span class="bg-white/20 backdrop-blur-sm text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
               Bệnh Viện Đa Khoa
             </span>
           </div>
           <!-- Role badge top right -->
-          <div class="absolute top-4 right-6 bg-white/20 backdrop-blur text-white text-sm font-semibold px-4 py-1.5 rounded-full flex items-center gap-2">
+          <div class="absolute top-4 right-6 bg-white/20 backdrop-blur-sm text-white text-sm font-semibold px-4 py-1.5 rounded-full flex items-center gap-2">
             <span>{{ roleIcon }}</span>
             <span>{{ roleLabel }}</span>
           </div>
@@ -167,7 +167,7 @@ function handleLogout() {
           <div class="flex flex-col md:flex-row items-start md:items-end gap-6 -mt-16 mb-6">
             <!-- Avatar -->
             <div class="relative shrink-0">
-              <div :class="`w-32 h-32 rounded-3xl bg-gradient-to-br ${roleColor.bg} border-4 border-white shadow-xl flex items-center justify-center text-5xl`">
+              <div :class="`w-32 h-32 rounded-3xl bg-linear-to-br/srgb ${roleColor.bg} border-4 border-white shadow-xl flex items-center justify-center text-5xl`">
                 {{ roleIcon }}
               </div>
               <div class="absolute -bottom-1 -right-1 w-7 h-7 bg-emerald-400 border-2 border-white rounded-full flex items-center justify-center">
@@ -262,7 +262,7 @@ function handleLogout() {
           </div>
 
           <!-- ===== EMPLOYEE ID FOOTER ===== -->
-          <div class="mt-6 flex flex-col md:flex-row items-center justify-between gap-4 p-4 bg-gradient-to-r from-gray-50 to-gray-100 rounded-2xl border border-gray-200">
+          <div class="mt-6 flex flex-col md:flex-row items-center justify-between gap-4 p-4 bg-linear-to-r/srgb from-gray-50 to-gray-100 rounded-2xl border border-gray-200">
             <div class="flex items-center gap-3">
               <i class="bi bi-person-badge-fill text-2xl text-gray-500"></i>
               <div>
@@ -286,7 +286,7 @@ function handleLogout() {
       </div>
 
       <!-- ===== BIO SECTION - CHỈ BÁC SĨ ===== -->
-      <div v-if="isDoctor" class="bg-white rounded-[2rem] shadow-2xl overflow-hidden">
+      <div v-if="isDoctor" class="bg-white rounded-4xl shadow-2xl overflow-hidden">
         <div class="p-8">
           <div class="flex items-center justify-between mb-6">
             <div class="flex items-center gap-3">
@@ -299,7 +299,7 @@ function handleLogout() {
               </div>
             </div>
             <button v-if="!editBio" @click="editBio = true"
-              class="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-all font-semibold text-sm shadow">
+              class="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-all font-semibold text-sm shadow-sm">
               <i class="bi bi-pencil-fill"></i> Chỉnh sửa Bio
             </button>
             <div v-else class="flex gap-2">
@@ -308,7 +308,7 @@ function handleLogout() {
                 Hủy
               </button>
               <button @click="saveBio" :disabled="loading"
-                class="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-all font-semibold text-sm shadow disabled:opacity-60">
+                class="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-all font-semibold text-sm shadow-sm disabled:opacity-60">
                 <i class="bi bi-check-lg"></i> {{ loading ? 'Đang lưu...' : 'Lưu Bio' }}
               </button>
             </div>
@@ -349,28 +349,28 @@ function handleLogout() {
                 <i class="bi bi-mortarboard-fill text-emerald-500 mr-1"></i> Học vị / Chứng chỉ
               </label>
               <input v-model="bioForm.hocVi" type="text" placeholder="VD: PGS.TS, Thạc sĩ Y khoa..."
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-300 bg-gray-50 text-sm font-medium" />
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-emerald-300 bg-gray-50 text-sm font-medium" />
             </div>
             <div>
               <label class="block text-sm font-semibold text-gray-700 mb-1.5">
                 <i class="bi bi-heart-pulse-fill text-teal-500 mr-1"></i> Chuyên khoa
               </label>
               <input v-model="bioForm.chuyenKhoa" type="text" placeholder="VD: Tim mạch, Nội tổng quát..."
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-300 bg-gray-50 text-sm font-medium" />
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-emerald-300 bg-gray-50 text-sm font-medium" />
             </div>
             <div>
               <label class="block text-sm font-semibold text-gray-700 mb-1.5">
                 <i class="bi bi-briefcase-fill text-cyan-500 mr-1"></i> Kinh nghiệm làm việc
               </label>
               <input v-model="bioForm.kinhNghiem" type="text" placeholder="VD: 10 năm kinh nghiệm..."
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-300 bg-gray-50 text-sm font-medium" />
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-emerald-300 bg-gray-50 text-sm font-medium" />
             </div>
             <div>
               <label class="block text-sm font-semibold text-gray-700 mb-1.5">
                 <i class="bi bi-card-text text-slate-500 mr-1"></i> Giới thiệu bản thân
               </label>
               <textarea v-model="bioForm.moTa" rows="4" placeholder="Viết đôi dòng giới thiệu về bản thân..."
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-300 bg-gray-50 text-sm font-medium resize-none"></textarea>
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-emerald-300 bg-gray-50 text-sm font-medium resize-none"></textarea>
             </div>
           </div>
 

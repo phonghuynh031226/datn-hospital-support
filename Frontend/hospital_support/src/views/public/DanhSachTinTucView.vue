@@ -53,8 +53,7 @@ async function loadNews(isLoadMore = false) {
       title: item.tieuDe,
       summary: item.noiDung ? item.noiDung.replace(/<[^>]*>/g, '').substring(0, 150) + '...' : '',
       date: item.ngayTao ? new Date(item.ngayTao).toLocaleDateString('vi-VN') : '',
-      category: item.danhMuc ? item.danhMuc.tenDanhMuc : 'Tin tức',
-      author: 'Ban Biên Tập'
+      category: item.danhMuc ? item.danhMuc.tenDanhMuc : 'Tin tức'
     }))
     
     newsArticles.value = [...newsArticles.value, ...newArticles]
@@ -76,23 +75,23 @@ const filteredArticles = computed(() => {
 </script>
 
 <template>
-  <div class="bg-gray-50 min-h-[calc(100vh-140px)] pb-16 overflow-x-hidden">
+  <div class="bg-gray-50 min-h-[calc(100vh-140px)] pb-16 overflow-x-clip">
     <!-- ==================== MAIN SECTION ==================== -->
     <div class="max-w-7xl mx-auto px-3 sm:px-4 py-6 sm:py-8">
       <div class="grid grid-cols-12 gap-4 sm:gap-6 md:gap-8">
         
         <!-- Left Sidebar: Category Menu (3 columns on large screen) -->
         <div class="col-span-12 lg:col-span-3">
-          <div class="bg-white p-3 sm:p-4 rounded-2xl sm:rounded-3xl shadow-sm border border-gray-100 lg:sticky lg:top-28">
+          <div class="bg-white p-3 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-gray-100 lg:sticky lg:top-24">
             <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 sm:mb-4 px-2">Danh mục tin tức</h3>
             <div class="flex flex-row lg:flex-col gap-1.5 overflow-x-auto lg:overflow-x-visible pb-1.5 lg:pb-0 no-scrollbar">
               <button
                 v-for="cat in categories"
                 :key="cat.id"
                 @click="selectedCategory = cat.id"
-                class="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-left flex-shrink-0 flex items-center justify-between whitespace-nowrap"
+                class="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-left shrink-0 flex items-center justify-between whitespace-nowrap"
                 :class="selectedCategory === cat.id
-                  ? 'bg-primary-50 text-primary-700 shadow-sm border border-primary-100 font-extrabold'
+                  ? 'bg-primary-50 text-primary-700 shadow-xs border border-primary-100 font-extrabold'
                   : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900 border border-transparent'"
               >
                 <span>{{ cat.tenDanhMuc }}</span>
@@ -106,13 +105,13 @@ const filteredArticles = computed(() => {
         <div class="col-span-12 lg:col-span-9 space-y-4 sm:space-y-6">
           
           <!-- Search box -->
-          <div class="bg-white p-3 sm:p-4 rounded-2xl sm:rounded-3xl shadow-sm border border-gray-100 flex items-center animate-fade-in">
-            <div class="relative w-full max-w-xl">
+          <div class="bg-white p-3 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-gray-100 flex items-center animate-fade-in">
+            <div class="relative w-full min-w-0">
               <input
                 v-model="searchQuery"
                 type="text"
                 placeholder="Tìm kiếm bài viết..."
-                class="w-full pl-10 sm:pl-12 pr-4 py-2.5 sm:py-3 text-sm sm:text-base rounded-xl sm:rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400"
+                class="w-full pl-10 sm:pl-12 pr-4 py-2.5 sm:py-3 text-sm sm:text-base rounded-xl sm:rounded-2xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-primary-300 focus:border-primary-600 transition-all placeholder:text-gray-400"
               />
               <i class="bi bi-search absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 text-base sm:text-lg text-gray-400"></i>
             </div>
@@ -123,10 +122,10 @@ const filteredArticles = computed(() => {
             <div
               v-for="item in filteredArticles"
               :key="item.id"
-              class="bg-white border border-gray-100 rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col justify-between group"
+              class="bg-white border border-gray-100 rounded-2xl sm:rounded-3xl overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between group"
             >
               <div>
-                <div class="relative h-44 sm:h-48 bg-gradient-to-br from-primary-100 to-primary-200 overflow-hidden">
+                <div class="relative h-44 sm:h-48 bg-linear-to-br/srgb from-primary-100 to-primary-200 overflow-hidden">
                   <img
                     :src="item.image"
                     :alt="item.title"
@@ -140,12 +139,11 @@ const filteredArticles = computed(() => {
                 <div class="p-4 sm:p-5">
                   <div class="flex items-center gap-3 text-[11px] text-gray-400 mb-1.5 font-semibold">
                     <span><i class="bi bi-calendar3 text-primary-600"></i> {{ item.date }}</span>
-                    <span><i class="bi bi-person text-primary-600"></i> {{ item.author }}</span>
                   </div>
-                  <h3 class="text-sm sm:text-base font-bold text-gray-800 leading-snug mb-1.5 sm:mb-2 group-hover:text-primary-700 transition-colors line-clamp-2">
+                  <h3 class="text-sm sm:text-base/6 font-bold text-gray-800 leading-snug mb-1.5 sm:mb-2 group-hover:text-primary-700 transition-colors line-clamp-2">
                     {{ item.title }}
                   </h3>
-                  <p class="text-xs sm:text-sm text-gray-500 leading-relaxed line-clamp-3">
+                  <p class="text-xs sm:text-sm/5 text-gray-500 leading-relaxed line-clamp-3">
                     {{ item.summary }}
                   </p>
                 </div>
@@ -169,7 +167,7 @@ const filteredArticles = computed(() => {
             </button>
           </div>
 
-          <div v-else-if="filteredArticles.length === 0" class="text-center py-12 sm:py-16 text-gray-400 text-sm sm:text-base bg-white rounded-2xl sm:rounded-3xl border border-gray-100 shadow-sm w-full">
+          <div v-else-if="filteredArticles.length === 0" class="text-center py-12 sm:py-16 text-gray-400 text-sm sm:text-base bg-white rounded-2xl sm:rounded-3xl border border-gray-100 shadow-xs w-full">
             Không tìm thấy bài viết nào phù hợp.
           </div>
 
