@@ -29,6 +29,12 @@ const medicineQty = ref(10)
 const medicineUse = ref('')
 const prescriptionList = ref([])
 const subclinicals = ref({ bloodTest: false, xray: false, ultrasound: false, ctscan: false })
+const clinicalServices = [
+  { key: 'bloodTest', name: 'Xét nghiệm máu', description: 'Công thức máu, sinh hóa', icon: 'bi-droplet' },
+  { key: 'xray', name: 'X-quang', description: 'Tim phổi, xương khớp', icon: 'bi-person-bounding-box' },
+  { key: 'ultrasound', name: 'Siêu âm', description: 'Ổ bụng, tuyến giáp', icon: 'bi-soundwave' },
+  { key: 'ctscan', name: 'CT-Scanner', description: 'Sọ não, ổ bụng', icon: 'bi-layers' }
+]
 const editingPrescriptionCode = ref('')
 
 const medicineDirectory = ref([])
@@ -504,32 +510,39 @@ async function completeExamination() {
               </div>
 
               <!-- Subclinical Orders -->
-              <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-xs">
-                <h3 class="text-base font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="bi bi-droplet-half text-purple-600"></i>Chỉ định cận lâm sàng</h3>
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  <label class="flex items-center gap-3 p-4 rounded-2xl border-2 cursor-pointer transition-all" :class="subclinicals.bloodTest ? 'border-purple-400 bg-purple-50' : 'border-gray-100 hover:border-gray-200'">
-                    <input type="checkbox" v-model="subclinicals.bloodTest" class="w-4 h-4 accent-purple-600" />
-                    <div><span class="text-sm font-bold text-gray-800">🩸 Xét nghiệm máu</span><p class="text-[10px] text-gray-400">Công thức máu, sinh hóa</p></div>
-                  </label>
-                  <label class="flex items-center gap-3 p-4 rounded-2xl border-2 cursor-pointer transition-all" :class="subclinicals.xray ? 'border-purple-400 bg-purple-50' : 'border-gray-100 hover:border-gray-200'">
-                    <input type="checkbox" v-model="subclinicals.xray" class="w-4 h-4 accent-purple-600" />
-                    <div><span class="text-sm font-bold text-gray-800">📷 X-Quang</span><p class="text-[10px] text-gray-400">Tim phổi, xương khớp</p></div>
-                  </label>
-                  <label class="flex items-center gap-3 p-4 rounded-2xl border-2 cursor-pointer transition-all" :class="subclinicals.ultrasound ? 'border-purple-400 bg-purple-50' : 'border-gray-100 hover:border-gray-200'">
-                    <input type="checkbox" v-model="subclinicals.ultrasound" class="w-4 h-4 accent-purple-600" />
-                    <div><span class="text-sm font-bold text-gray-800">🔊 Siêu âm</span><p class="text-[10px] text-gray-400">Ổ bụng, tuyến giáp</p></div>
-                  </label>
-                  <label class="flex items-center gap-3 p-4 rounded-2xl border-2 cursor-pointer transition-all" :class="subclinicals.ctscan ? 'border-purple-400 bg-purple-50' : 'border-gray-100 hover:border-gray-200'">
-                    <input type="checkbox" v-model="subclinicals.ctscan" class="w-4 h-4 accent-purple-600" />
-                    <div><span class="text-sm font-bold text-gray-800">🧠 CT-Scanner</span><p class="text-[10px] text-gray-400">Sọ não, ổ bụng</p></div>
+              <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6" aria-labelledby="clinical-orders-title">
+                <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+                  <h3 id="clinical-orders-title" class="flex items-center gap-2 text-base font-bold text-slate-800">
+                    <i class="bi bi-clipboard2-pulse text-sky-600" aria-hidden="true"></i> Chỉ định cận lâm sàng
+                  </h3>
+                  <span class="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700" aria-live="polite">
+                    Đã chọn {{ Object.values(subclinicals).filter(Boolean).length }}/4
+                  </span>
+                </div>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label v-for="service in clinicalServices" :key="service.key"
+                    class="flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition-colors focus-within:ring-2 focus-within:ring-sky-400 focus-within:ring-offset-2"
+                    :class="subclinicals[service.key] ? 'border-sky-500 bg-sky-50' : 'border-slate-200 bg-white hover:border-sky-300 hover:bg-slate-50'">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg"
+                      :class="subclinicals[service.key] ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-500'">
+                      <i :class="['bi', service.icon]" aria-hidden="true"></i>
+                    </span>
+                    <span class="min-w-0 flex-1">
+                      <span class="block text-sm font-semibold text-slate-800">{{ service.name }}</span>
+                      <span class="mt-1 block text-xs leading-5 text-slate-500">{{ service.description }}</span>
+                    </span>
+                    <input type="checkbox" v-model="subclinicals[service.key]" :aria-label="service.name"
+                      class="h-4 w-4 shrink-0 accent-sky-600" />
                   </label>
                 </div>
-                <button @click="sendForTests" class="mt-4 py-3 px-6 bg-purple-700 hover:bg-purple-800 text-white font-bold text-sm rounded-xl shadow-sm transition-all flex items-center gap-2">
-                  <i class="bi bi-send"></i> Gửi đi xét nghiệm → BN ra khỏi phòng
-                </button>
-                <p class="text-[10px] text-gray-400 mt-2 italic">BN sẽ đi xét nghiệm và tự động quay lại Làn 2 khi có kết quả.</p>
-              </div>
-
+                <div class="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-4">
+                  <p class="max-w-xs text-xs leading-5 text-slate-500">Bệnh nhân chuyển sang thực hiện dịch vụ và trở lại hàng đợi khi có kết quả.</p>
+                  <button type="button" @click="sendForTests"
+                    class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-sky-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 sm:w-auto">
+                    <i class="bi bi-send" aria-hidden="true"></i> Gửi chỉ định
+                  </button>
+                </div>
+              </section>
               <!-- OR: Diagnose directly (no tests) -->
               <div class="bg-white p-6 rounded-3xl border-2 border-dashed border-sky-200 shadow-xs">
                 <h3 class="text-base font-bold text-gray-800 mb-1 flex items-center gap-2"><i class="bi bi-lightning text-amber-500"></i>Hoặc: Chẩn đoán trực tiếp (không cần XN)</h3>
