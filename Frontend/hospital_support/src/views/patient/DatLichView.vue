@@ -32,9 +32,6 @@ const form = ref({
 const isEditing = ref(false)
 const editingBookingId = ref(null)
 
-// AI Suggestion State
-const aiSuggestedDept = ref('')
-const aiConfidence = ref(0)
 
 // UI state
 const showConfirmModal = ref(false)
@@ -394,58 +391,37 @@ function cancelEditing() {
   selectedMedicalRecordId.value = ''
 }
 
-// AI Symptom analysis
-watch(() => form.value.symptoms, (newVal) => {
-  if (form.value.bookingType !== 'Khám mới' || isEditing.value) return
-  if (!newVal || newVal.trim().length < 5) {
-    aiSuggestedDept.value = ''
-    aiConfidence.value = 0
-    return
-  }
-  
-  const val = newVal.toLowerCase()
-  let suggested = ''
-  let confidence = 0
-  
-  if (val.includes('ngực') || val.includes('tim') || val.includes('huyết áp') || val.includes('mạch') || val.includes('hồi hộp')) {
-    suggested = 'Tim mạch'
-    confidence = 92
-  }
-  else if (val.includes('mắt') || val.includes('nhìn') || val.includes('mờ') || val.includes('cận') || val.includes('giác mạc')) {
-    suggested = 'Mắt'
-    confidence = 95
-  }
-  else if (val.includes('trẻ') || val.includes('bé') || val.includes('con tôi') || val.includes('cháu') || val.includes('sơ sinh')) {
-    suggested = 'Nhi khoa'
-    confidence = 88
-  }
-  else if (val.includes('thai') || val.includes('bầu') || val.includes('sinh') || val.includes('phụ khoa')) {
-    suggested = 'Sản phụ khoa'
-    confidence = 90
-  }
-  else if (val.includes('gãy') || val.includes('chấn thương') || val.includes('mổ') || val.includes('khớp') || val.includes('xương')) {
-    suggested = 'Ngoại khoa'
-    confidence = 85
-  }
-  else if (val.includes('dạ dày') || val.includes('bụng') || val.includes('tiêu hóa') || val.includes('ho') || val.includes('sốt')) {
-    suggested = 'Nội tổng quát'
-    confidence = 80
-  }
-  
-  if (suggested) {
-    aiSuggestedDept.value = suggested
-    aiConfidence.value = confidence
-    const found = departmentList.value.find(d => d.tenKhoa.toLowerCase().includes(suggested.toLowerCase()))
-    if (found) {
-      form.value.department = found.id
-      onDepartmentChange()
-    }
-  } else {
-    aiSuggestedDept.value = ''
-    aiConfidence.value = 0
-  }
+// Gợi ý theo từ khóa; chỉ hiển thị khoa có trong dữ liệu hệ thống.
+const departmentKeywords = [
+  { department: 'tim mach', keywords: ['tim', 'nguc', 'huyet ap', 'hoi hop'] },
+  { department: 'nhi', keywords: ['tre em', 'em be', 'con toi', 'chau', 'so sinh'] },
+  { department: 'noi tong quat', keywords: ['dau dau', 'da day', 'dau bung', 'tieu hoa', 'ho', 'sot'] },
+  { department: 'ngoai tong quat', keywords: ['gay', 'chan thuong', 'mo', 'xuong', 'khop'] },
+  { department: 'da lieu', keywords: ['ngua', 'noi ban', 'mun', 'di ung', 'viem da'] },
+  { department: 'tai mui hong', keywords: ['dau tai', 'u tai', 'mui', 'hong', 'xoang'] }
+]
+function normalizeKeyword(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
+}
+function containsPhrase(text, phrase) {
+  return (` ${text} `).includes(` ${phrase} `)
+}
+const suggestedDepartments = computed(() => {
+  if (form.value.bookingType !== 'Khám mới' || isEditing.value) return []
+  const symptoms = normalizeKeyword(form.value.symptoms)
+  if (!symptoms) return []
+  return departmentList.value.filter(department => {
+    const name = normalizeKeyword(department.tenKhoa)
+    return departmentKeywords.some(rule => containsPhrase(name, rule.department)
+      && rule.keywords.some(keyword => containsPhrase(symptoms, keyword)))
+  })
 })
-
+function selectSuggestedDepartment(department) {
+  if (form.value.department === department.id) return
+  form.value.department = department.id
+  onDepartmentChange()
+}
 function triggerSubmit() {
   hideAlert()
   if (!isLoggedIn.value) {
@@ -881,10 +857,10 @@ function resetForm() {
               </div>
             </div>
 
-            <!-- Symptoms Input (AI Assistant) -->
+            <!-- Symptoms Input -->
             <div v-if="form.bookingType === 'Khám mới' && !isEditing">
               <label for="booking-symptoms" class="block text-xs font-bold text-slate-700 mb-1">
-                Mô tả triệu chứng / Lý do đi khám <span class="text-slate-400 font-normal">(Trí tuệ AI sẽ tự gợi ý khoa)</span>
+                Mô tả triệu chứng / Lý do đi khám
               </label>
               <textarea
                 id="booking-symptoms"
@@ -894,16 +870,19 @@ function resetForm() {
                 class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 resize-none"
               ></textarea>
 
-              <!-- AI Suggestion Badge -->
-              <div v-if="aiSuggestedDept" class="mt-2 bg-linear-to-r/srgb from-primary-50 to-blue-50 border border-primary-200/80 rounded-xl p-3 flex items-center justify-between animate-fade-in text-xs">
-                <div class="flex items-center gap-2">
-                  <span class="w-6 h-6 rounded-full bg-primary-700 text-white flex items-center justify-center text-xs font-bold">🤖</span>
-                  <span class="text-slate-700">Gợi ý khoa khám phù hợp: <strong class="text-primary-800 text-sm font-bold underline">{{ aiSuggestedDept }}</strong></span>
+              <div v-if="suggestedDepartments.length" class="mt-3 rounded-xl border border-sky-100 bg-sky-50 p-3 text-xs" aria-live="polite">
+                <p class="mb-2 font-medium text-slate-600">Khoa liên quan đến từ khóa bạn nhập:</p>
+                <div class="flex flex-wrap gap-2">
+                  <button v-for="department in suggestedDepartments" :key="department.id" type="button"
+                    @click="selectSuggestedDepartment(department)"
+                    :aria-pressed="form.department === department.id"
+                    class="rounded-lg border px-3 py-2 font-semibold transition-colors"
+                    :class="form.department === department.id ? 'border-sky-600 bg-sky-600 text-white' : 'border-sky-200 bg-white text-sky-700 hover:bg-sky-100'">
+                    {{ department.tenKhoa }}
+                  </button>
                 </div>
-                <span class="text-[11px] text-primary-600 font-semibold">Độ tin cậy: {{ aiConfidence }}%</span>
               </div>
             </div>
-
             <!-- Department Select -->
             <div v-if="form.bookingType === 'Khám mới' && !isEditing">
               <label for="booking-dept" class="block text-xs font-bold text-slate-700 mb-1">
