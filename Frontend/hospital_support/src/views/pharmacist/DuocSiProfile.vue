@@ -118,7 +118,7 @@ function formatDisplayDate(dStr) {
   <div class="p-6 md:p-8 space-y-6 animate-fade-in bg-gray-50 min-h-[calc(100vh-112px)]">
     <div class="flex items-end justify-between">
       <div>
-        <h2 class="text-2xl font-black text-gray-800">Thông tin cá nhân</h2>
+        <h2 class="text-2xl font-black text-gray-800">Thông tin cá nhân </h2>
         <p class="text-sm text-gray-400">Hồ sơ dược sĩ và thông tin nghề nghiệp của bạn.</p>
       </div>
       <div class="flex gap-2">

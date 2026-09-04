@@ -1,12 +1,10 @@
 <script setup>
-
 import { notify as alert, promptDialog as prompt } from '../../services/notification'
 import axios from '../../services/api'
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue';
 import wsService from '../../services/websocket'
 
 import DuocSiQueue from './DuocSiQueue.vue'
-import DuocSiSchedule from './DuocSiSchedule.vue'
 import DuocSiProfile from './DuocSiProfile.vue'
 import DuocSiReports from './DuocSiReports.vue'
 import apiClient from '../../services/api';
@@ -303,10 +301,6 @@ const printInvoice = () => {
     winPrint.close();
   }, 400);
 };
-
-
-
-
 
 
 
@@ -1253,8 +1247,6 @@ onUnmounted(() => {
 </script>
 
 
-
-
 <template>
   <div class="h-full bg-gray-50 flex overflow-hidden">
     <!-- Left Navigation Sidebar -->
@@ -1290,8 +1282,6 @@ onUnmounted(() => {
             <i class="bi bi-megaphone text-lg"></i>
             Màn hình gọi tên
           </button>
-
-
           <button 
             @click="activeMenu = 'reports'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
@@ -1300,7 +1290,6 @@ onUnmounted(() => {
             <i class="bi bi-graph-up-arrow text-lg"></i>
             Báo cáo hiệu suất
           </button>
-
           <button 
             @click="activeMenu = 'profile'"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all"
@@ -1370,6 +1359,8 @@ onUnmounted(() => {
 
           <!-- Search & Filter controls -->
           <div class="space-y-3">
+
+            <!--tìm thuốc-->
             <div class="relative">
               <input 
                 v-model="searchPrescriptionQuery"
@@ -1389,6 +1380,7 @@ onUnmounted(() => {
               >
                 Tất cả
               </button>
+
               <button 
                 @click="setTimeFilter('today')" 
                 class="px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all border"
@@ -1396,6 +1388,7 @@ onUnmounted(() => {
               >
                 Hôm nay
               </button>
+
               <button 
                 @click="setTimeFilter('week')" 
                 class="px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all border"
@@ -1410,9 +1403,10 @@ onUnmounted(() => {
               >
                 Tháng
               </button>
+
             </div>
 
-            <!-- Calendar date picker filter -->
+            <!-- lọc theo ngày -->
             <div class="flex items-center gap-2">
               <span class="text-[10px] text-slate-400 font-bold uppercase whitespace-nowrap">Chọn ngày:</span>
               <input 
@@ -1426,6 +1420,8 @@ onUnmounted(() => {
 
           <!-- Prescription Item list -->
           <div class="space-y-2 max-h-[500px] overflow-y-auto pr-1">
+
+<!-- Danh sách đơn thuốc về tìm hiểu-->
             <div 
               v-for="p in filteredPrescriptions" 
               :key="p.id"
@@ -1453,6 +1449,8 @@ onUnmounted(() => {
               <p class="text-[10px] text-slate-500 mt-1 italic truncate">Chẩn đoán: {{ p.diagnose }}</p>
             </div>
 
+
+<!--không tìm thấy đơn thuốc phù hợp-->
             <div v-if="filteredPrescriptions.length === 0" class="text-center py-12 text-slate-400 text-xs">
               <span class="text-2xl block mb-2">🔍</span>
               Không tìm thấy đơn thuốc phù hợp.
@@ -1468,6 +1466,8 @@ onUnmounted(() => {
             <div class="flex items-center justify-between border-b border-blue-50 pb-4">
               <div class="flex items-center gap-3">
                 <span class="font-bold text-xs text-blue-800">Quy trình cấp phát:</span>
+
+
                 <div class="flex items-center gap-2">
                   <span class="px-2.5 py-1 text-[10px] font-bold rounded-lg"
                         :class="currentDispenseStep === 'detail' ? 'bg-blue-600 text-white shadow-xs' : 'bg-blue-50 text-blue-700'">
@@ -1490,6 +1490,7 @@ onUnmounted(() => {
                   </span>
                 </div>
               </div>
+
               <button 
                 @click="resetDispenseFlow" 
                 class="text-xs font-bold text-slate-500 hover:text-slate-700 px-3 py-1 bg-slate-100 rounded-lg"
@@ -1534,6 +1535,7 @@ onUnmounted(() => {
                           <th class="py-2.5 px-4">Hướng dẫn sử dụng chi tiết</th>
                         </tr>
                       </thead>
+                  
                       <tbody class="divide-y divide-blue-50 text-slate-700 bg-white">
                         <tr 
                           v-for="item in activePrescription?.medicines" 
@@ -1569,9 +1571,7 @@ onUnmounted(() => {
 
 <!-- @ cũ nè @click="receiptPrescription = activePrescription; showReceiptModal = true" -->
                 <button v-else 
-                
                 @click="openReceipt(activePrescription)"
-
                   class="py-3 px-5 bg-slate-100 hover:bg-slate-200 border border-slate-250 text-slate-700 font-bold rounded-2xl text-xs transition-all flex items-center gap-2"
                 >
                   <i class="bi bi-printer"></i> In hóa đơn biên lai
@@ -1779,90 +1779,6 @@ onUnmounted(() => {
                   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <!-- Cash Option -->
 
-
-
-
-                    <!-- <label class="p-4 border rounded-2xl cursor-pointer flex flex-col justify-between transition-all"
-                           :class="paymentMethod === 'cash' ? 'bg-blue-50 border-blue-500 text-blue-800 shadow-xs font-bold' : 'border-slate-200 text-slate-600 bg-white hover:bg-slate-50/50'">
-                      <div class="flex items-center justify-between">
-                        <span class="flex items-center gap-2 text-xs">
-                          <input type="radio" value="cash" v-model="paymentMethod" class="text-blue-600" />
-                          💵 Tiền mặt tại quầy
-                        </span>
-                        <span class="text-[10px] text-slate-450 font-normal">Thu ngân trực tiếp</span>
-                      </div>
-                      <div v-if="paymentMethod === 'cash'" class="mt-4 pt-3 border-t border-blue-100 text-xs text-slate-700 space-y-3 animate-fade-in">
-                        <div>
-                          <label class="block text-[9px] text-slate-500 uppercase font-bold mb-1">Số tiền mặt khách đưa:</label>
-                          <input 
-                            type="number" 
-                            v-model.number="cashAmountGiven" 
-                            class="w-full bg-white border border-blue-200 rounded-lg p-2 font-mono font-bold text-blue-750 focus:outline-hidden"
-                          />
-                        </div>
-                        <div class="flex justify-between items-center text-xs pt-1">
-                          <span class="font-semibold text-slate-600">Tiền thừa trả lại:</span>
-                          <span class="font-mono font-black text-xs" :class="changeAmountDue >= 0 ? 'text-teal-650' : 'text-rose-600'">
-                            {{ changeAmountDue >= 0 ? changeAmountDue.toLocaleString('vi-VN') + 'đ' : 'Không đủ (Thiếu ' + Math.abs(changeAmountDue).toLocaleString('vi-VN') + 'đ)' }}
-                          </span>
-                        </div>
-                      </div>
-                    </label>
-                    
-                    <label class="p-4 border rounded-2xl cursor-pointer flex flex-col justify-between transition-all"
-                           :class="paymentMethod === 'online' ? 'bg-blue-50 border-blue-500 text-blue-800 shadow-xs font-bold' : 'border-slate-200 text-slate-600 bg-white hover:bg-slate-50/50'">
-                      <div class="flex items-center justify-between">
-                        <span class="flex items-center gap-2 text-xs">
-                          <input type="radio" value="online" v-model="paymentMethod" class="text-blue-600" />
-                          📱 Thanh toán Online quét mã QR
-                        </span>
-                        <span class="text-[10px] text-slate-450 font-normal">Chuyển khoản / Ví MoMo</span>
-                      </div>
-                      
-                      <div v-if="paymentMethod === 'online'" class="mt-4 pt-3 border-t border-blue-100 text-xs text-slate-700 space-y-3 animate-fade-in flex flex-col items-center">
-                        <span class="text-[10px] text-slate-500 font-bold block mb-1">Hệ thống VietQR Bệnh viện</span>
-                        
-                        <div class="border border-blue-100 bg-white p-3 rounded-xl flex flex-col items-center gap-2.5 shadow-xs w-44">
-                          <div class="relative w-48 h-48 bg-slate-100 border border-slate-200 rounded-sm flex items-center justify-center overflow-hidden">
-                            <img :src="`https://img.vietqr.io/image/VCB-1035214787-compact2.png?amount=${activePrescriptionCosts.total}&addInfo=Thanh toan don thuoc ${activePrescription?.code || ''}`" 
-     alt="Mã QR thanh toán" 
-     class="w-full h-full object-contain" />
-
-
-
-
-
-                            <div v-if="onlinePaymentStatus === 'processing'" class="absolute inset-0 bg-white/80 flex flex-col items-center justify-center gap-1.5">
-                              <span class="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></span>
-                              <span class="text-[8px] text-blue-600 font-black animate-pulse">Checking...</span>
-                            </div>
-                            <div v-else-if="onlinePaymentStatus === 'success'" class="absolute inset-0 bg-emerald-500/90 text-white flex flex-col items-center justify-center font-bold">
-                              <i class="bi bi-check-circle-fill text-2xl animate-bounce"></i>
-                              <span class="text-[9px] uppercase tracking-wider font-black mt-1">Paid!</span>
-                            </div>
-                          </div>
-                          
-                          <div class="text-[10px] text-center font-medium font-mono">
-                            <span v-if="onlinePaymentStatus === 'waiting'" class="text-amber-600 animate-pulse">⏳ Chờ quét mã...</span>
-                            <span v-else-if="onlinePaymentStatus === 'processing'" class="text-blue-600 font-bold">🔍 Đang kiểm tra...</span>
-                            <span v-else class="text-emerald-600 font-black">✓ Thành công!</span>
-                          </div>
-                        </div>
-
-                        <button 
-                          v-if="onlinePaymentStatus !== 'success'"
-                          type="button"
-                          @click="triggerOnlinePaymentScan"
-                          class="mt-2 py-1.5 px-4 bg-blue-600 hover:bg-blue-755 text-white font-bold rounded-lg text-[9px] shadow-xs flex items-center gap-1"
-                        >
-                          ⚡ Mô phỏng quét mã & thanh toán
-                        </button>
-                      </div>
-
-                    </label> -->
-
-
-
                     <!-- 1. Phương thức: Tiền mặt tại quầy -->
 <label class="p-4 border rounded-2xl cursor-pointer flex flex-col justify-between transition-all"
        :class="paymentMethod === 'cash' ? 'bg-blue-50 border-blue-500 text-blue-800 shadow-xs font-bold' : 'border-slate-200 text-slate-600 bg-white hover:bg-slate-50/50'">
@@ -1923,8 +1839,6 @@ onUnmounted(() => {
     <i class="bi bi-arrow-right"></i>
   </button>
 </div>
-
-
                   </div>
                 </div>
               </div>
@@ -2059,157 +1973,24 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- ==================== TAB 2: PATIENT QUEUE BOARD VIEW ==================== -->
-      <div v-else-if="activeMenu === 'queue'" class="space-y-6 animate-fade-in">
-        <div class="bg-white p-4 rounded-2xl border border-blue-100 shadow-2xs">
-          <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
-            <i class="bi bi-megaphone-fill text-blue-600"></i>
-            Màn Hình Thứ Tự Nhận Thuốc Ngoại Trú
-          </h2>
-          <p class="text-xs text-slate-500 mt-0.5">Màn hình giám sát và hiển thị tiến trình gọi tên phát thuốc tự động tại Nhà thuốc.</p>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div class="lg:col-span-8 bg-white p-6 md:p-8 rounded-3xl border border-blue-100 flex flex-col justify-between space-y-6 shadow-md relative overflow-hidden">
-            <div class="absolute top-0 right-0 w-80 h-80 bg-blue-500/5 rounded-full blur-3xl -mr-20 -mt-20"></div>
-
-            <div class="space-y-6 z-10 relative">
-              <span class="text-[9px] font-black tracking-widest bg-blue-50 text-blue-600 border border-blue-100 px-3 py-1 rounded-full uppercase">
-                📢 HỆ THỐNG PHÁT LOA TỰ ĐỘNG (TTS ON)
-              </span>
-
-              <div class="space-y-4">
-                <h3 class="text-slate-600 text-xs font-bold uppercase tracking-wider">Số Thứ Tự Đang Được Gọi:</h3>
-                
-                <div v-if="currentCallingPatient" class="bg-blue-50/60 border border-blue-200 rounded-3xl p-6 md:p-8 text-center space-y-4 shadow-xs">
-                  <div class="animate-bounce inline-block bg-blue-600 text-white font-black text-xs px-4 py-1.5 rounded-full shadow-lg">
-                    XIN MỜI BỆNH NHÂN
-                  </div>
-                  <h1 class="text-3xl md:text-5xl font-black text-blue-700 font-sans tracking-wide">
-                    {{ currentCallingPatient.name }}
-                  </h1>
-                  <div class="flex justify-center items-center gap-8 mt-2">
-                    <div>
-                      <span class="text-[10px] text-slate-500 uppercase block font-bold">Mã Đơn</span>
-                      <span class="font-mono text-lg font-bold text-slate-800">{{ currentCallingPatient.code }}</span>
-                    </div>
-                    <div class="w-px h-8 bg-slate-200"></div>
-                    <div>
-                      <span class="text-[10px] text-slate-500 uppercase block font-bold">Địa Điểm Nhận</span>
-                      <span class="text-base font-black text-blue-700 uppercase">Nhà thuốc bệnh viện</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div v-else class="bg-slate-50 border border-blue-50 rounded-3xl p-16 text-center text-slate-450">
-                  <span class="text-4xl block mb-3 opacity-60">📢</span>
-                  <p class="font-bold text-slate-700">Không có bệnh nhân nào đang được phát loa gọi tên.</p>
-                  <p class="text-[11px] text-slate-450 mt-1">Dược sĩ hãy nhấn "Phát loa gọi tên" trong tab Xử lý đơn thuốc để gọi bệnh nhân tiếp theo.</p>
-                </div>
-              </div>
-            </div>
-
-            <div class="bg-blue-50/80 border border-blue-100/50 p-4 rounded-2xl text-xs text-slate-600 flex items-center gap-2.5 z-10 relative">
-              <span class="text-lg">📢</span>
-              <span><strong>Mẹo nhỏ:</strong> Hệ thống tự động chuyển đổi mã đơn thuốc và gọi tên bệnh nhân bằng tiếng Việt chuẩn thông qua công nghệ Voice Synthesis trên trình duyệt.</span>
-            </div>
-          </div>
-
-          <div class="lg:col-span-4 bg-white p-5 rounded-3xl border border-blue-100 shadow-xs space-y-4">
-            <h3 class="text-xs font-bold text-slate-800 flex items-center justify-between border-b border-blue-50 pb-2">
-              <span>Hàng đợi tiếp nhận lấy thuốc</span>
-              <span class="text-[10px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded-sm font-mono">{{ queueList.length }} ca</span>
-            </h3>
-
-            <div class="space-y-2.5 max-h-[400px] overflow-y-auto pr-1">
-              <div 
-                v-for="item in queueList" 
-                :key="item.code"
-                class="p-3.5 bg-slate-50 border rounded-2xl flex items-center justify-between transition-all"
-                :class="item.status === 'Đang soạn thuốc' ? 'border-blue-400/55 bg-blue-50/60' : 'border-slate-100'"
-              >
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="font-mono text-xs font-bold" :class="item.status === 'Đang soạn thuốc' ? 'text-blue-600' : 'text-slate-650'">
-                      {{ item.code }}
-                    </span>
-                    <span class="text-[8px] font-bold px-1.5 py-0.5 rounded-sm"
-                          :class="item.status === 'Đang soạn thuốc' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'">
-                      {{ item.status === 'Đang soạn thuốc' ? 'Đang soạn' : 'Chờ gọi' }}
-                    </span>
-                  </div>
-                  <h4 class="font-semibold text-slate-800 mt-1 text-xs">{{ item.name }}</h4>
-                </div>
-                <div class="text-right">
-                  <span class="text-[10px] text-slate-450 block font-bold">STT nhận</span>
-                  <span class="font-bold text-slate-700 font-mono text-sm">#{{ item.stt }}</span>
-                </div>
-              </div>
-
-              <div v-if="queueList.length === 0" class="text-center py-16 text-slate-400 text-xs">
-                Không có bệnh nhân chờ nhận thuốc.
-              </div>
-            </div>
-          </div>
-        </div>
+    
+       <div v-else-if="activeMenu === 'queue'">
+        <DuocSiQueue :currentUser="currentUser" />
       </div>
 
-      <!-- ==================== TAB 4: EMPLOYEE CARD & PROFILE ==================== -->
       <div v-else-if="activeMenu === 'profile'">
         <DuocSiProfile :currentUser="currentUser" />
       </div>
 
-      <!-- ==================== TAB 5: REPORTS & CHARTS ==================== -->
-      <div v-else-if="activeMenu === 'reports'" class="space-y-6 animate-fade-in">
-        <div>
-          <h2 class="text-xl font-extrabold text-slate-800">Báo Cáo Hiệu Suất Cấp Phát Thuốc</h2>
-          <p class="text-xs text-slate-500">Báo cáo số lượng thuốc phân phối, doanh thu bán kèm và tiến độ cấp phát thực tế.</p>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-white p-6 rounded-3xl border border-blue-100 shadow-xs space-y-4">
-            <h3 class="text-sm font-bold text-slate-800 border-b border-blue-50 pb-2">Ước tính giá trị thuốc bàn giao</h3>
-            <div class="space-y-3.5 pt-2 text-xs text-slate-700">
-              <div class="flex justify-between border-b border-blue-50 pb-2.5">
-                <span>Số toa thuốc đã cấp hoàn thành:</span>
-                <span class="font-bold text-slate-900 font-mono">{{ summaryStats.totalDispensed }} đơn</span>
-              </div>
-              <div class="flex justify-between border-b border-blue-50 pb-2.5">
-                <span>Doanh thu ngoài từ bán kèm thuốc:</span>
-                <span class="font-bold text-emerald-600 font-mono">{{ (summaryStats.todayRevenue || 0).toLocaleString('vi-VN') }}đ</span>
-              </div>
-
-              <div class="flex justify-between items-center pt-2">
-                <span class="font-bold text-blue-700 uppercase tracking-wider text-xs">Tổng giá trị thuốc đã cấp phát:</span>
-                <span class="font-black text-base text-blue-600 font-mono">
-                  {{ (summaryStats.totalDispensedValue || 0).toLocaleString('vi-VN') }}đ
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div class="bg-white p-6 rounded-3xl border border-blue-100 shadow-xs space-y-4">
-            <h3 class="text-sm font-bold text-slate-800 border-b border-blue-50 pb-2">Top 4 thuốc cấp phát nhiều nhất ngày</h3>
-            
-            <div v-if="summaryStats.topMedicines && summaryStats.topMedicines.length > 0" class="space-y-4.5 pt-2 text-xs">
-              <div v-for="med in summaryStats.topMedicines" :key="med.name" class="space-y-1.5">
-                <div class="flex justify-between font-medium">
-                  <span class="text-slate-750 font-semibold">{{ med.name }}</span>
-                  <span class="text-blue-600 font-bold font-mono">{{ med.qty }} đơn vị ({{ med.percent }}%)</span>
-                </div>
-                <div class="w-full h-3 bg-blue-50 border border-blue-100/50 rounded-full overflow-hidden">
-                  <div class="h-full bg-linear-to-r/srgb from-blue-600 to-blue-400 rounded-full transition-all duration-500" :style="{ width: med.percent + '%' }"></div>
-                </div>
-              </div>
-            </div>
-
-            <div v-else class="text-center py-10 text-slate-400 text-xs">
-              <i class="bi bi-inbox text-3xl block mb-2 opacity-50"></i>
-              Chưa có dữ liệu cấp phát thuốc hoàn thành trong ngày.
-            </div>
-          </div>
-        </div>
+      <div v-else-if="activeMenu === 'reports'">
+        <DuocSiReports :summary-stats="summaryStats" />
       </div>
+
+
+
+
+    
+
 
     </main>
 
