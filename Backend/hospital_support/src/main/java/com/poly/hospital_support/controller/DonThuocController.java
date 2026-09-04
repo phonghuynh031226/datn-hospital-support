@@ -131,6 +131,22 @@ public class DonThuocController {
 
         List<CTDonThuoc> chiTietList = ctDonThuocRepository.findByDonThuocId(id);
 
+        if ("VNPAY".equalsIgnoreCase(request.getPaymentMethod()) || (donThuoc.getNgayThanhToan() != null && "VNPAY".equals(donThuoc.getPhuongThucThanhToan()))) {
+            if (donThuoc.getNgayThanhToan() == null || !"VNPAY".equals(donThuoc.getPhuongThucThanhToan())
+                    || !java.util.Objects.equals(donThuoc.getMaGiaoDich(), request.getMaGiaoDich()))
+                throw new IllegalArgumentException("Đơn thuốc chưa được VNPay xác nhận thanh toán");
+            java.math.BigDecimal expected = java.math.BigDecimal.ZERO;
+            for (CTDonThuoc detail : chiTietList)
+                expected = expected.add(detail.getMedicine().getDonGia().multiply(java.math.BigDecimal.valueOf(detail.getSoLuong())));
+            if (request.getExtraMedicines() != null) for (var extra : request.getExtraMedicines()) {
+                if (extra.getQty() == null || extra.getQty() <= 0) throw new IllegalArgumentException("Số lượng không hợp lệ");
+                Thuoc medicine = thuocRepository.findFirstByTenThuoc(extra.getName()).orElseThrow();
+                expected = expected.add(medicine.getDonGia().multiply(java.math.BigDecimal.valueOf(extra.getQty())));
+            }
+            if (expected.compareTo(donThuoc.getTongTien()) != 0)
+                throw new IllegalArgumentException("Tổng tiền thuốc đã thay đổi so với giao dịch VNPay");
+        }
+
         // 1. Trừ kho cho thuốc trong toa gốc theo lô (FEFO)
         for (CTDonThuoc ct : chiTietList) {
             Thuoc thuoc = ct.getMedicine();
