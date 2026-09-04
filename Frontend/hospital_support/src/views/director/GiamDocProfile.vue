@@ -8,8 +8,7 @@ const API_PROFILE =
 const API_UPLOAD =
   '/cai-dat/upload'
 
-const BACKEND_URL =
-  import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080'
+import { BACKEND_URL } from '../../services/backend'
 const imageVersion = ref(Date.now())
 
 const today = new Date().toLocaleDateString('en-CA')
@@ -52,24 +51,15 @@ function normalizeStoredImagePath(value) {
 
   const imageValue = value.trim()
 
-  if (imageValue.startsWith('/images/')) {
-    return imageValue
-  }
-
-
   if (
     imageValue.startsWith('http://') ||
     imageValue.startsWith('https://')
   ) {
-    try {
-      const url = new URL(imageValue)
+    return imageValue
+  }
 
-      if (url.pathname.startsWith('/images/')) {
-        return url.pathname
-      }
-    } catch {
-      return imageValue
-    }
+  if (imageValue.startsWith('/images/')) {
+    return imageValue
   }
 
   if (imageValue.startsWith('images/')) {
@@ -259,7 +249,7 @@ async function uploadSelectedImage() {
 
     const imagePath = normalizeStoredImagePath(imageUrl)
 
-    if (!imagePath.startsWith('/images/')) {
+    if (!imagePath) {
       throw new Error('Đường dẫn ảnh backend trả về không hợp lệ')
     }
 

@@ -329,18 +329,16 @@ public class NhanVienServiceImpl implements NhanVienService {
         nhanVien.setDiaChi(normalizeText(request.getDiaChi()));
         nhanVien.setNgaySinh(request.getNgaySinh());
         nhanVien.setNgayLam(request.getNgayLam());
-        nhanVien.setAnhNhanVien(normalizeDirectorImagePath(request.getAnhNhanVien()));
+        nhanVien.setAnhNhanVien(normalizeEmployeeImagePath(request.getAnhNhanVien()));
 
         return convertToResponse(nhanVienRepository.save(nhanVien));
     }
 
 
     /**
-     * Ảnh giám đốc trong database chỉ lưu đường dẫn /images/...
-     * Nếu frontend gửi URL đầy đủ do interceptor của api.js,
-     * backend sẽ lấy lại phần path trước khi lưu.
+     * Giữ URL ảnh online, đồng thời hỗ trợ đường dẫn ảnh local cũ.
      */
-    private String normalizeDirectorImagePath(String imageValue) {
+    private String normalizeEmployeeImagePath(String imageValue) {
         String value = normalizeText(imageValue);
 
         if (value == null) {
@@ -360,16 +358,21 @@ public class NhanVienServiceImpl implements NhanVienService {
                 URI uri = URI.create(value);
                 String path = uri.getPath();
 
+                if (uri.getHost() == null || uri.getUserInfo() != null) {
+                    throw new IllegalArgumentException("URL ảnh không hợp lệ");
+                }
+
                 if (path != null && path.startsWith("/images/")) {
                     return path;
                 }
+                return value;
             } catch (IllegalArgumentException ignored) {
                 // Sẽ báo lỗi bên dưới.
             }
         }
 
         throw new RuntimeException(
-                "Ảnh giám đốc phải được lưu bằng đường dẫn /images/..."
+                "Ảnh nhân viên phải là URL HTTP/HTTPS hợp lệ hoặc đường dẫn /images/..."
         );
     }
 
@@ -659,35 +662,7 @@ public class NhanVienServiceImpl implements NhanVienService {
 
 
     private String normalizeStaffImagePath(String imageValue) {
-        String value = normalizeText(imageValue);
-
-        if (value == null) {
-            return null;
-        }
-
-        if (value.startsWith("/images/")) {
-            return value;
-        }
-
-        if (value.startsWith("images/")) {
-            return "/" + value;
-        }
-
-        if (value.startsWith("http://") || value.startsWith("https://")) {
-            try {
-                URI uri = URI.create(value);
-                String path = uri.getPath();
-
-                if (path != null && path.startsWith("/images/")) {
-                    return path;
-                }
-            } catch (IllegalArgumentException ignored) {
-            }
-        }
-
-        throw new RuntimeException(
-                "Ảnh nhân viên phải được lưu bằng đường dẫn /images/..."
-        );
+        return normalizeEmployeeImagePath(imageValue);
     }
 
     // =========================================================
