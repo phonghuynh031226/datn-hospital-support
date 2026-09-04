@@ -32,37 +32,51 @@ public class VNPayServiceImpl implements VNPayService {
     private final LichHenRepository lichHenRepository;
     private final ThanhToanLichHenRepository thanhToanLichHenRepository;
     private final LichHenService lichHenService;
+    private final com.poly.hospital_support.repository.DonThuocRepository donThuocRepository;
+    private final com.poly.hospital_support.repository.CTDonThuocRepository ctDonThuocRepository;
+    private final com.poly.hospital_support.repository.ThuocRepository thuocRepository;
 
     @Override
     @Transactional
     public VNPayResponse createPayment(VNPayRequest request, HttpServletRequest servletRequest) {
-        // 1. Kiểm tra sự tồn tại của lịch hẹn
-        LichHen lichHen = lichHenRepository.findById(request.getLichHenId())
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy lịch hẹn với ID: " + request.getLichHenId()));
-
-        // 2. Luôn lấy số tiền do backend đã lưu khi tạo lịch, không tin số tiền client gửi lên.
-        ThanhToanLichHen thanhToan = thanhToanLichHenRepository
-                .findByLichHen_Id(request.getLichHenId())
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin thanh toán của lịch hẹn"));
-        if (thanhToan.getSoTien() == null || thanhToan.getSoTien().signum() <= 0) {
-            throw new RuntimeException("Khoa khám chưa được cấu hình giá thanh toán hợp lệ");
+        com.poly.hospital_support.entity.DonThuoc prescription = null;
+        LichHen lichHen;
+        ThanhToanLichHen thanhToan = null;
+        long amount;
+        String vnp_TxnRef;
+        if (request.getDonThuocId() != null) {
+            prescription = donThuocRepository.findByIdForUpdate(request.getDonThuocId())
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn thuốc"));
+            if (prescription.getNgayThanhToan() != null || "DA_PHAT_THUOC".equals(prescription.getTrangThai()))
+                throw new IllegalArgumentException("Đơn thuốc đã được thanh toán");
+            java.math.BigDecimal total = prescriptionTotal(prescription.getId(), request.getExtraMedicines());
+            amount = total.longValueExact();
+            vnp_TxnRef = "DT" + prescription.getId() + "_" + System.currentTimeMillis();
+            prescription.setTongTien(total);
+            prescription.setMaGiaoDich(vnp_TxnRef);
+            prescription.setPhuongThucThanhToan("VNPAY");
+            donThuocRepository.save(prescription);
+            lichHen = prescription.getBenhAn().getLichHen();
+        } else {
+            lichHen = lichHenRepository.findById(request.getLichHenId())
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy lịch hẹn"));
+            thanhToan = thanhToanLichHenRepository.findByLichHen_Id(request.getLichHenId())
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thanh toán lịch hẹn"));
+            if (thanhToan.getSoTien() == null || thanhToan.getSoTien().signum() <= 0)
+                throw new IllegalArgumentException("Giá khám không hợp lệ");
+            amount = thanhToan.getSoTien().longValueExact();
+            vnp_TxnRef = "LH" + request.getLichHenId() + "_" + System.currentTimeMillis();
+            thanhToan.setMaGiaoDich(vnp_TxnRef);
+            thanhToan.setNhaCungCap("VNPAY");
+            thanhToanLichHenRepository.save(thanhToan);
         }
-        long amount = thanhToan.getSoTien().longValueExact();
-
-        // 3. Tạo mã giao dịch duy nhất cho VNPay (vnp_TxnRef)
-        String vnp_TxnRef = "LH" + request.getLichHenId() + "_" + System.currentTimeMillis();
-
-        // 4. Khởi tạo hoặc cập nhật thông tin ThanhToanLichHen trong DB
-        thanhToan.setMaGiaoDich(vnp_TxnRef);
-        thanhToan.setNhaCungCap("VNPAY");
-        thanhToanLichHenRepository.save(thanhToan);
 
         // 5. Chuẩn bị các tham số cho VNPay API
         Map<String, String> vnp_Params = new HashMap<>();
         vnp_Params.put("vnp_Version", vnPayConfig.getVnpVersion());
         vnp_Params.put("vnp_Command", vnPayConfig.getVnpCommand());
         vnp_Params.put("vnp_TmnCode", vnPayConfig.getVnpTmnCode());
-        vnp_Params.put("vnp_Amount", String.valueOf(amount * 100)); // VNPay tính bằng đồng (nhân 100)
+        vnp_Params.put("vnp_Amount", String.valueOf(Math.multiplyExact(amount, 100))); // VNPay tính bằng đồng (nhân 100)
         vnp_Params.put("vnp_CurrCode", "VND");
 
         if (request.getBankCode() != null && !request.getBankCode().trim().isEmpty()) {
@@ -164,8 +178,10 @@ public class VNPayServiceImpl implements VNPayService {
         String paymentUrl = vnPayConfig.getVnpPayUrl() + "?" + queryUrl;
 
         // 7. Lưu lại URL thanh toán vào DB
-        thanhToan.setPayUrl(paymentUrl);
-        thanhToanLichHenRepository.save(thanhToan);
+        if (thanhToan != null) {
+            thanhToan.setPayUrl(paymentUrl);
+            thanhToanLichHenRepository.save(thanhToan);
+        }
 
         log.info("Tạo yêu cầu thanh toán VNPay thành công cho lịch hẹn ID: {}, vnp_TxnRef: {}",
                 request.getLichHenId(), vnp_TxnRef);
@@ -181,6 +197,7 @@ public class VNPayServiceImpl implements VNPayService {
     @Override
     @Transactional
     public Map<String, String> handleIpnCallback(Map<String, String> params) {
+        if (params.getOrDefault("vnp_TxnRef", "").startsWith("DT")) return prescriptionCallback(params);
         Map<String, String> response = new HashMap<>();
 
         String vnp_SecureHash = params.get("vnp_SecureHash");
@@ -282,6 +299,12 @@ public class VNPayServiceImpl implements VNPayService {
     @Override
     @Transactional
     public Map<String, Object> handleReturnCallback(Map<String, String> params) {
+        if (params.getOrDefault("vnp_TxnRef", "").startsWith("DT")) {
+            Map<String, String> callback = prescriptionCallback(params);
+            boolean success = ("00".equals(callback.get("RspCode")) || "02".equals(callback.get("RspCode")))
+                    && "00".equals(params.get("vnp_ResponseCode")) && "00".equals(params.get("vnp_TransactionStatus"));
+            return Map.of("success", success, "message", callback.get("Message"));
+        }
         Map<String, Object> result = new HashMap<>();
 
         String vnp_SecureHash = params.get("vnp_SecureHash");
@@ -362,6 +385,50 @@ public class VNPayServiceImpl implements VNPayService {
 
         return result;
 
+    }
+
+    public java.math.BigDecimal prescriptionTotal(Integer id, java.util.List<VNPayRequest.ExtraMedicine> extras) {
+        java.math.BigDecimal total = java.math.BigDecimal.ZERO;
+        for (var detail : ctDonThuocRepository.findByDonThuocId(id))
+            total = total.add(medicineCost(detail.getMedicine(), detail.getSoLuong()));
+        if (extras != null) for (var extra : extras) {
+            var medicine = thuocRepository.findFirstByTenThuoc(extra.getName())
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thuốc mua thêm"));
+            total = total.add(medicineCost(medicine, extra.getQty()));
+        }
+        if (total.signum() <= 0) throw new IllegalArgumentException("Tổng tiền đơn thuốc phải lớn hơn 0");
+        return total;
+    }
+
+    private java.math.BigDecimal medicineCost(com.poly.hospital_support.entity.Thuoc medicine, Integer quantity) {
+        if (medicine == null || medicine.getDonGia() == null || medicine.getDonGia().signum() <= 0
+                || quantity == null || quantity <= 0) throw new IllegalArgumentException("Giá hoặc số lượng thuốc không hợp lệ");
+        return medicine.getDonGia().multiply(java.math.BigDecimal.valueOf(quantity));
+    }
+
+    private Map<String, String> prescriptionCallback(Map<String, String> params) {
+        Map<String, String> fields = new HashMap<>(params);
+        fields.remove("vnp_SecureHash");
+        fields.remove("vnp_SecureHashType");
+        if (!VNPayConfig.hashAllFields(fields, vnPayConfig.getVnpHashSecret()).equalsIgnoreCase(params.get("vnp_SecureHash")))
+            return Map.of("RspCode", "97", "Message", "Invalid Checksum");
+        String ref = params.get("vnp_TxnRef");
+        Integer id;
+        try { id = Integer.valueOf(ref.substring(2).split("_")[0]); }
+        catch (RuntimeException ex) { return Map.of("RspCode", "01", "Message", "Order not Found"); }
+        var order = donThuocRepository.findByIdForUpdate(id).orElse(null);
+        if (order == null || !ref.equals(order.getMaGiaoDich())) return Map.of("RspCode", "01", "Message", "Order not Found");
+        try {
+            if (order.getTongTien().multiply(java.math.BigDecimal.valueOf(100))
+                    .compareTo(new java.math.BigDecimal(params.get("vnp_Amount"))) != 0)
+                return Map.of("RspCode", "04", "Message", "Invalid Amount");
+        } catch (RuntimeException ex) { return Map.of("RspCode", "04", "Message", "Invalid Amount"); }
+        if (order.getNgayThanhToan() != null) return Map.of("RspCode", "02", "Message", "Order already confirmed");
+        if ("00".equals(params.get("vnp_ResponseCode")) && "00".equals(params.get("vnp_TransactionStatus"))) {
+            order.setNgayThanhToan(java.time.LocalDateTime.now());
+            donThuocRepository.save(order);
+        }
+        return Map.of("RspCode", "00", "Message", "Confirm Success");
     }
 
     private void cancelPendingAppointment(ThanhToanLichHen payment) {

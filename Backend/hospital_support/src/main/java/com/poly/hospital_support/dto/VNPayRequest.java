@@ -14,6 +14,15 @@ public class VNPayRequest {
     /** Mã lịch hẹn cần thanh toán */
     private Integer lichHenId;
 
+    private Integer donThuocId;
+    private java.util.List<ExtraMedicine> extraMedicines;
+
+    @Data
+    public static class ExtraMedicine {
+        private String name;
+        private Integer qty;
+    }
+
     /** Số tiền thanh toán (VND). Nếu null, hệ thống tự lấy từ viện phí tạm tính */
     private Long amount;
 
