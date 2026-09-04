@@ -1,7 +1,7 @@
 <script setup>
 
 import { notify as alert, confirmDialog as confirm } from '../../services/notification'
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import axios from '../../services/api'
 
 const props = defineProps({
@@ -32,88 +32,75 @@ const subclinicals = ref({ bloodTest: false, xray: false, ultrasound: false, cts
 const editingPrescriptionCode = ref('')
 
 const medicineDirectory = ref([])
-const shiftStarted = ref(true)
-const shiftData = ref(null)
-
+const shifts = ref([])
+const shiftLoading = ref(true)
+const shiftError = ref('')
+const startingShift = ref(false)
+const currentTime = ref(new Date())
+const timeFormatter = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+})
+const localTime = computed(() => timeFormatter.format(currentTime.value))
+const today = computed(() => localTime.value.slice(0, 10))
+const clockTime = computed(() => localTime.value.slice(11, 16))
+const shiftData = computed(() => {
+  const available = shifts.value.filter(s => s.ngayLam === today.value && s.trangThai !== 'KET_THUC')
+    .sort((a, b) => a.gioBatDau.localeCompare(b.gioBatDau))
+  return available.find(s => clockTime.value >= s.gioBatDau && clockTime.value < s.gioKetThuc)
+    || available.find(s => clockTime.value < s.gioBatDau) || null
+})
+const canStartShift = computed(() => !!shiftData.value && !shiftLoading.value && !shiftError.value
+  && clockTime.value >= shiftData.value.gioBatDau && clockTime.value < shiftData.value.gioKetThuc)
+const shiftStarted = computed(() => canStartShift.value && shiftData.value.trangThai === 'DANG_KHAM')
+const shiftMessage = computed(() => {
+  if (shiftLoading.value) return 'Đang kiểm tra lịch làm việc…'
+  if (shiftError.value) return shiftError.value
+  if (!shiftData.value) return 'Bạn không có ca làm việc còn hiệu lực trong hôm nay.'
+  if (!canStartShift.value) return `Chưa đến giờ làm. ${shiftData.value.tenCa}: ${shiftData.value.gioBatDau} – ${shiftData.value.gioKetThuc}.`
+  return 'Đã đến giờ làm. Xác nhận bắt đầu ca để tiếp nhận bệnh nhân.'
+})
+let shiftTimer
 onMounted(async () => {
-  axios.get('/thuoc')
-    .then(res => {
-      medicineDirectory.value = res.data.map(t => ({
-        name: t.tenThuoc,
-        unit: t.donViTinh,
-        use: '',
-        available: t.soLuongKhaDung
-      }))
-    })
-    .catch(err => console.error('Lỗi tải danh sách thuốc:', err))
-
+  shiftTimer = setInterval(() => { currentTime.value = new Date() }, 1000)
+  axios.get('/thuoc').then(res => {
+    medicineDirectory.value = res.data.map(t => ({ name: t.tenThuoc, unit: t.donViTinh, use: '', available: t.soLuongKhaDung }))
+  }).catch(err => console.error('Lỗi tải danh sách thuốc:', err))
   try {
-    const userJson = localStorage.getItem('currentUser')
-    if (!userJson) return
-    const user = JSON.parse(userJson)
-    const userName = user.hoTen || user.name || ''
-    
-    const resBS = await axios.get('/bac-si')
-    const doc = resBS.data.find(d => d.hoTen === userName || d.taiKhoan?.id === user.id || d.maTaiKhoan === user.id)
-    if (doc) {
-      const resCa = await axios.get(`/ca-lam-viec/doctor/${doc.id}`)
-      if (resCa.data && resCa.data.length > 0) {
-        const now = new Date()
-        const y = now.getFullYear()
-        const m = String(now.getMonth() + 1).padStart(2, '0')
-        const d = String(now.getDate()).padStart(2, '0')
-        const today = `${y}-${m}-${d}`
-        
-        const todayShift = resCa.data.find(s => s.ngayLam === today)
-        if (todayShift) {
-          shiftData.value = todayShift
-          shiftData.value.docId = doc.id
-          if (todayShift.trangThai === 'DANG_KHAM' || todayShift.trangThai === 'HOAN_THANH') {
-            shiftStarted.value = true
-          } else {
-            shiftStarted.value = false
-          }
-        } else {
-          // Bác sĩ có lịch phân ca ngày khác -> Cho phép vào phòng khám trực tiếp
-          shiftData.value = resCa.data[0]
-          shiftData.value.docId = doc.id
-          shiftStarted.value = true
-        }
-      } else {
-        // Chưa có ca làm nào -> Cho phép vào phòng khám trực tiếp
-        shiftStarted.value = true
-      }
-    }
-  } catch(e) {
-    console.error('Lỗi tải ca làm việc:', e)
-    shiftStarted.value = true
+    const user = JSON.parse(localStorage.getItem('currentUser') || 'null')
+    if (!user) throw new Error('Vui lòng đăng nhập lại để kiểm tra ca làm.')
+    const res = await axios.get('/bac-si')
+    const doctor = res.data.find(d => String(d.taiKhoan?.id ?? d.maTaiKhoan) === String(user.id))
+    if (!doctor) throw new Error('Không tìm thấy lịch của tài khoản bác sĩ hiện tại.')
+    const result = await axios.get(`/ca-lam-viec/doctor/${doctor.id}`)
+    shifts.value = result.data
+  } catch (error) {
+    shiftError.value = error.response?.data?.message || error.message || 'Không tải được ca làm. Vui lòng tải lại trang.'
+  } finally {
+    shiftLoading.value = false
   }
 })
+onUnmounted(() => clearInterval(shiftTimer))
 
 async function startShift() {
-  if (!shiftData.value) {
-    shiftStarted.value = true
-    return
-  }
+  currentTime.value = new Date()
+  if (!canStartShift.value || startingShift.value) return
+  const shift = shiftData.value
+  startingShift.value = true
   try {
-    const today = new Date().toISOString().split('T')[0]
-    if (shiftData.value.ngayLam === today && shiftData.value.id) {
-      await axios.put(`/ca-lam-viec/${shiftData.value.id}`, {
-        maBacSi: shiftData.value.maBacSi || shiftData.value.docId,
-        ngayLam: shiftData.value.ngayLam,
-        caLam: shiftData.value.caLam,
-        maPhong: shiftData.value.maPhong || 1,
-        trangThai: 'DANG_KHAM'
-      })
-    }
-    shiftStarted.value = true
-    alert('✅ Đã bắt đầu ca làm! Bạn có thể tiếp nhận và khám bệnh nhân ngay bây giờ.')
-  } catch (err) {
-    console.warn('Lỗi cập nhật ca làm lên backend:', err)
-    shiftStarted.value = false
-    alert(err.response?.data?.message || 'Không thể bắt đầu ca làm. Vui lòng kiểm tra lại thời gian ca trực.')
+    const response = await axios.put(`/ca-lam-viec/${shift.id}`, {
+      maBacSi: shift.maBacSi, ngayLam: shift.ngayLam, caLam: shift.caLam,
+      maPhong: shift.maPhong, trangThai: 'DANG_KHAM'
+    })
+    Object.assign(shift, response.data)
+    alert('Đã bắt đầu ca làm.')
+  } catch (error) {
+    alert(error.response?.data?.message || 'Không thể bắt đầu ca làm.')
+  } finally {
+    startingShift.value = false
   }
 }
+
 
 /* ========== QUEUE COMPUTED ========== */
 const lane1Queue = computed(() => props.bookings.filter(b => b.status === 'Làn 1').sort((a, b) => a.stt - b.stt))
@@ -380,8 +367,8 @@ async function completeExamination() {
       <i class="bi bi-play-circle text-4xl"></i>
     </div>
     <h2 class="text-2xl font-bold text-gray-800 mb-2">Bắt đầu ca làm việc</h2>
-    <p class="text-gray-500 mb-8 max-w-md">Bạn cần xác nhận bắt đầu ca làm việc hiện tại để có thể tiếp nhận và khám bệnh nhân.</p>
-    <button @click="startShift" class="px-8 py-3 bg-sky-600 text-white font-bold rounded-xl hover:bg-sky-700 shadow-lg transition-all flex items-center gap-2">
+    <p class="text-gray-500 mb-8 max-w-md">{{ shiftMessage }}</p>
+    <button @click="startShift" :disabled="!canStartShift || startingShift" class="disabled:opacity-50 disabled:cursor-not-allowed px-8 py-3 bg-sky-600 text-white font-bold rounded-xl hover:bg-sky-700 shadow-lg transition-all flex items-center gap-2">
       <i class="bi bi-power"></i> Bắt đầu ca làm ngay
     </button>
   </div>

@@ -11,8 +11,7 @@ const API_UPLOAD =
 const API_CATEGORIES =
   '/danh-muc-tin-tuc'
 
-const BACKEND_URL =
-  import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080'
+import { BACKEND_URL } from '../../services/backend'
 
 const props = defineProps({
   newsList: {
@@ -271,7 +270,7 @@ async function handleNewsImageFile(event) {
       response.data?.url
     )
 
-    if (!imagePath.startsWith('/images/')) {
+    if (!imagePath) {
       throw new Error(
         'Server không trả về đường dẫn ảnh hợp lệ'
       )
@@ -308,26 +307,19 @@ function normalizeStoredImagePath(value) {
     .replaceAll('\\', '/')
     .replace(/^public\//, '')
 
+  if (
+    imageValue.startsWith('http://') ||
+    imageValue.startsWith('https://')
+  ) {
+    return imageValue
+  }
+
   if (imageValue.startsWith('/images/')) {
     return imageValue
   }
 
   if (imageValue.startsWith('images/')) {
     return `/${imageValue}`
-  }
-
-  if (
-    imageValue.startsWith('http://') ||
-    imageValue.startsWith('https://')
-  ) {
-    try {
-      const url = new URL(imageValue)
-      if (url.pathname.startsWith('/images/')) {
-        return url.pathname
-      }
-    } catch {
-      return imageValue
-    }
   }
 
   return imageValue
@@ -408,8 +400,8 @@ async function saveNews() {
     form.image
   )
 
-  if (!imagePath || !imagePath.startsWith('/images/')) {
-    alert('Tin tức bắt buộc phải có ảnh đại diện được tải lên từ máy.')
+  if (!imagePath) {
+    alert('Tin tức bắt buộc phải có ảnh đại diện.')
     return
   }
 
@@ -809,12 +801,13 @@ onMounted(() => {
 
     <!-- THÊM / SỬA BÀI VIẾT -->
 
+    <Teleport to="body">
     <div
       v-if="showAddNewsModal"
       class="fixed inset-0 bg-black/55 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in"
     >
       <div
-        class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8 animate-fade-in-up space-y-6"
+        class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain p-6 md:p-8 animate-fade-in-up space-y-6"
       >
         <div
           class="flex justify-between items-center border-b pb-4"
@@ -1067,7 +1060,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <div class="flex gap-3 pt-4 border-t">
+          <div class="sticky bottom-0 z-10 flex gap-3 py-4 border-t bg-white">
             <button
               type="button"
               @click="showAddNewsModal = false"
@@ -1296,6 +1289,7 @@ onMounted(() => {
       </div>
     </div>
 
+    </Teleport>
   </div>
 </template>
 

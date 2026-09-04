@@ -1,3 +1,5 @@
+import { WEBSOCKET_URL } from './backend'
+
 /**
  * Lightweight WebSocket STOMP Client for Hospital Support Realtime Notifications
  */
@@ -15,11 +17,8 @@ class RealtimeWebSocketService {
       return;
     }
 
-    const host = window.location.hostname || 'localhost';
-    const wsUrl = `ws://${host}:8080/ws/websocket`;
-
     try {
-      this.socket = new WebSocket(wsUrl);
+      this.socket = new WebSocket(WEBSOCKET_URL);
 
       this.socket.onopen = () => {
         // Send STOMP CONNECT frame

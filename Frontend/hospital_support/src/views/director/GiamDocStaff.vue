@@ -19,8 +19,7 @@ const API_URL =
 const API_UPLOAD_URL =
   '/cai-dat/upload'
 
-const BACKEND_URL =
-  import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080'
+import { BACKEND_URL } from '../../services/backend'
 
 const today = new Date().toISOString().split('T')[0]
 
