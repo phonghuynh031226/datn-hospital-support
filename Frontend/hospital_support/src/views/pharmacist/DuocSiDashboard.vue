@@ -81,17 +81,19 @@ const handleVNPayCallback = async () => {
   const pCode = urlParams.get('prescriptionCode') || urlParams.get('code')
   
   if (vnp_ResponseCode) {
-    if (vnp_ResponseCode === '00') {
+    const verification = await apiClient.get('/vnpay/return', { params: Object.fromEntries([...urlParams].filter(([key]) => key.startsWith('vnp_'))) })
+    if (verification.data.success) {
       const donThuocId = pCode ? pCode.replace('DT-', '').trim() : null
       if (donThuocId) {
         try {
           await apiClient.post(`/don-thuoc/${donThuocId}/xac-nhan`, {
             paymentMethod: 'VNPAY',
             maGiaoDich: urlParams.get('vnp_TxnRef') || urlParams.get('vnp_TransactionNo') || '',
-            extraMedicines: []
+            extraMedicines: JSON.parse(sessionStorage.getItem(`vnpay-extras-${donThuocId}`) || '[]')
           })
         } catch (err) {
-          console.error("Lỗi xác nhận phát thuốc qua VNPay:", err)
+          alert(err.response?.data?.message || err.response?.data || "Đã thanh toán nhưng chưa phát được thuốc. Vui lòng thử xác nhận lại.")
+          return
         }
       }
       alert('Thanh toán đơn thuốc qua VNPay thành công!')
@@ -934,31 +936,7 @@ async function confirmDispenseAndCheckout() {
   
 //thanh toán VNpay
 async function handleVNPayPayment() {
-  try {
-    // Chuẩn bị payload khớp với VNPayRequest ở backend của bạn
-    const payload = {
-      lichHenId: Number(activePrescription.value?.id), // Hoặc mã đơn thuốc tương ứng
-      amount: Number(activePrescriptionCosts.value.total), // Tổng tiền cần thanh toán
-      orderInfo: `Thanh toan don thuoc #${activePrescription.value?.code || activePrescription.value?.id}`,
-      bankCode: "",
-      language: "vn",
-      returnUrl: `${window.location.origin}/duoc-si?prescriptionCode=${encodeURIComponent(activePrescription.value?.code || '')}`
-    };
-
-    // Gọi API tạo URL thanh toán VNPay
-    const response = await apiClient.post('/vnpay/create-payment', payload);
-    
-    // Backend trả về VNPayResponse chứa payUrl
-    if (response.data && response.data.payUrl) {
-      // Chuyển hướng người dùng sang trang thanh toán VNPay
-      window.location.href = response.data.payUrl;
-    } else {
-      alert('Không lấy được đường dẫn thanh toán VNPay!');
-    }
-  } catch (error) {
-    console.error('Lỗi khi tạo thanh toán VNPay:', error);
-    alert('Có lỗi xảy ra khi kết nối cổng thanh toán VNPay.');
-  }
+  return createVNPayPayment()
 }
 
 
@@ -1202,7 +1180,8 @@ const totalAmount = computed(() => {
 const createVNPayPayment = async () => {
   if (!activePrescription.value) return;
   const payload = {
-    lichHenId: Number(activePrescription.value.id), // Đảm bảo ép kiểu số nguyên
+    donThuocId: Number(activePrescription.value.id),
+    extraMedicines: (activePrescription.value.extraMedicines || []).map(item => ({ name: item.name, qty: Number(item.qty) })),
     amount: Number(totalAmount.value),             // Đảm bảo ép kiểu số
     orderInfo: `Thanh toan don thuoc ${activePrescription.value.code || ''}`,
     bankCode: "",
@@ -1216,6 +1195,7 @@ const createVNPayPayment = async () => {
     const response = await axios.post('/vnpay/create-payment', payload);
     const paymentUrl = response.data.paymentUrl || response.data.url;
     if (paymentUrl) {
+      sessionStorage.setItem(`vnpay-extras-${activePrescription.value.id}`, JSON.stringify(payload.extraMedicines));
       window.location.href = paymentUrl;
     } else {
       alert('Không thể tạo liên kết thanh toán VNPay.');
