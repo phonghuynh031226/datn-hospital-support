@@ -224,6 +224,11 @@ public class CaLamViecServiceImpl
                 trangThaiMoi
         );
 
+        if ("DANG_KHAM".equals(trangThaiMoi)) {
+            validateShiftStart(request.getNgayLam(), caLam,
+                    LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")));
+        }
+
         caLamViec.setBacSi(bacSi);
         caLamViec.setNgayLam(
                 request.getNgayLam()
@@ -260,6 +265,17 @@ public class CaLamViecServiceImpl
     // =====================================================
     // KIỂM TRA TRÙNG LỊCH
     // =====================================================
+
+    void validateShiftStart(LocalDate date, String shift, LocalDateTime now) {
+        LocalTime start = "CHIEU".equals(shift) ? LocalTime.of(13, 0) : LocalTime.of(7, 0);
+        LocalTime end = "SANG".equals(shift) ? LocalTime.of(11, 30) : LocalTime.of(17, 0);
+        if (!date.equals(now.toLocalDate()) || now.toLocalTime().isBefore(start)) {
+            throw new IllegalArgumentException("Chưa đến giờ bắt đầu ca làm (" + start + ")");
+        }
+        if (!now.toLocalTime().isBefore(end)) {
+            throw new IllegalArgumentException("Ca làm đã kết thúc");
+        }
+    }
 
     private void validateScheduleConflict(
             Integer maBacSi,

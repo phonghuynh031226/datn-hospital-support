@@ -91,16 +91,15 @@ public class CaiDatHeThongServiceImpl implements CaiDatHeThongService {
         if (value.startsWith("http://") || value.startsWith("https://")) {
             try {
                 URI uri = URI.create(value);
-                String path = uri.getPath();
-                if (path != null && path.startsWith("/images/")) {
-                    return path;
+                if (uri.getHost() != null && !uri.getHost().isBlank()) {
+                    return value;
                 }
             } catch (IllegalArgumentException ignored) {
             }
         }
 
-        throw new RuntimeException(
-                fieldName + " phải được lưu bằng đường dẫn /images/..."
+        throw new IllegalArgumentException(
+                fieldName + " phải là URL HTTP/HTTPS hợp lệ hoặc đường dẫn /images/..."
         );
     }
 

@@ -15,8 +15,7 @@ const API_CONTACT =
 const API_INTRO =
 '/gioi-thieu'
 
-const BACKEND_URL =
-  import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080'
+import { BACKEND_URL } from '../../services/backend'
 
 const props = defineProps({
   systemConfig: {
@@ -122,27 +121,19 @@ function normalizeStoredImagePath(value) {
     .trim()
     .replaceAll('\\', '/')
 
+  if (
+    imageValue.startsWith('http://') ||
+    imageValue.startsWith('https://')
+  ) {
+    return imageValue
+  }
+
   if (imageValue.startsWith('/images/')) {
     return imageValue
   }
 
   if (imageValue.startsWith('images/')) {
     return `/${imageValue}`
-  }
-
-  if (
-    imageValue.startsWith('http://') ||
-    imageValue.startsWith('https://')
-  ) {
-    try {
-      const url = new URL(imageValue)
-
-      if (url.pathname.startsWith('/images/')) {
-        return url.pathname
-      }
-    } catch {
-      return imageValue
-    }
   }
 
   return imageValue
@@ -199,26 +190,32 @@ function normalizeMapEmbed(value) {
 
 function validateImage(file) {
   if (!file) {
-    return false
+    throw new Error('Vui lòng chọn file ảnh.')
   }
 
-  if (!file.type.startsWith('image/')) {
-    alert('Vui lòng chọn đúng định dạng hình ảnh.')
-    return false
+  if (
+    !file.type ||
+    !file.type.startsWith('image/')
+  ) {
+    throw new Error(
+      'File không hợp lệ. Vui lòng chọn định dạng ảnh.'
+    )
   }
 
   const maxSize = 5 * 1024 * 1024
 
   if (file.size > maxSize) {
-    alert('Dung lượng ảnh không được vượt quá 5MB.')
-    return false
+    throw new Error(
+      'Kích thước ảnh vượt quá giới hạn cho phép (5MB).'
+    )
   }
-
-  return true
 }
 
 async function uploadImage(file, type, key) {
-  if (!validateImage(file)) {
+  try {
+    validateImage(file)
+  } catch (error) {
+    alert(error.message)
     return
   }
 
@@ -247,7 +244,7 @@ async function uploadImage(file, type, key) {
       response.data.url
     )
 
-    if (!imagePath.startsWith('/images/')) {
+    if (!imagePath) {
       throw new Error('Server trả về đường dẫn ảnh không hợp lệ')
     }
 
