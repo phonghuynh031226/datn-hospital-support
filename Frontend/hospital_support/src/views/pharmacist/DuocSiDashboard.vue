@@ -588,6 +588,7 @@ async function confirmDispenseAndCheckout() {
     const payload = {
       paymentMethod: paymentMethod.value,
       extraMedicines: extraMedicinesPayload,
+
       totalAmount: activePrescriptionCosts.value.total
     }
     await apiClient.post(`/don-thuoc/${activePrescription.value.id}/xac-nhan`, payload)
@@ -600,6 +601,7 @@ async function confirmDispenseAndCheckout() {
     const errorMsg = error.response?.data?.message || error.response?.data || 'Không thể thực hiện phát thuốc'
     alert('Có lỗi xảy ra: ' + errorMsg)
   }
+
 }
 
 const activePrescriptionCosts = computed(() => {
@@ -748,6 +750,7 @@ function submitReplacementRequest() {
   showReplaceModal.value = false
 }
 
+
 function syncQueueList() {
   queueList.value = prescriptions.value
     .filter(p => p.status === 'Chờ gọi tên' || p.status === 'Đang soạn thuốc')
@@ -757,6 +760,7 @@ function syncQueueList() {
       status: p.status,
       stt: p.stt || p.id || (idx + 1)
     }))
+
 }
 
 // ==================== LIFECYCLE ====================

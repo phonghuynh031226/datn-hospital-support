@@ -24,13 +24,14 @@ Tailwind 4 requires modern browsers: Safari 16.4+, Chrome 111+, or Firefox 128+.
 
 - Set Root Directory to `Frontend/hospital_support` and use Node.js 24.
 - `vercel.json` sets the Vite build command and `dist` output directory.
-- Leave `VITE_BACKEND_URL` unset to call `/api` through the Vercel rewrite to Railway. Remove any old value pointing to localhost, then redeploy.
+- Production always calls `/api` through the Vercel rewrite to Railway so login cookies stay on the frontend origin. `VITE_BACKEND_URL` only overrides the backend during local development; remove obsolete production values to avoid confusion.
 - Realtime connects directly to Railway over WSS. Set `VITE_WS_URL` if the backend WebSocket address changes.
 - If the Railway hostname changes, update both the API rewrite in `vercel.json` and the production WebSocket URL in `src/services/backend.js` (or set `VITE_WS_URL`).
 - Cloudinary image URLs load directly; the old `/images` proxy has been removed.
 - Vue Router routes fall back to `index.html`, including when refreshing a nested page.
 - On Railway, configure the backend port using `SERVER_PORT` to match the public service target port, or restore `server.port=${PORT:8080}` when using Railway's `PORT` variable. Configure database, mail, Cloudinary and VNPay environment variables there. VNPay return/IPN URLs must point to the deployed frontend/backend instead of localhost.
 - Verify login/session persistence, a nested-route refresh, image upload and realtime updates after deployment. A local production build does not verify the remote Railway service.
+- After deploying this proxy configuration, log in again to create a session cookie on the frontend domain. In DevTools Network, confirm login and protected API requests use `https://datn.phonghuynh.dev/api/...`, and that subsequent requests include `JSESSIONID`.
 
 ## Verification
 

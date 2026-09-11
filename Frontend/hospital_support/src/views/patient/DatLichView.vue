@@ -29,12 +29,7 @@ const form = ref({
 })
 
 // Editing state
-const isEditing = ref(false)
-const editingBookingId = ref(null)
 
-// AI Suggestion State
-const aiSuggestedDept = ref('')
-const aiConfidence = ref(0)
 
 // UI state
 const showConfirmModal = ref(false)
@@ -183,17 +178,6 @@ onMounted(async () => {
   await loadBookings()
   await loadMedicalHistory()
 
-  // Check query params for edit
-  const urlParams = new URLSearchParams(window.location.search)
-  const editId = urlParams.get('edit')
-  if (editId) {
-    setTimeout(() => {
-      const b = bookingHistory.value.find(item => item.id == editId)
-      if (b) {
-        startReschedule(b)
-      }
-    }, 500)
-  }
 })
 
 async function loadBookings() {
@@ -209,8 +193,7 @@ async function loadBookings() {
 const hasPendingBooking = computed(() => {
   if (!bookingHistory.value || bookingHistory.value.length === 0) return false
   return bookingHistory.value.some(b => 
-    (b.trangThai === 'CHO_XAC_NHAN' || b.status === 'CHO_XAC_NHAN') && 
-    (!isEditing.value || b.id !== editingBookingId.value)
+    (b.trangThai === 'CHO_XAC_NHAN' || b.status === 'CHO_XAC_NHAN')
   )
 })
 
@@ -368,84 +351,37 @@ function mapStatusText(status) {
   return status
 }
 
-function startReschedule(b) {
-  isEditing.value = true
-  editingBookingId.value = b.id
-  
-  form.value.doctor = b.doctorId
-  form.value.date = b.ngayHen
-  form.value.timeSlot = b.khungGio
-  form.value.bookingType = 'Tái khám'
-  
-  const element = document.getElementById('booking-form-section')
-  if (element) {
-    element.scrollIntoView({ behavior: 'smooth' })
-  }
+// Gợi ý theo từ khóa; chỉ hiển thị khoa có trong dữ liệu hệ thống.
+const departmentKeywords = [
+  { department: 'tim mach', keywords: ['tim', 'nguc', 'huyet ap', 'hoi hop'] },
+  { department: 'nhi', keywords: ['tre em', 'em be', 'con toi', 'chau', 'so sinh'] },
+  { department: 'noi tong quat', keywords: ['dau dau', 'da day', 'dau bung', 'tieu hoa', 'ho', 'sot'] },
+  { department: 'ngoai tong quat', keywords: ['gay', 'chan thuong', 'mo', 'xuong', 'khop'] },
+  { department: 'da lieu', keywords: ['ngua', 'noi ban', 'mun', 'di ung', 'viem da'] },
+  { department: 'tai mui hong', keywords: ['dau tai', 'u tai', 'mui', 'hong', 'xoang'] }
+]
+function normalizeKeyword(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
 }
-
-function cancelEditing() {
-  isEditing.value = false
-  editingBookingId.value = null
-  form.value.doctor = ''
-  form.value.date = ''
-  form.value.timeSlot = ''
-  form.value.department = ''
-  form.value.symptoms = ''
-  selectedMedicalRecordId.value = ''
+function containsPhrase(text, phrase) {
+  return (` ${text} `).includes(` ${phrase} `)
 }
-
-// AI Symptom analysis
-watch(() => form.value.symptoms, (newVal) => {
-  if (form.value.bookingType !== 'Khám mới' || isEditing.value) return
-  if (!newVal || newVal.trim().length < 5) {
-    aiSuggestedDept.value = ''
-    aiConfidence.value = 0
-    return
-  }
-  
-  const val = newVal.toLowerCase()
-  let suggested = ''
-  let confidence = 0
-  
-  if (val.includes('ngực') || val.includes('tim') || val.includes('huyết áp') || val.includes('mạch') || val.includes('hồi hộp')) {
-    suggested = 'Tim mạch'
-    confidence = 92
-  }
-  else if (val.includes('mắt') || val.includes('nhìn') || val.includes('mờ') || val.includes('cận') || val.includes('giác mạc')) {
-    suggested = 'Mắt'
-    confidence = 95
-  }
-  else if (val.includes('trẻ') || val.includes('bé') || val.includes('con tôi') || val.includes('cháu') || val.includes('sơ sinh')) {
-    suggested = 'Nhi khoa'
-    confidence = 88
-  }
-  else if (val.includes('thai') || val.includes('bầu') || val.includes('sinh') || val.includes('phụ khoa')) {
-    suggested = 'Sản phụ khoa'
-    confidence = 90
-  }
-  else if (val.includes('gãy') || val.includes('chấn thương') || val.includes('mổ') || val.includes('khớp') || val.includes('xương')) {
-    suggested = 'Ngoại khoa'
-    confidence = 85
-  }
-  else if (val.includes('dạ dày') || val.includes('bụng') || val.includes('tiêu hóa') || val.includes('ho') || val.includes('sốt')) {
-    suggested = 'Nội tổng quát'
-    confidence = 80
-  }
-  
-  if (suggested) {
-    aiSuggestedDept.value = suggested
-    aiConfidence.value = confidence
-    const found = departmentList.value.find(d => d.tenKhoa.toLowerCase().includes(suggested.toLowerCase()))
-    if (found) {
-      form.value.department = found.id
-      onDepartmentChange()
-    }
-  } else {
-    aiSuggestedDept.value = ''
-    aiConfidence.value = 0
-  }
+const suggestedDepartments = computed(() => {
+  if (form.value.bookingType !== 'Khám mới') return []
+  const symptoms = normalizeKeyword(form.value.symptoms)
+  if (!symptoms) return []
+  return departmentList.value.filter(department => {
+    const name = normalizeKeyword(department.tenKhoa)
+    return departmentKeywords.some(rule => containsPhrase(name, rule.department)
+      && rule.keywords.some(keyword => containsPhrase(symptoms, keyword)))
+  })
 })
-
+function selectSuggestedDepartment(department) {
+  if (form.value.department === department.id) return
+  form.value.department = department.id
+  onDepartmentChange()
+}
 function triggerSubmit() {
   hideAlert()
   if (!isLoggedIn.value) {
@@ -454,7 +390,7 @@ function triggerSubmit() {
     return
   }
 
-  if (hasPendingBooking.value && !isEditing.value) {
+  if (hasPendingBooking.value) {
     showAlert('Bạn đang có lịch hẹn chờ xác nhận. Vui lòng hoàn tất thanh toán hoặc hủy lịch hẹn cũ trước khi đặt lịch mới!', 'error')
     return
   }
@@ -467,31 +403,19 @@ function triggerSubmit() {
       return
     }
   } else {
-    if (isEditing.value) {
-      if (!f.fullName || !f.phone || !f.doctor || !f.date || !f.timeSlot) {
-        showAlert('Vui lòng nhập đầy đủ các trường thông tin bắt buộc (*)!', 'error')
-        return
-      }
-    } else {
       if (!f.fullName || !f.phone || !selectedMedicalRecordId.value || !f.doctor || !f.date || !f.timeSlot) {
         showAlert('Vui lòng chọn lịch sử khám và điền đầy đủ các thông tin bắt buộc (*)!', 'error')
         return
       }
-    }
   }
   showConfirmModal.value = true
 }
 
 const isSubmitting = ref(false)
 const tempBookingData = ref(null)
-const isRedirectingToMomo = ref(false)
+const isRedirectingToVNPay = ref(false)
 
-async function confirmBooking() {
-  if (isSubmitting.value) return
-  isSubmitting.value = true
-  showConfirmModal.value = false
-  hideAlert()
-  
+function buildBookingPayload() {
   let docId = form.value.doctor || null
   let symptomsText = form.value.bookingType === 'Khám mới' ? (form.value.symptoms || 'Khám tổng quát định kỳ') : 'Khám tổng quát định kỳ'
   
@@ -501,12 +425,11 @@ async function confirmBooking() {
       symptomsText += " | Bác sĩ bất kỳ (Lựa chọn hệ thống tự phân)"
     } else {
       showAlert('Vui lòng chọn bác sĩ khám khi tái khám!', 'error')
-      isSubmitting.value = false
-      return
+      return null
     }
   }
   
-  const requestBody = {
+  return {
     patientId: currentUser.value.id,
     doctorId: docId,
     departmentId: form.value.department,
@@ -516,51 +439,56 @@ async function confirmBooking() {
     phuongThucThanhToan: form.value.paymentMethod === 'Online' ? 'ONLINE' : 'TAI_QUAY'
   }
   
+}
+
+
+async function redirectBookingToVNPay(newBooking) {
+  tempBookingData.value = newBooking
+  showPaymentQRModal.value = true
+  isRedirectingToVNPay.value = true
+
   try {
-    let res;
-    if (isEditing.value) {
-      res = await axios.put(`/lich-hen/${editingBookingId.value}`, requestBody)
-      const updatedBooking = res.data
-      activeBookingResult.value = updatedBooking
-      showAlert('Cập nhật lịch hẹn khám thành công!', 'success')
-      isEditing.value = false
-      editingBookingId.value = null
-      resetForm()
-      await loadBookings()
+    const doctorName = getDoctorName(form.value.doctor)
+    const vnpayRes = await axios.post('/vnpay/create-payment', {
+      lichHenId: newBooking.id,
+      orderInfo: `Thanh toan tam ung kham benh - ${doctorName} - Ngay ${form.value.date}`
+    })
+
+    if ((vnpayRes.data.code === '00' || vnpayRes.data.code === 0) && vnpayRes.data.paymentUrl) {
+      window.location.href = vnpayRes.data.paymentUrl
     } else {
-      res = await axios.post('/lich-hen', requestBody)
-      const newBooking = res.data
-      await loadBookings()
-      
-      if (form.value.paymentMethod === 'Online') {
-        tempBookingData.value = newBooking
-        showPaymentQRModal.value = true
-        isRedirectingToMomo.value = true
-
-        try {
-          const doctorName = getDoctorName(form.value.doctor)
-          const vnpayRes = await axios.post('/vnpay/create-payment', {
-            lichHenId: newBooking.id,
-            orderInfo: `Thanh toan tam ung kham benh - ${doctorName} - Ngay ${form.value.date}`
-          })
-
-          if ((vnpayRes.data.code === '00' || vnpayRes.data.code === 0) && vnpayRes.data.paymentUrl) {
-            window.location.href = vnpayRes.data.paymentUrl
-          } else {
-            isRedirectingToMomo.value = false
-            showPaymentQRModal.value = false
-            showAlert('Không thể khởi tạo thanh toán VNPay: ' + (vnpayRes.data.message || 'Lỗi không xác định'), 'error')
-          }
-        } catch (vnpayErr) {
-          isRedirectingToMomo.value = false
-          showPaymentQRModal.value = false
-          showAlert('Lỗi kết nối cổng thanh toán VNPay!', 'error')
-        }
-      } else {
-        activeBookingResult.value = newBooking
-        showAlert('Đặt lịch thành công! Vui lòng thanh toán viện phí tại quầy tiếp đón khi đến khám.', 'success')
-      }
+      isRedirectingToVNPay.value = false
+      showPaymentQRModal.value = false
+      showAlert('Không thể khởi tạo thanh toán VNPay: ' + (vnpayRes.data.message || 'Lỗi không xác định'), 'error')
     }
+  } catch (vnpayErr) {
+    isRedirectingToVNPay.value = false
+    showPaymentQRModal.value = false
+    showAlert('Lỗi kết nối cổng thanh toán VNPay!', 'error')
+  }
+}
+
+async function createNewBooking(requestBody) {
+  const { data: newBooking } = await axios.post('/lich-hen', requestBody)
+  await loadBookings()
+  if (requestBody.phuongThucThanhToan === 'ONLINE') {
+    await redirectBookingToVNPay(newBooking)
+  } else {
+    activeBookingResult.value = newBooking
+    showAlert('Đặt lịch thành công! Vui lòng thanh toán viện phí tại quầy tiếp đón khi đến khám.', 'success')
+  }
+}
+
+async function confirmBooking() {
+  if (isSubmitting.value) return
+  isSubmitting.value = true
+  showConfirmModal.value = false
+  hideAlert()
+
+  try {
+    const requestBody = buildBookingPayload()
+    if (!requestBody) return
+    await createNewBooking(requestBody)
   } catch (err) {
     showAlert(err.response?.data?.message || 'Đã xảy ra lỗi khi tạo lịch khám!', 'error')
   } finally {
@@ -573,8 +501,6 @@ function resetForm() {
   form.value.doctor = ''
   form.value.date = ''
   form.value.timeSlot = ''
-  isEditing.value = false
-  editingBookingId.value = null
   selectedMedicalRecordId.value = ''
   form.value.symptoms = ''
   form.value.department = ''
@@ -592,7 +518,7 @@ function resetForm() {
           <i class="bi bi-calendar2-check text-emerald-300"></i> Đặt Lịch Khám Trực Tuyến
         </div>
         <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight text-white mb-3">
-          {{ isEditing ? 'Cập Nhật Lịch Hẹn Khám' : 'Đăng Ký Khám Bệnh Trực Tuyến' }}
+          Đăng Ký Khám Bệnh Trực Tuyến
         </h1>
         <p class="text-sm md:text-base/6 text-primary-100/90 max-w-xl mx-auto leading-relaxed">
           Đăng ký lịch khám ưu tiên, chọn bác sĩ chuyên khoa và khung giờ linh hoạt mà không cần chờ đợi.
@@ -704,17 +630,11 @@ function resetForm() {
         
         <!-- Form Title Header -->
         <div class="flex justify-between items-center border-b border-slate-100 pb-4">
-          <h2 v-if="!isEditing" class="text-xl font-bold text-slate-800 flex items-center gap-2">
+          <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
             <div class="w-8 h-8 rounded-lg bg-primary-50 text-primary-700 flex items-center justify-center text-base">
               <i class="bi bi-calendar-plus"></i>
             </div>
             Thông Tin Đăng Ký Khám
-          </h2>
-          <h2 v-else class="text-xl font-bold text-indigo-700 flex items-center gap-2">
-            <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center text-base">
-              <i class="bi bi-pencil-square"></i>
-            </div>
-            Sửa Lịch Hẹn (LH-{{ editingBookingId }})
           </h2>
         </div>
 
@@ -727,7 +647,7 @@ function resetForm() {
         </div>
 
         <!-- Pending Booking Warning Banner -->
-        <div v-if="hasPendingBooking && !isEditing" class="bg-linear-to-r/srgb from-amber-50 to-orange-50 border border-amber-300/80 text-amber-950 p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+        <div v-if="hasPendingBooking" class="bg-linear-to-r/srgb from-amber-50 to-orange-50 border border-amber-300/80 text-amber-950 p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
           <div class="flex items-start gap-3">
             <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 text-lg shadow-xs">
               <i class="bi bi-clock-history"></i>
@@ -842,7 +762,7 @@ function resetForm() {
             </h3>
 
             <!-- Booking Type & Payment Method Selectors -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" v-if="!isEditing">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <span class="block text-xs font-bold text-slate-700 mb-1">Loại hình khám bệnh</span>
                 <div class="flex gap-2">
@@ -850,7 +770,7 @@ function resetForm() {
                     v-for="type in (isLoggedIn ? ['Khám mới', 'Tái khám'] : ['Khám mới'])"
                     :key="type"
                     type="button"
-                    @click="form.bookingType = type; isEditing = false"
+                    @click="form.bookingType = type"
                     class="flex-1 py-2.5 border rounded-xl text-xs font-bold transition-all"
                     :class="form.bookingType === type 
                       ? 'bg-emerald-50 border-emerald-500 text-emerald-700 shadow-2xs' 
@@ -881,10 +801,10 @@ function resetForm() {
               </div>
             </div>
 
-            <!-- Symptoms Input (AI Assistant) -->
-            <div v-if="form.bookingType === 'Khám mới' && !isEditing">
+            <!-- Symptoms Input -->
+            <div v-if="form.bookingType === 'Khám mới'">
               <label for="booking-symptoms" class="block text-xs font-bold text-slate-700 mb-1">
-                Mô tả triệu chứng / Lý do đi khám <span class="text-slate-400 font-normal">(Trí tuệ AI sẽ tự gợi ý khoa)</span>
+                Mô tả triệu chứng / Lý do đi khám
               </label>
               <textarea
                 id="booking-symptoms"
@@ -894,18 +814,21 @@ function resetForm() {
                 class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 resize-none"
               ></textarea>
 
-              <!-- AI Suggestion Badge -->
-              <div v-if="aiSuggestedDept" class="mt-2 bg-linear-to-r/srgb from-primary-50 to-blue-50 border border-primary-200/80 rounded-xl p-3 flex items-center justify-between animate-fade-in text-xs">
-                <div class="flex items-center gap-2">
-                  <span class="w-6 h-6 rounded-full bg-primary-700 text-white flex items-center justify-center text-xs font-bold">🤖</span>
-                  <span class="text-slate-700">Gợi ý khoa khám phù hợp: <strong class="text-primary-800 text-sm font-bold underline">{{ aiSuggestedDept }}</strong></span>
+              <div v-if="suggestedDepartments.length" class="mt-3 rounded-xl border border-sky-100 bg-sky-50 p-3 text-xs" aria-live="polite">
+                <p class="mb-2 font-medium text-slate-600">Khoa liên quan đến từ khóa bạn nhập:</p>
+                <div class="flex flex-wrap gap-2">
+                  <button v-for="department in suggestedDepartments" :key="department.id" type="button"
+                    @click="selectSuggestedDepartment(department)"
+                    :aria-pressed="form.department === department.id"
+                    class="rounded-lg border px-3 py-2 font-semibold transition-colors"
+                    :class="form.department === department.id ? 'border-sky-600 bg-sky-600 text-white' : 'border-sky-200 bg-white text-sky-700 hover:bg-sky-100'">
+                    {{ department.tenKhoa }}
+                  </button>
                 </div>
-                <span class="text-[11px] text-primary-600 font-semibold">Độ tin cậy: {{ aiConfidence }}%</span>
               </div>
             </div>
-
             <!-- Department Select -->
-            <div v-if="form.bookingType === 'Khám mới' && !isEditing">
+            <div v-if="form.bookingType === 'Khám mới'">
               <label for="booking-dept" class="block text-xs font-bold text-slate-700 mb-1">
                 Khoa khám chuyên khoa <span class="text-red-500">*</span>
               </label>
@@ -922,7 +845,7 @@ function resetForm() {
             </div>
 
             <!-- Medical Record Select for Re-examination -->
-            <div v-if="form.bookingType === 'Tái khám' && !isEditing">
+            <div v-if="form.bookingType === 'Tái khám'">
               <label for="medical-record" class="block text-xs font-bold text-slate-700 mb-1">
                 Chọn bệnh án cũ để tái khám <span class="text-red-500">*</span>
               </label>
@@ -941,18 +864,17 @@ function resetForm() {
             </div>
 
             <!-- Doctor Select -->
-            <div v-if="form.bookingType === 'Khám mới' || (isEditing && form.bookingType !== 'Tái khám')">
+            <div v-if="form.bookingType === 'Khám mới'">
               <label for="booking-doc" class="block text-xs font-bold text-slate-700 mb-1">
-                Bác sĩ phụ trách <span v-if="isEditing" class="text-red-500">*</span>
+                Bác sĩ phụ trách
               </label>
               <select
                 id="booking-doc"
                 v-model="form.doctor"
-                :required="isEditing"
                 class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-slate-50/50 font-medium text-slate-800"
               >
-                <option v-if="!isEditing" value="">-- Bác sĩ bất kỳ theo lịch trực --</option>
-                <option v-else value="" disabled>-- Chọn bác sĩ --</option>
+                <option value="">-- Bác sĩ bất kỳ theo lịch trực --</option>
+                
                 <option v-for="doc in doctorList" :key="doc.id" :value="doc.id">
                   {{ doc.hoTen }}
                 </option>
@@ -1034,21 +956,13 @@ function resetForm() {
           <div class="pt-4 border-t border-slate-100 space-y-3">
             <button
               type="submit"
-              :disabled="hasPendingBooking && !isEditing"
+              :disabled="hasPendingBooking"
               class="w-full btn-primary py-3.5! text-sm! rounded-xl! shadow-md flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-slate-400"
             >
-              <i class="bi" :class="isEditing ? 'bi-check-circle-fill' : 'bi-calendar-check-fill'"></i>
-              {{ isEditing ? 'Cập Nhật Lịch Hẹn' : (hasPendingBooking ? 'Đang có lịch hẹn chờ xác nhận' : 'Xác Nhận Đăng Ký Đặt Lịch') }}
+              <i class="bi bi-calendar-check-fill"></i>
+              {{ hasPendingBooking ? 'Đang có lịch hẹn chờ xác nhận' : 'Xác Nhận Đăng Ký Đặt Lịch' }}
             </button>
 
-            <button
-              v-if="isEditing"
-              type="button"
-              @click="cancelEditing"
-              class="w-full py-2.5 border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold rounded-xl text-xs transition-colors"
-            >
-              Hủy chỉnh sửa
-            </button>
           </div>
 
         </form>
@@ -1131,13 +1045,13 @@ function resetForm() {
           </p>
         </div>
 
-        <div v-if="isRedirectingToMomo" class="flex flex-col items-center gap-2">
+        <div v-if="isRedirectingToVNPay" class="flex flex-col items-center gap-2">
           <div class="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
           <p class="text-xs text-blue-600 font-semibold">Đang chuyển sang ứng dụng thanh toán...</p>
         </div>
 
         <button
-          v-if="!isRedirectingToMomo"
+          v-if="!isRedirectingToVNPay"
           @click="showPaymentQRModal = false; tempBookingData = null"
           class="w-full py-2.5 border border-slate-200 rounded-xl font-bold text-slate-500 hover:bg-slate-50 text-xs"
         >

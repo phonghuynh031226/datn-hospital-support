@@ -10,7 +10,6 @@ public interface LichHenService {
     List<LichHenResponse> getAppointmentsByPatientId(Integer patientId);
     LichHenResponse cancelAppointment(Integer id);
     LichHenResponse confirmPayment(Integer id);
-    LichHenResponse updateAppointment(Integer id, LichHenRequest request);
     LichHenResponse checkInAppointment(Integer id);
     List<LichHenResponse> getTodayAppointments();
     LichHenResponse updateLichHenStatus(Integer id, String status);

@@ -75,15 +75,6 @@ public class LichHenController {
         return ResponseEntity.ok(service.getTodayAppointments());
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<?> updateAppointment(@PathVariable Integer id, @RequestBody LichHenRequest request) {
-        try {
-            LichHenResponse response = service.updateAppointment(id, request);
-            return ResponseEntity.ok(response);
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
-        }
-    }
 
     @PutMapping("/{id}/status")
     public ResponseEntity<?> updateLichHenStatus(@PathVariable Integer id, @RequestParam String status) {

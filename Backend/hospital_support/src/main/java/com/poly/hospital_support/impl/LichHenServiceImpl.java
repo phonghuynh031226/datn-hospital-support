@@ -206,6 +206,20 @@ public class LichHenServiceImpl implements LichHenService {
     @Override
     @Transactional
     public LichHenResponse createAppointment(LichHenRequest request) {
+        BenhNhan bn = resolveBookingPatient(request);
+        NhanVien nv = resolveBookingDoctor(request);
+        Khoa khoa = resolveBookingDepartment(request);
+        validateNewBooking(request, bn, nv);
+
+        LichHen lh = saveNewAppointment(request, bn, nv);
+        saveAppointmentPayment(request, lh, khoa);
+
+        LichHenResponse resp = mapToResponse(lh);
+        wsNotificationService.notifyAppointmentChange("APPOINTMENT_CREATED", resp);
+        return resp;
+    }
+
+    private BenhNhan resolveBookingPatient(LichHenRequest request) {
         AuthResponse account = currentAccount();
         if (isPatient(account)) request.setPatientId(account.getId());
         BenhNhan bn = benhNhanRepository.findById(request.getPatientId())
@@ -216,12 +230,20 @@ public class LichHenServiceImpl implements LichHenService {
             throw new RuntimeException("Bạn đang có lịch hẹn đang chờ xác nhận. Vui lòng hoàn tất thanh toán hoặc hủy lịch hẹn cũ trước khi đặt lịch mới!");
         }
 
+        return bn;
+    }
+
+    private NhanVien resolveBookingDoctor(LichHenRequest request) {
         NhanVien nv = null;
         if (request.getDoctorId() != null && request.getDoctorId() > 0) {
             nv = nhanVienRepository.findById(request.getDoctorId())
                     .orElseGet(() -> nhanVienRepository.findByTaiKhoanId(request.getDoctorId()).orElse(null));
         }
 
+        return nv;
+    }
+
+    private Khoa resolveBookingDepartment(LichHenRequest request) {
         if (request.getDepartmentId() == null) {
             throw new RuntimeException("Vui lòng chọn khoa khám!");
         }
@@ -230,6 +252,10 @@ public class LichHenServiceImpl implements LichHenService {
         if (khoa.getGiaKham() == null || khoa.getGiaKham().signum() < 0) {
             throw new RuntimeException("Khoa khám chưa được cấu hình giá hợp lệ!");
         }
+        return khoa;
+    }
+
+    private void validateNewBooking(LichHenRequest request, BenhNhan bn, NhanVien nv) {
         if (nv != null) {
             boolean doctorBelongsToDepartment = bacSiKhoaRepository.findByNhanVienId(nv.getId()).stream()
                     .anyMatch(item -> item.getKhoa() != null
@@ -250,6 +276,9 @@ public class LichHenServiceImpl implements LichHenService {
             throw new RuntimeException("Bạn đã có một lịch khám vào khung giờ " + request.getKhungGio() + " ngày " + request.getNgayHen() + "!");
         }
 
+    }
+
+    private LichHen saveNewAppointment(LichHenRequest request, BenhNhan bn, NhanVien nv) {
         LichHen lh = LichHen.builder()
                 .benhNhan(bn)
                 .bacSi(nv)
@@ -262,6 +291,10 @@ public class LichHenServiceImpl implements LichHenService {
 
         lh = lichHenRepository.save(lh);
 
+        return lh;
+    }
+
+    private void saveAppointmentPayment(LichHenRequest request, LichHen lh, Khoa khoa) {
         // Tạo ThanhToanLichHen cho lịch hẹn mới
         String method = "TAI_QUAY";
         if ("ONLINE".equalsIgnoreCase(request.getPhuongThucThanhToan())) {
@@ -275,9 +308,6 @@ public class LichHenServiceImpl implements LichHenService {
                 .build();
         thanhToanLichHenRepository.save(tt);
 
-        LichHenResponse resp = mapToResponse(lh);
-        wsNotificationService.notifyAppointmentChange("APPOINTMENT_CREATED", resp);
-        return resp;
     }
 
     @Override
@@ -338,36 +368,6 @@ public class LichHenServiceImpl implements LichHenService {
         return mapToResponse(lh);
     }
 
-    @Override
-    @Transactional
-    public LichHenResponse updateAppointment(Integer id, LichHenRequest request) {
-        LichHen lh = lichHenRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Lịch hẹn không tồn tại!"));
-
-        assertPatientOwns(lh);
-        if (!"CHO_XAC_NHAN".equals(lh.getTrangThai())) throw new RuntimeException("Chỉ được đổi lịch đang chờ xác nhận");
-        NhanVien nv = nhanVienRepository.findById(request.getDoctorId())
-                .orElseGet(() -> nhanVienRepository.findByTaiKhoanId(request.getDoctorId())
-                        .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin bác sĩ!")));
-
-        if (nv != null) {
-            validateSlotCapacity(nv.getId(), request.getNgayHen(), request.getKhungGio(), id);
-            if (lichHenRepository.existsDuplicatePatientDoctorOnDate(lh.getBenhNhan().getId(), nv.getId(), request.getNgayHen(), request.getKhungGio(), id)) {
-                throw new RuntimeException("Bạn đã có lịch khám chưa hoàn tất với bác sĩ " + nv.getHoTen() + " vào khung giờ " + request.getKhungGio() + " ngày " + request.getNgayHen() + "!");
-            }
-        }
-
-        if (lichHenRepository.existsDuplicatePatientSlot(lh.getBenhNhan().getId(), request.getNgayHen(), request.getKhungGio(), id)) {
-            throw new RuntimeException("Bạn đã có một lịch khám vào khung giờ " + request.getKhungGio() + " ngày " + request.getNgayHen() + "!");
-        }
-
-        lh.setBacSi(nv);
-        lh.setNgayHen(request.getNgayHen());
-        lh.setKhungGio(request.getKhungGio());
-
-        lh = lichHenRepository.save(lh);
-        return mapToResponse(lh);
-    }
 
     @Override
     @Transactional
