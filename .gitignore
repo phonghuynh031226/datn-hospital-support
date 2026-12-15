@@ -1,2 +1,4 @@
 cloudinary-local.properties
 **/cloudinary-local.properties
+
+.idea/
