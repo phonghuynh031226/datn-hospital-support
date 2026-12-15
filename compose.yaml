@@ -1,0 +1,21 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: hospital-support-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-123456}
+      MYSQL_DATABASE: hospital_support
+    ports:
+      - "3306:3306"
+    volumes:
+      - hospital_support_mysql_data:/var/lib/mysql
+      - ./hospital_support.sql:/docker-entrypoint-initdb.d/01-hospital_support.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  hospital_support_mysql_data:

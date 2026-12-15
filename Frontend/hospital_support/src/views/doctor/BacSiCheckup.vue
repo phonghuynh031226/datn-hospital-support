@@ -533,7 +533,7 @@ async function completeExamination() {
                     </span>
                     <input type="checkbox" v-model="subclinicals[service.key]" :aria-label="service.name"
                       class="h-4 w-4 shrink-0 accent-sky-600" />
-                  </label>
+                  </label>x
                 </div>
                 <div class="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-4">
                   <p class="max-w-xs text-xs leading-5 text-slate-500">Bệnh nhân chuyển sang thực hiện dịch vụ và trở lại hàng đợi khi có kết quả.</p>

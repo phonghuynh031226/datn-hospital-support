@@ -18,7 +18,7 @@ class RealtimeWebSocketService {
     }
 
     try {
-      this.socket = new WebSocket(WEBSOCKET_URL);
+      this.socket = new WebSocket(WEBSOCKET_URL, ['v12.stomp']);
 
       this.socket.onopen = () => {
         // Send STOMP CONNECT frame

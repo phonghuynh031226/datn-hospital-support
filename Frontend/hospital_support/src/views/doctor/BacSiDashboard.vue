@@ -166,84 +166,96 @@ async function loadPatients() {
     const user = JSON.parse(userJson)
     const userName = user.hoTen || user.fullName || user.name || ''
     
-    // 1. Tải danh sách lịch hẹn đặt trước từ API (chỉ lấy lịch trong ngày hôm nay)
-    const todayStr = new Date().toISOString().split('T')[0]
-    const resHen = await axios.get('/dieu-duong/lich-hen')
-    const mapped = resHen.data
-      .filter(lh => lh.doctorName === userName && (lh.ngayHen === todayStr || !lh.ngayHen))
-      .map(lh => {
-        const isPaid = lh.soThuTu != null || lh.trangThai === 'DA_XAC_NHAN';
-        const paymentStatus = isPaid ? 'Đã thanh toán' : 'Chưa thanh toán';
+    // 0. Xác định ID bác sĩ từ tài khoản đang đăng nhập
+    const now = new Date()
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+    const norm = s => (s || '').trim().toLowerCase()
 
-        let status = 'Chờ khám';
-        if (lh.trangThai === 'DA_HUY') {
-          status = 'Đã hủy';
-        } else if (lh.soThuTuTrangThai === 'DANG_KHAM') {
-          status = 'Đang khám';
-        } else if (lh.soThuTuTrangThai === 'HOAN_THANH') {
-          status = 'Đã khám';
-        } else if (
-          lh.soThuTuTrangThai === 'DANG_XET_NGHIEM' || 
-          lh.soThuTuTrangThai === 'CHO_XET_NGHIEM' || 
-          lh.lanKham === 'DANG_XET_NGHIEM' || 
-          lh.lanKham === 'XET_NGHIEM' ||
-          lh.lanKham === 'CHO_XET_NGHIEM'
-        ) {
-          status = 'Đi xét nghiệm';
-        } else if (lh.soThuTuTrangThai === 'CHO_GOI' || (isPaid && lh.soThuTu != null && lh.soThuTu > 0)) {
-          if (lh.lanKham === 'TAI_KHAM' || lh.lanKham === 'DOC_KQ' || lh.lanKham === 'LAN_2') {
-            status = 'Làn 2';
-          } else {
-            status = 'Làn 1';
-          }
-        }
+    let doctorId = null
+    try {
+      const resBS = await axios.get('/bac-si')
+      const doc = resBS.data.find(d =>
+        String(d.taiKhoan?.id ?? d.maTaiKhoan) === String(user.id) ||
+        norm(d.hoTen) === norm(userName)
+      )
+      doctorId = doc ? doc.id : null
+    } catch (e) { /* ignore */ }
 
-        return {
-          id: lh.id,
-          code: 'BV-' + (30000 + lh.id),
-          stt: lh.soThuTu || 0,
-          fullName: lh.patientName,
-          gender: lh.gender || 'Nam',
-          phone: lh.phone || '',
-          email: lh.email || '',
-          address: lh.address || '',
-          department: lh.departmentName || 'Nội tổng quát',
-          doctor: lh.doctorName,
-          date: lh.ngayHen,
-          timeSlot: lh.khungGio,
-          symptoms: lh.trieuChung,
-          paymentMethod: lh.phuongThucThanhToan === 'ONLINE' ? 'Online' : 'Tại quầy',
-          paymentStatus: paymentStatus,
-          status: status,
-          room: lh.phongKham || 'Chờ xếp phòng'
-        }
-      })
+    if (!doctorId) {
+      bookings.value = []
+      return
+    }
 
-    // 2. Tải danh sách đơn thuốc có trạng thái yêu cầu sửa đổi
-    const resPres = await axios.get('/don-thuoc/all')
-    const editPresList = resPres.data
-      .filter(p => p.trangThai === 'YEU_CAU_SUA_DON' && p.bacSi?.hoTen === userName)
-      .map(p => ({
-        id: p.id, // Dùng ID đơn thuốc làm ID hàng chờ tạm
-        isPrescriptionEdit: true,
-        code: 'DT-' + p.id,
-        prescriptionCode: p.id,
-        stt: 0,
-        fullName: p.benhNhan?.hoTen || 'Bệnh nhân',
-        gender: p.benhNhan?.gioiTinh || 'Nam',
-        phone: p.benhNhan?.taiKhoan?.soDienThoai || '',
-        email: p.benhNhan?.taiKhoan?.email || '',
-        address: p.benhNhan?.diaChi || '',
-        department: p.bacSi?.tenKhoa || 'Khoa Dược',
-        doctor: p.bacSi?.hoTen,
-        date: p.ngayTao,
-        timeSlot: 'Hàng chờ sửa đơn',
-        symptoms: 'Yêu cầu sửa đơn thuốc thực tế tại quầy',
-        paymentMethod: 'Tiền mặt',
+    // 1. Tải hàng đợi số thứ tự của bác sĩ trong ngày hôm nay từ API so-thu-tu
+    const resHen = await axios.get(`/so-thu-tu/bac-si/${doctorId}`, { params: { ngayKham: todayStr } })
+    const mapped = resHen.data.map(stt => {
+      const isLane2 = stt.lanKham === 'KHAM_LAI';
+
+      let status = 'Chờ khám';
+      if (stt.trangThai === 'DANG_KHAM') {
+        status = isLane2 ? 'Đang đọc KQ' : 'Đang khám';
+      } else if (stt.trangThai === 'HOAN_THANH') {
+        status = 'Đã khám';
+      } else if (isLane2) {
+        status = 'Làn 2';
+      } else {
+        status = 'Làn 1';
+      }
+
+      return {
+        id: stt.lichHenId,
+        soThuTuId: stt.id,
+        code: 'BV-' + (30000 + stt.lichHenId),
+        stt: stt.soThuTu || 0,
+        fullName: stt.patientName || 'Bệnh nhân',
+        gender: 'Nam',
+        phone: '',
+        email: '',
+        address: '',
+        department: 'Nội tổng quát',
+        doctor: stt.doctorName,
+        date: stt.ngayKham,
+        timeSlot: 'Hàng đợi',
+        symptoms: 'Đã check-in tại quầy',
+        paymentMethod: 'Tại quầy',
         paymentStatus: 'Đã thanh toán',
-        status: 'Yêu cầu sửa đơn',
-        room: 'Nhà thuốc'
-      }))
+        status: status,
+        room: 'Chờ xếp phòng',
+        soThuTuTrangThai: stt.trangThai,
+        lanKham: stt.lanKham
+      }
+    })
+
+    // 2. Tải danh sách đơn thuốc có trạng thái yêu cầu sửa đổi (tách riêng để lỗi không làm chết hàng đợi)
+    let editPresList = []
+    try {
+      const resPres = await axios.get('/don-thuoc/all')
+      editPresList = resPres.data
+        .filter(p => p.trangThai === 'YEU_CAU_SUA_DON' && p.bacSi?.hoTen === userName)
+        .map(p => ({
+          id: p.id, // Dùng ID đơn thuốc làm ID hàng chờ tạm
+          isPrescriptionEdit: true,
+          code: 'DT-' + p.id,
+          prescriptionCode: p.id,
+          stt: 0,
+          fullName: p.benhNhan?.hoTen || 'Bệnh nhân',
+          gender: p.benhNhan?.gioiTinh || 'Nam',
+          phone: p.benhNhan?.taiKhoan?.soDienThoai || '',
+          email: p.benhNhan?.taiKhoan?.email || '',
+          address: p.benhNhan?.diaChi || '',
+          department: p.bacSi?.tenKhoa || 'Khoa Dược',
+          doctor: p.bacSi?.hoTen,
+          date: p.ngayTao,
+          timeSlot: 'Hàng chờ sửa đơn',
+          symptoms: 'Yêu cầu sửa đơn thuốc thực tế tại quầy',
+          paymentMethod: 'Tiền mặt',
+          paymentStatus: 'Đã thanh toán',
+          status: 'Yêu cầu sửa đơn',
+          room: 'Nhà thuốc'
+        }))
+    } catch (e) {
+      console.error('Lỗi tải đơn thuốc yêu cầu sửa (không ảnh hưởng hàng đợi):', e)
+    }
 
     bookings.value = [...mapped, ...editPresList]
   } catch (err) {

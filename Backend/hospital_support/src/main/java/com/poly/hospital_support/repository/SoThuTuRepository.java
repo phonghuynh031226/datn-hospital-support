@@ -18,6 +18,12 @@ public interface SoThuTuRepository extends JpaRepository<SoThuTu, Integer> {
     Optional<SoThuTu> findTopByNgayKhamOrderBySoThuTuDesc(LocalDate ngayKham);
     Optional<SoThuTu> findByLichHenId(Integer lichHenId);
     List<SoThuTu> findByNgayKham(LocalDate ngayKham);
+    List<SoThuTu> findByBacSiIdAndNgayKhamOrderBySoThuTuAsc(Integer bacSiId, LocalDate ngayKham);
+
+    @Query("SELECT COALESCE(MAX(s.soThuTu), 0) FROM SoThuTu s WHERE s.bacSi.id = :bacSiId AND s.ngayKham = :ngayKham")
+    Integer findMaxSoThuTuByBacSiIdAndNgayKham(@Param("bacSiId") Integer bacSiId, @Param("ngayKham") LocalDate ngayKham);
+
+    List<SoThuTu> findByBacSiIdAndNgayKhamAndTrangThaiOrderBySoThuTuAsc(Integer bacSiId, LocalDate ngayKham, String trangThai);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM SoThuTu s WHERE s.bacSi.id = :doctorId AND s.ngayKham = :ngayKham AND s.caLam = :caLam ORDER BY s.soThuTu DESC")

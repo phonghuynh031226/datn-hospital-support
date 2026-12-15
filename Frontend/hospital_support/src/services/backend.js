@@ -6,5 +6,5 @@ export const BACKEND_URL = (import.meta.env.DEV
 // WebSocket connects directly to Railway, independently of the HTTP proxy.
 export const WEBSOCKET_URL = import.meta.env.VITE_WS_URL ||
   (import.meta.env.DEV
-    ? 'ws://localhost:8080/ws/websocket'
-    : 'wss://datn-hospital-support-production-5df3.up.railway.app/ws/websocket')
+    ? 'ws://localhost:8080/ws'
+    : 'wss://datn-hospital-support-production-5df3.up.railway.app/ws')

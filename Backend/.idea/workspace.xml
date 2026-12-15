@@ -1,7 +1,51 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ChangeListManager">
-    <list default="true" id="d5514f9f-6976-4587-8412-e68ead6a705a" name="Changes" comment="" />
+    <list default="true" id="d5514f9f-6976-4587-8412-e68ead6a705a" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1785419518853_a75652a62bdf4e1898a718c3b73a05fa.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1785582900150_8434b6af75eb44a1944bc5111a2fa729.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1785582929592_3ac4434745f94d80b94333ea10982efb.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1785583047717_03237a9fb12e45e78dc3259ce3012ba7.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1785583771304_ef3982cf523b4a5ca41a17440d5a045a.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1785658981029_15d04eb6add842b6a80b0aa646058dce.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1785659037034_b661618c2ce84b389cbf988c50681f4b.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1785659058985_66ed484a834d4fd5bb32dc9c050f3f5b.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1785659093929_007ff7d5622040bba0ac4b966267e4e0.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1785659126364_c3238777414842ccb7d4d340042ddea2.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1786942405737_d92193544d254180ab643b3cfabd61f3.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1786942768583_2ccba8c7023e423e8cc8bec1a560694d.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787215173187_ac2cfaecd4eb4b2381d2f436e3a6dda1.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787218317765_3a6b6a3eaade42f896ec61bbb3fb8729.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787218387229_a7dc24173cf64065b637e102060e8aa0.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787218766178_06d2f3b89c914ec498b8c11a5fd53894.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787218828308_b0d6d787d37b4707b3721212f11f22f8.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787288824766_c8e4d2aab4554934be82f0298f8a88a3.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787293030109_2e7a45d395f2442186f028c495e2106b.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787293744089_09fc79da82fb4921893910708df32a9d.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787293763831_e418c54f64634817ac0cff7bdb761a43.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787293775394_9febb01931f848f0a451bfcfb967775f.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787293790085_44bb909b6b0045f5a29153cb8e196557.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787293825712_75e9cea09f9a466f9c1f8365e3ec1e42.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787293842370_7855944add0c4879b0e3f2532943e9a3.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787293856330_c036fd1c572b46689be3c5a8587df67b.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787293869021_82395905723f477a94248a426826b387.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787293926985_4386cbe4d5d54d34bd8efd8ea2d3d162.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787293950772_0914e75244da4f4b93b9a369a6daa02a.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787293966763_b7285b9807904bd9ad31f03177e46a91.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787293978484_44203f7cc013403e9199a3bba2a0f112.jpg" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/hospital_support/uploads/images/doctors/1787293988847_d1a6aa68105b46a1afe82ae3117c1c7f.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/hospital_support/src/main/java/com/poly/hospital_support/repository/SoThuTuRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/hospital_support/src/main/java/com/poly/hospital_support/repository/SoThuTuRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/hospital_support/src/main/resources/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/hospital_support/src/main/resources/application.properties" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../Frontend/hospital_support/src/router/index.js" beforeDir="false" afterPath="$PROJECT_DIR$/../Frontend/hospital_support/src/router/index.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../Frontend/hospital_support/src/services/backend.js" beforeDir="false" afterPath="$PROJECT_DIR$/../Frontend/hospital_support/src/services/backend.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../Frontend/hospital_support/src/services/websocket.js" beforeDir="false" afterPath="$PROJECT_DIR$/../Frontend/hospital_support/src/services/websocket.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../Frontend/hospital_support/src/views/doctor/BacSiCheckup.vue" beforeDir="false" afterPath="$PROJECT_DIR$/../Frontend/hospital_support/src/views/doctor/BacSiCheckup.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../Frontend/hospital_support/src/views/doctor/BacSiDashboard.vue" beforeDir="false" afterPath="$PROJECT_DIR$/../Frontend/hospital_support/src/views/doctor/BacSiDashboard.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../Frontend/hospital_support/src/views/pharmacist/DuocSiReports.vue" beforeDir="false" afterPath="$PROJECT_DIR$/../Frontend/hospital_support/src/views/pharmacist/DuocSiReports.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../README.md" beforeDir="false" afterPath="$PROJECT_DIR$/../README.md" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -10,10 +54,22 @@
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/.." />
   </component>
-  <component name="ProjectColorInfo"><![CDATA[{
-  "customColor": "",
-  "associatedIndex": 2
-}]]></component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;Nguyenhuynhty&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/phonghuynh031226/datn-hospital-support.git&quot;,
+    &quot;accountId&quot;: &quot;64bca334-f5bc-4ea4-9474-917a66ed5fc6&quot;
+  }
+}</component>
+  <component name="ProjectColorInfo">{
+  &quot;customColor&quot;: &quot;&quot;,
+  &quot;associatedIndex&quot;: 2
+}</component>
   <component name="ProjectId" id="3IqmswCXQvyoe1KSgTYjzzWz5br" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
@@ -23,10 +79,16 @@
   "keyToString": {
     "ModuleVcsDetector.initialDetectionPerformed": "true",
     "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
-    "git-widget-placeholder": "main",
+    "git-widget-placeholder": "feature/ty-doctor",
+    "ignore.virus.scanning.warn.message": "true",
     "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "D:/ổ C/Project/datn-hospital-support/Backend",
+    "project.structure.last.edited": "Project",
+    "project.structure.proportion": "0.0",
+    "project.structure.side.proportion": "0.0",
     "vue.rearranger.settings.migration": "true"
   }
 }]]></component>
@@ -48,5 +110,8 @@
       <workItem from="1788500697265" duration="27000" />
     </task>
     <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
   </component>
 </project>

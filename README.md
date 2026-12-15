@@ -212,6 +212,14 @@ cd datn-hospital-support
 
 ### 2. Cài đặt Cơ sở dữ liệu
 
+Nếu dùng Docker Desktop, khởi động Docker Desktop rồi chạy tại thư mục gốc dự án để tạo MySQL và nạp schema tự động:
+
+```bash
+docker compose up -d
+```
+
+MySQL sẽ lắng nghe tại `localhost:3306`. Mật khẩu root mặc định cho môi trường local là `123456`; có thể đổi bằng biến môi trường `DB_PASSWORD` trước khi tạo container. Nếu bạn đã có MySQL cài sẵn, tiếp tục theo các bước thủ công bên dưới.
+
 ```sql
 -- Tạo database (nếu dùng MySQL local)
 CREATE DATABASE hospital_support CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

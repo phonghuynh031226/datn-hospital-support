@@ -71,7 +71,7 @@ const routes = [
     name: 'booking',
     component: () => import('../views/patient/DatLichView.vue'),
   },
-  {
+  { 
     path: '/ho-so',
     name: 'patient-profile',
     component: () => import('../views/patient/HoSoBenhNhanView.vue'),
